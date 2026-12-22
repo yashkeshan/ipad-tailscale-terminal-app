@@ -1,9 +1,11 @@
+import Crypto
 import Foundation
 import Testing
 @testable import TotominalKit
 
-/// Keys are generated at run time with `ssh-keygen`; none are committed.
+/// Keys are generated at run time; none are committed.
 @Suite struct KeyTests {
+    #if os(Linux) || os(macOS)
     static func keygen(_ arguments: [String]) throws -> (private: String, public: String, fingerprint: String) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("totominal-keys-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -52,6 +54,42 @@ import Testing
         #expect(throws: KeyImportError.notAPrivateKey) { try OpenSSHKeyParser.parse("hello") }
         #expect(throws: KeyImportError.corrupt) {
             try OpenSSHKeyParser.parse("-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----")
+        }
+    }
+
+    #endif
+
+    /// Writes the `openssh-key-v1` layout, so the parser is also covered where
+    /// `ssh-keygen` can't run.
+    static func openSSHFile(seed: Data, publicKey: Data, cipher: String = "none") -> String {
+        func string(_ value: Data) -> Data {
+            withUnsafeBytes(of: UInt32(value.count).bigEndian) { Data($0) } + value
+        }
+        func text(_ value: String) -> Data { string(Data(value.utf8)) }
+        let publicBlob = text("ssh-ed25519") + string(publicKey)
+        var secret = Data([1, 2, 3, 4, 1, 2, 3, 4]) + text("ssh-ed25519") + string(publicKey)
+        secret += string(seed + publicKey) + text("made in a test")
+        var pad: UInt8 = 1
+        while secret.count % 8 != 0 {
+            secret.append(pad)
+            pad += 1
+        }
+        var file = Data("openssh-key-v1\0".utf8) + text(cipher) + text(cipher == "none" ? "none" : "bcrypt")
+        file += string(Data()) + Data([0, 0, 0, 1]) + string(publicBlob) + string(secret)
+        return "-----BEGIN OPENSSH PRIVATE KEY-----\n\(file.base64EncodedString(options: .lineLength64Characters))\n-----END OPENSSH PRIVATE KEY-----\n"
+    }
+
+    @Test func parsesTheOpenSSHLayout() throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let file = Self.openSSHFile(seed: key.rawRepresentation, publicKey: key.publicKey.rawRepresentation)
+        let parsed = try OpenSSHKeyParser.parse(file)
+        #expect(parsed.comment == "made in a test")
+        #expect(try parsed.key.publicKeyLine() == SSHKeyMaterial(storage: .ed25519(key.rawRepresentation)).publicKeyLine())
+        let locked = Self.openSSHFile(
+            seed: key.rawRepresentation, publicKey: key.publicKey.rawRepresentation, cipher: "aes256-ctr")
+        #expect(throws: KeyImportError.passphraseProtected) { try OpenSSHKeyParser.parse(locked) }
+        #expect(throws: KeyImportError.rsaUnsupported) {
+            try OpenSSHKeyParser.parse("-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----")
         }
     }
 

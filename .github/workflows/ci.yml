@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, simulator]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Package tests on Linux
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    timeout-minutes: 30
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y git openssh-server openssh-client python3 procps ca-certificates
+          mkdir -p /run/sshd
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build Tailscale's none-auth demo server
+        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@v1.98.9
+      - name: Test
+        run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/test-linux.sh
+
+  simulator:
+    name: App and tests on iOS simulators
+    runs-on: xcode-27
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          python3 -I scripts/lint-project.py
+      - name: Build Tailscale's none-auth demo server
+        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@v1.98.9
+      - name: Build and test
+        run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/ci-simulator.sh
+      - name: Publish results
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d build/results ]; then scripts/ci-publish.sh build/results; fi

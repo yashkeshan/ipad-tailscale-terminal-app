@@ -38,7 +38,11 @@ let package = Package(
         ),
         .testTarget(
             name: "TotominalKitTests",
-            dependencies: ["TotominalKit", .product(name: "SwiftTerm", package: "SwiftTerm")]
+            dependencies: [
+                "TotominalKit",
+                .product(name: "SwiftTerm", package: "SwiftTerm"),
+                .product(name: "Crypto", package: "swift-crypto"),
+            ]
         ),
         .testTarget(
             name: "TotominalSSHTests",
