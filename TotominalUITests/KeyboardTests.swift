@@ -19,32 +19,9 @@ final class KeyboardTests: AppTestCase {
         app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
     }
 
-    /// The key that opened Settings, once one has.
-    private var settingsModifiers: XCUIElement.KeyModifierFlags?
-
-    /// iPadOS may keep ⌘, for its own Settings app, so this tries it, falls back to ⌥⌘,
-    /// and records which one opened ours.
     private func openSettingsByKey() {
-        let done = app.buttons["settings-done"]
-        if let modifiers = settingsModifiers {
-            press(",", modifiers)
-        } else {
-            press(",")
-            var worked = "⌘,"
-            settingsModifiers = .command
-            if !done.waitForExistence(timeout: 5) {
-                app.activate()
-                terminal.tap()
-                press(",", [.command, .option])
-                worked = "⌥⌘, (iPadOS took ⌘,)"
-                settingsModifiers = [.command, .option]
-            }
-            let note = XCTAttachment(string: "Settings opened with \(worked)")
-            note.name = "note-settings-key"
-            note.lifetime = .keepAlways
-            add(note)
-        }
-        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        press(",", [.command, .option])
+        XCTAssertTrue(app.buttons["settings-done"].waitForExistence(timeout: 10))
     }
 
     func testShortcutsPanelListsAppAndShellKeys() {
@@ -174,7 +151,7 @@ final class KeyboardTests: AppTestCase {
         XCTAssertTrue(element("host-address").waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
         terminal.tap()
-        press("?")
+        press("/", [.command, .option])
         XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 10))
         tap(app.buttons["Done"])
         terminal.tap()

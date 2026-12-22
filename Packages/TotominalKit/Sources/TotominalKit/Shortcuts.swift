@@ -76,6 +76,8 @@ public struct Shortcut: Identifiable, Sendable {
     public var keys: KeyCombination?
     /// Other combinations that do the same, left out of the menu so it isn't listed twice.
     public var alternates: [KeyCombination]
+    /// Whether the alternates are shown to the user.
+    public var listsAlternates: Bool
     /// Provided by the system's own menu item rather than one of ours.
     public var isSystem: Bool
 
@@ -83,22 +85,23 @@ public struct Shortcut: Identifiable, Sendable {
 
     init(
         _ command: ShortcutCommand, _ title: String, _ menu: ShortcutMenu, _ keys: KeyCombination?,
-        alternates: [KeyCombination] = [], isSystem: Bool = false
+        alternates: [KeyCombination] = [], listsAlternates: Bool = true, isSystem: Bool = false
     ) {
         self.command = command
         self.title = title
         self.menu = menu
         self.keys = keys
         self.alternates = alternates
+        self.listsAlternates = listsAlternates
         self.isSystem = isSystem
     }
 }
 
 public enum Shortcuts {
     public static let all: [Shortcut] = [
-        // iPadOS may keep ⌘, for its own Settings app, so there is a second one.
-        Shortcut(.settings, "Settings…", .app, KeyCombination(","),
-                 alternates: [KeyCombination(",", [.option, .command])]),
+        // iPadOS can take ⌘, for its own Settings app, so it is accepted but not listed.
+        Shortcut(.settings, "Settings…", .app, KeyCombination(",", [.option, .command]),
+                 alternates: [KeyCombination(",")], listsAlternates: false),
 
         Shortcut(.newTab, "New Tab", .file, KeyCombination("t")),
         Shortcut(.newWindow, "New Window", .file, KeyCombination("n")),
@@ -154,7 +157,7 @@ public enum Shortcuts {
         Shortcut(.tab8, "Tab 8", .window, KeyCombination("8")),
         Shortcut(.lastTab, "Last Tab", .window, KeyCombination("9")),
 
-        Shortcut(.help, "Help", .help, KeyCombination("?")),
+        Shortcut(.help, "Help", .help, KeyCombination("/", [.option, .command])),
         Shortcut(.shortcuts, "Keyboard Shortcuts", .help, KeyCombination("/")),
     ]
 

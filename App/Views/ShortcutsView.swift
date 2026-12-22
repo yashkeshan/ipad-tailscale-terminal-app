@@ -30,7 +30,7 @@ struct ShortcutsView: View {
     }
 
     private func keys(_ shortcut: Shortcut) -> String {
-        ((shortcut.keys.map { [$0] } ?? []) + shortcut.alternates).map(\.symbols).joined(separator: "  or  ")
+        ((shortcut.keys.map { [$0] } ?? []) + (shortcut.listsAlternates ? shortcut.alternates : [])).map(\.symbols).joined(separator: "  or  ")
     }
 
     private func row(_ title: String, _ keys: String) -> some View {

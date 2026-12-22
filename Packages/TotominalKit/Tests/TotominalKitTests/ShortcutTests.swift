@@ -35,6 +35,13 @@ import Testing
         }
     }
 
+    @Test func listedKeysAreOnesTheSystemLeavesToApps() {
+        #expect(Shortcuts.of(.help).keys?.symbols == "⌥⌘/")
+        #expect(Shortcuts.of(.settings).keys?.symbols == "⌥⌘,")
+        #expect(!Shortcuts.of(.settings).listsAlternates, "⌘, is iPadOS's own")
+        #expect(!every.contains(KeyCombination("?")))
+    }
+
     @Test func symbolsFollowApplesOrder() {
         #expect(KeyCombination("s", [.command, .control]).symbols == "⌃⌘S")
         #expect(KeyCombination(.up, [.command, .shift]).symbols == "⇧⌘↑")
