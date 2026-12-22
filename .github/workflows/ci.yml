@@ -31,7 +31,7 @@ jobs:
           go-version: stable
           cache: false
       - name: Build Tailscale's none-auth demo server
-        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@v1.98.9
+        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
       - name: Test
         run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/test-linux.sh
 
@@ -53,7 +53,7 @@ jobs:
           xcodebuild -version
           python3 -I scripts/lint-project.py
       - name: Build Tailscale's none-auth demo server
-        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@v1.98.9
+        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
       - name: Build and test
         run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/ci-simulator.sh
       - name: Publish results

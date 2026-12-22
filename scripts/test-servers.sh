@@ -47,12 +47,18 @@ KbdInteractiveAuthentication no
 UsePAM no
 StrictModes no
 # The tests open many connections at once.
-MaxStartups 100
+# Given in full: OpenSSH 10 keeps the default start of 10 for a single number.
+MaxStartups 100:30:200
 PidFile $dir/sshd.pid
 # Keeps test sessions out of the user's shell history.
 SetEnv HISTFILE=/dev/null
 CONF
 sshd=$(command -v sshd || echo /usr/sbin/sshd)
+# OpenSSH 9.8 and later can shut out an address after failed sign-ins, which the tests
+# make on purpose, so this is turned off here. Older versions don't know the option.
+if "$sshd" -t -o PerSourcePenalties=no -f "$dir/sshd_config" 2>/dev/null; then
+    echo "PerSourcePenalties no" >> "$dir/sshd_config"
+fi
 "$sshd" -f "$dir/sshd_config" -E "$dir/sshd.log"
 
 {

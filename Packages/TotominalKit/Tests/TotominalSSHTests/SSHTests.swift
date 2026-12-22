@@ -111,13 +111,19 @@ struct OpenSSHTests {
     @Test func aMegabyteOfOutputArrivesIntact() async throws {
         let client = Client(try Servers.request())
         try await client.start()
-        client.run("seq 1 200000; echo seq-$((1+1))-done")
+        client.run("echo seq-$((0+0))-begin; seq 1 200000; echo seq-$((1+1))-done")
         await client.waitFor("seq-2-done", timeout: .seconds(60))
-        var expected = 1
-        for line in client.text.split(whereSeparator: \.isNewline) {
-            if Int(line) == expected { expected += 1 }
+        // Byte for byte: every line, in order, with nothing lost or repeated.
+        let expected = (1...200_000).map { "\($0)\r\n" }.joined()
+        let text = client.text
+        let begin = try #require(text.range(of: "seq-0-begin\r\n"))
+        let end = try #require(text.range(of: "seq-2-done", range: begin.upperBound..<text.endIndex))
+        let received = text[begin.upperBound..<end.lowerBound]
+        if received != expected[...] {
+            var next = 1
+            for line in received.split(whereSeparator: \.isNewline) where Int(line) == next { next += 1 }
+            Issue.record("output altered: first missing number \(next), \(received.utf8.count) of \(expected.utf8.count) bytes")
         }
-        #expect(expected == 200_001)
         #expect(client.output.count > 1_000_000)
         await client.transport.close()
     }
@@ -217,10 +223,12 @@ struct OpenSSHTests {
         await client.waitFor("up-5")
 
         // Kill this server and everything it started, and nothing else.
-        for pid in try await descendants(of: server).reversed() + [server] {
+        // The server goes first: if the shell dies first, sshd can still report a normal end.
+        for pid in [server] + (try await descendants(of: server)) {
             kill(pid, SIGKILL)
         }
-        await until("loss noticed") { client.endReason == .connectionLost }
+        await until("loss noticed") { client.endReason != nil }
+        #expect(client.endReason == .connectionLost)
     }
 
     private func descendants(of root: Int32) async throws -> [Int32] {
