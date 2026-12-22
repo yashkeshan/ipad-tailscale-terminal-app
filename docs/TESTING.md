@@ -13,7 +13,9 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Connection errors | `OpenSSHTests` | `SSHTests/testRefusedConnectionExplainsItself` |
 | Resize, UTF-8, large output, clean close, lost server, 8 sessions | `OpenSSHTests` | resize in the key sign-in test |
 | Terminal emulation, full screen programs | `PracticeShellTests` | `PracticeShellTests` |
-| Theme background | `themesAreCompleteAndReadable` | `testTerminalBackgroundMatchesTheTheme`, `AppearanceTests` |
+| Themes on the terminal, Settings and host list | `themesAreCompleteAndReadable`, button contrast | `testTerminalBackgroundMatchesTheDarkTheme`/`LightTheme`, `AppearanceTests` |
+| Following the system appearance | | `testFollowsTheSystemAppearance` |
+| Practice output fits narrow screens | `outputFitsTheWidth` | |
 | Find and scrollback | | `TerminalTests` |
 | Paste confirmation | `pasteConfirmation` | `TerminalTests/testRiskyPasteAsksFirst` (iPad) |
 | Extra key row | `keyRowBytes` | `TerminalTests/testKeyRowSendsControlAndArrows` |
@@ -26,6 +28,9 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Onboarding, privacy, acknowledgements, about, large text | | `AppearanceTests` |
 | App Review walk-through | | `ReviewWalkthroughTests` |
 | Home Screen icon | | `HomeScreenTests` |
+
+UI tests force light or dark from inside the app (`-ui-test-light`, `-ui-test-dark`), because
+changing the simulator's appearance from a test did not take effect on every device.
 
 ## Not covered by any test
 
