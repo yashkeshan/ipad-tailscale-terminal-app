@@ -6,7 +6,8 @@
 #   scripts/test-servers.sh stop DIR
 #
 # TOTOMINAL_AUTHNONE_BIN may point at a built tailscale.com/cmd/ssh-auth-none-demo. When
-# unset, only sshd is started.
+# unset, that server is not started. TOTOMINAL_PASSWORD_BIN may point at a built
+# scripts/password-server, which tests password sign-in with a random password.
 set -euo pipefail
 
 action=${1:?usage: test-servers.sh start|stop DIR}
@@ -17,7 +18,7 @@ free_port() {
 }
 
 stop() {
-    for pidfile in "$dir/sshd.pid" "$dir/authnone.pid"; do
+    for pidfile in "$dir/sshd.pid" "$dir/authnone.pid" "$dir/password.pid"; do
         [ -f "$pidfile" ] || continue
         kill "$(cat "$pidfile")" 2>/dev/null || true
         rm -f "$pidfile"
@@ -76,6 +77,17 @@ if [ -n "${TOTOMINAL_AUTHNONE_BIN:-}" ]; then
     echo $! > "$dir/authnone.pid"
     echo "export TOTOMINAL_NONE_PORT=$none_port" >> "$dir/env"
     port="$port $none_port"
+fi
+
+if [ -n "${TOTOMINAL_PASSWORD_BIN:-}" ]; then
+    password_port=$(free_port)
+    password=$(python3 -I -c 'import secrets; print("test" + secrets.token_hex(8))')
+    TOTOMINAL_TEST_PASSWORD="$password" \
+        nohup "$TOTOMINAL_PASSWORD_BIN" -addr "127.0.0.1:$password_port" > "$dir/password.log" 2>&1 &
+    echo $! > "$dir/password.pid"
+    echo "export TOTOMINAL_PASSWORD_PORT=$password_port" >> "$dir/env"
+    echo "export TOTOMINAL_PASSWORD=$password" >> "$dir/env"
+    port="$port $password_port"
 fi
 
 for p in $port; do

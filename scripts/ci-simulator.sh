@@ -35,7 +35,8 @@ for pattern in patterns:
 
 ipad=$(device '^iPad Pro 13-inch' '^iPad Pro' '^iPad')
 mini=$(device '^iPad mini')
-iphone=$(device '^iPhone.*Pro Max' '^iPhone.*Pro' '^iPhone')
+# A 6.3-inch iPhone gives the App Store's 1206 x 2622 screenshots.
+iphone=$(device '^iPhone [0-9]+ Pro$' '^iPhone.*Pro' '^iPhone')
 xcrun simctl list devices available > "$results/devices.txt"
 echo "iOS $os / iPad: $ipad / small iPad: ${mini:-none} / iPhone: ${iphone:-none}" | tee "$results/destinations.txt"
 
@@ -50,6 +51,8 @@ export TEST_RUNNER_TOTOMINAL_SSHD_PORT="$TOTOMINAL_SSHD_PORT"
 export TEST_RUNNER_TOTOMINAL_SSHD_DIR="$TOTOMINAL_SSHD_DIR"
 export TEST_RUNNER_TOTOMINAL_SSHD_USER="$TOTOMINAL_SSHD_USER"
 export TEST_RUNNER_TOTOMINAL_NONE_PORT="${TOTOMINAL_NONE_PORT:-}"
+export TEST_RUNNER_TOTOMINAL_PASSWORD_PORT="${TOTOMINAL_PASSWORD_PORT:-}"
+export TEST_RUNNER_TOTOMINAL_PASSWORD="${TOTOMINAL_PASSWORD:-}"
 
 status=0
 common=(-skipPackagePluginValidation -derivedDataPath "$work/derived")
@@ -68,11 +71,36 @@ run() {
     return $code
 }
 
+# A Release build for a real device finds archive-only problems, and must hold no test hooks.
+echo "=== release build"
+if xcodebuild build -project "$root/Totominal.xcodeproj" -scheme Totominal -configuration Release \
+    -destination 'generic/platform=iOS' -skipPackagePluginValidation -derivedDataPath "$work/release" \
+    CODE_SIGNING_ALLOWED=NO > "$work/logs/release.log" 2>&1; then
+    app="$work/release/Build/Products/Release-iphoneos/Totominal.app"
+    if [ ! -f "$app/Totominal" ]; then
+        echo "release exit 1: no binary at $app" | tee -a "$results/exit-codes.txt"
+        status=1
+    elif grep -a -q -e 'ui-test' -e 'TOTOMINAL_TEST' "$app/Totominal"; then
+        echo "release exit 1: a test hook is in the release binary" | tee -a "$results/exit-codes.txt"
+        status=1
+    else
+        echo "release exit 0, no test hooks in the binary" | tee -a "$results/exit-codes.txt"
+    fi
+else
+    echo "release exit 1" | tee -a "$results/exit-codes.txt"
+    status=1
+fi
+
 if run build "$ipad" build-for-testing; then
     run ipad-13 "$ipad" test-without-building -resultBundlePath "$work/bundles/ipad-13.xcresult"
     if [ -n "$iphone" ]; then
         run iphone "$iphone" test-without-building -resultBundlePath "$work/bundles/iphone.xcresult" \
-            -only-testing:TotominalUITests/PracticeShellTests
+            -only-testing:TotominalUITests/PracticeShellTests \
+            -only-testing:TotominalUITests/CompletionTests/testTappingChipsCompletesPathsAndBranches \
+            -only-testing:TotominalUITests/WorkspaceTests/testTabsKeepIndependentSessions \
+            -only-testing:TotominalUITests/AppearanceTests/testChoosingAThemeRecoloursTheTerminal \
+            -only-testing:TotominalUITests/SSHTests/testKeySignInParallelSessionsAndRemoteCompletion \
+            -only-testing:TotominalUITests/StoreScreenshotTests
     else
         echo "no iPhone simulator for iOS $os" | tee -a "$results/exit-codes.txt"
         status=1

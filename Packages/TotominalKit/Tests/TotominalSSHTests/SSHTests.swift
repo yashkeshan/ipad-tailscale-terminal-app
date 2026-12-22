@@ -302,6 +302,26 @@ struct OpenSSHTests {
     }
 }
 
+/// Password sign-in against the small server in scripts/password-server.
+@Suite(.enabled(if: Servers.passwordPort != nil), .timeLimit(.minutes(2)))
+struct PasswordTests {
+    @Test func signsInWithAPassword() async throws {
+        let client = Client(try Servers.request(
+            credential: .password(Servers.password), port: Servers.passwordPort, username: "tester"))
+        try await client.start()
+        await client.waitFor("password sign-in ok")
+        client.run("echo typed")
+        await client.waitFor("you said: echo typed")
+        await client.transport.close()
+    }
+
+    @Test func explainsAWrongPassword() async throws {
+        let client = Client(try Servers.request(
+            credential: .password(Servers.password + "x"), port: Servers.passwordPort, username: "tester"))
+        await #expect(throws: DisconnectReason.authRejected(methods: ["password"])) { try await client.start() }
+    }
+}
+
 /// Tailscale's own demo of its SSH server behaviour: `none` sign-in preceded by banners.
 @Suite(.enabled(if: Servers.nonePort != nil), .timeLimit(.minutes(2)))
 struct NoneAuthTests {

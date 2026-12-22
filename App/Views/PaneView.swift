@@ -3,31 +3,77 @@ import SwiftUI
 
 struct PaneView: View {
     @Environment(AppModel.self) private var model
+    let window: WindowState
+    let pane: Pane
     let session: PaneSession
     let theme: AppTheme
-    var isFocused = true
+    let isFocused: Bool
+    let showsFocusRing: Bool
     @State private var transcript = ""
+
+    private var isModalOpen: Bool {
+        window.showingSettings || window.showingHelp || window.showingKeys || window.showingFind
+            || window.editingHost != nil || session.needsPassword || !model.settings.hasSeenOnboarding
+    }
 
     var body: some View {
         TerminalHost(
             session: session, theme: theme, fontSize: model.settings.fontSize,
-            cursor: model.settings.cursorShape, isFocused: isFocused)
+            cursor: model.settings.cursorShape, isFocused: isFocused && !isModalOpen,
+            onFocus: { [window, pane] in
+                if window.workspace.focusedPane?.id != pane.id { window.workspace.focus(pane: pane.id) }
+            })
             // Text is never drawn over glass or material.
             .background(Color(theme.background))
-            .onChange(of: session.controller.outputRevision, initial: true) {
-                transcript = session.visibleText
+            .overlay(alignment: .bottom) {
+                ConnectionOverlay(window: window, pane: pane, session: session, theme: theme)
             }
-            .overlay(alignment: .topLeading) {
-                #if DEBUG
-                if UITestSupport.isActive {
-                    Text(transcript)
-                        .accessibilityIdentifier("transcript")
-                        .frame(width: 1, height: 1)
-                        .clipped()
-                        .opacity(0.02)
+            .overlay {
+                if showsFocusRing {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Color(isFocused ? theme.accent : theme.surface), lineWidth: 2)
                         .allowsHitTesting(false)
                 }
-                #endif
+            }
+            .onChange(of: session.controller.outputRevision, initial: true) {
+                transcript = session.visibleText
+                session.updateGhost()
+            }
+            .onChange(of: session.controller.ghost) { session.updateGhost() }
+            .overlay(alignment: .topLeading) { testProbes }
+            .alert("Paste this?", isPresented: pasteBinding) {
+                Button("Paste") { session.paste(session.pendingPaste ?? "") }
+                Button("Cancel", role: .cancel) { session.pendingPaste = nil }
+            } message: {
+                Text("It has more than one line or hidden characters, so it may run commands at once:\n\n"
+                     + BannerLinks.displayText(String((session.pendingPaste ?? "").prefix(600))))
             }
     }
+
+    private var pasteBinding: Binding<Bool> {
+        Binding(get: { session.pendingPaste != nil }, set: { if !$0 { session.pendingPaste = nil } })
+    }
+
+    /// Text copies of the screen for the UI tests. Absent from release builds.
+    @ViewBuilder private var testProbes: some View {
+        #if DEBUG
+        if UITestSupport.isActive {
+            VStack(spacing: 0) {
+                probe(transcript, "transcript")
+                probe("ghost:" + session.controller.ghost, "ghost")
+            }
+            .allowsHitTesting(false)
+        }
+        #endif
+    }
+
+    #if DEBUG
+    private func probe(_ text: String, _ name: String) -> some View {
+        Text(text)
+            .accessibilityIdentifier(isFocused ? name : "\(name)-unfocused")
+            .frame(width: 1, height: 1)
+            .clipped()
+            .opacity(0.02)
+    }
+    #endif
 }

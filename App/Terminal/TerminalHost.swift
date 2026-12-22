@@ -9,6 +9,7 @@ struct TerminalHost: UIViewRepresentable {
     let fontSize: Double
     let cursor: CursorShape
     let isFocused: Bool
+    let onFocus: () -> Void
 
     func makeUIView(context: Context) -> TerminalContainer {
         TerminalContainer()
@@ -16,6 +17,8 @@ struct TerminalHost: UIViewRepresentable {
 
     func updateUIView(_ container: TerminalContainer, context: Context) {
         session.view.apply(theme: theme, fontSize: fontSize, cursor: cursor)
+        session.view.onFocus = onFocus
+        session.view.accessibilityIdentifier = isFocused ? "terminal" : "terminal-unfocused"
         container.show(session.view, focus: isFocused)
     }
 }
@@ -30,6 +33,7 @@ final class TerminalContainer: UIView {
             view.removeFromSuperview()
             addSubview(view)
             terminal = view
+            wantsFocus = false
             setNeedsLayout()
         }
         let gained = focus && !wantsFocus
@@ -53,6 +57,7 @@ final class TerminalContainer: UIView {
         super.layoutSubviews()
         if let terminal, terminal.superview === self, bounds.width > 0, bounds.height > 0 {
             terminal.frame = bounds.insetBy(dx: 8, dy: 4)
+            terminal.positionGhost()
         }
     }
 }

@@ -8,7 +8,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -30,10 +30,15 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Build Tailscale's none-auth demo server
-        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
+      - name: Build the test servers
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
+          (cd scripts/password-server && go build -o "$RUNNER_TEMP/bin/password-server" .)
       - name: Test
-        run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/test-linux.sh
+        run: |
+          export TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo"
+          export TOTOMINAL_PASSWORD_BIN="$RUNNER_TEMP/bin/password-server"
+          scripts/test-linux.sh
 
   simulator:
     name: App and tests on iOS simulators
@@ -52,10 +57,15 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
           python3 -I scripts/lint-project.py
-      - name: Build Tailscale's none-auth demo server
-        run: GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
+      - name: Build the test servers
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
+          (cd scripts/password-server && go build -o "$RUNNER_TEMP/bin/password-server" .)
       - name: Build and test
-        run: TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo" scripts/ci-simulator.sh
+        run: |
+          export TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo"
+          export TOTOMINAL_PASSWORD_BIN="$RUNNER_TEMP/bin/password-server"
+          scripts/ci-simulator.sh
       - name: Publish results
         if: always() && github.event_name != 'pull_request'
         env:

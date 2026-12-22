@@ -2,16 +2,59 @@ import TotominalKit
 import SwiftTerm
 import UIKit
 
-/// SwiftTerm's view with the app's theme and focus reporting.
+/// SwiftTerm's view with the app's theme, ghost text, paste confirmation and focus reporting.
 final class PaneTerminalView: TerminalView {
     var onFocus: (() -> Void)?
+    /// Returns true if ghost text was accepted, so the key must not reach the shell.
+    var onAcceptGhost: (() -> Bool)?
+    var onRiskyPaste: ((String) -> Void)?
+    var confirmsRiskyPaste = true
     private(set) var appliedTheme: AppTheme?
     private var appliedFontSize: Double = 0
+    private let ghostLabel = UILabel()
 
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { onFocus?() }
         return became
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.count == 1, let key = presses.first?.key, key.keyCode == .keyboardRightArrow,
+           key.modifierFlags.intersection([.command, .control, .alternate, .shift]).isEmpty,
+           onAcceptGhost?() == true {
+            return
+        }
+        super.pressesBegan(presses, with: event)
+    }
+
+    override func paste(_ sender: Any?) {
+        guard confirmsRiskyPaste, let text = UIPasteboard.general.string, ShellText.pasteNeedsConfirmation(text) else {
+            super.paste(sender)
+            return
+        }
+        onRiskyPaste?(text)
+    }
+
+    func showGhost(_ text: String) {
+        if ghostLabel.superview == nil {
+            ghostLabel.isUserInteractionEnabled = false
+            ghostLabel.lineBreakMode = .byClipping
+            addSubview(ghostLabel)
+        }
+        ghostLabel.text = text
+        ghostLabel.isHidden = text.isEmpty
+        positionGhost()
+    }
+
+    func positionGhost() {
+        guard !ghostLabel.isHidden else { return }
+        let caret = caretFrame
+        ghostLabel.font = font
+        ghostLabel.textColor = appliedTheme.map { UIColor($0.ghost) } ?? .secondaryLabel
+        let width = min(ghostLabel.intrinsicContentSize.width, max(0, bounds.width - caret.minX))
+        ghostLabel.frame = CGRect(x: caret.minX, y: caret.minY, width: width, height: caret.height)
+        bringSubviewToFront(ghostLabel)
     }
 
     func apply(theme: AppTheme, fontSize: Double, cursor: CursorShape) {

@@ -5,8 +5,10 @@ import os
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 
 work, results = (pathlib.Path(p) for p in sys.argv[1:3])
 commit = os.environ.get("GITHUB_SHA", "local")[:7]
@@ -18,6 +20,56 @@ def tool(*args):
     if done.returncode:
         print(done.stderr[-2000:])
     return done.stdout
+
+
+def without_alpha(data):
+    """Rewrites an 8 or 16 bit RGBA PNG as RGB, which the App Store requires."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return data
+    position, chunks = 8, []
+    while position < len(data):
+        length = struct.unpack(">I", data[position:position + 4])[0]
+        chunks.append((data[position + 4:position + 8], data[position + 8:position + 8 + length]))
+        position += length + 12
+    header = next(body for kind, body in chunks if kind == b"IHDR")
+    width, height, depth, colour, compression, filtering, interlace = struct.unpack(">IIBBBBB", header)
+    if colour != 6 or interlace or depth not in (8, 16):
+        return data
+    size = depth // 8
+    pixel, stride = 4 * size, width * 4 * size
+    raw = zlib.decompress(b"".join(body for kind, body in chunks if kind == b"IDAT"))
+    previous, output = bytearray(stride), bytearray()
+    for y in range(height):
+        mode = raw[y * (stride + 1)]
+        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            left = line[i - pixel] if i >= pixel else 0
+            up = previous[i]
+            corner = previous[i - pixel] if i >= pixel else 0
+            if mode == 1:
+                line[i] = (line[i] + left) & 255
+            elif mode == 2:
+                line[i] = (line[i] + up) & 255
+            elif mode == 3:
+                line[i] = (line[i] + (left + up) // 2) & 255
+            elif mode == 4:
+                p = left + up - corner
+                a, b, c = abs(p - left), abs(p - up), abs(p - corner)
+                line[i] = (line[i] + (left if a <= b and a <= c else up if b <= c else corner)) & 255
+        previous = line
+        output.append(0)
+        rgb = bytearray(width * 3 * size)
+        for byte in range(3 * size):
+            rgb[byte::3 * size] = line[byte::pixel]
+        output += rgb
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    result = data[:8] + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, depth, 2, 0, 0, 0))
+    # Keep the colour profile so the colours stay right.
+    result += b"".join(chunk(kind, body) for kind, body in chunks if kind in (b"sRGB", b"iCCP", b"gAMA", b"cHRM", b"cICP"))
+    return result + chunk(b"IDAT", zlib.compress(bytes(output), 6)) + chunk(b"IEND", b"")
 
 
 def cases(node, out):
@@ -37,12 +89,20 @@ def cases(node, out):
         cases(child, out)
 
 
+# The results are public, so the throwaway test password is removed from every file.
+secret = os.environ.get("TOTOMINAL_PASSWORD", "")
+
+
+def redact(text):
+    return text.replace(secret, "[redacted]") if secret else text
+
+
 summary = [f"# Simulator run at {commit}", ""]
 index = [f"# Screenshots at {commit}", ""]
 errors = []
 
 for log in sorted((work / "logs").glob("*.log")):
-    text = log.read_text(errors="replace")
+    text = redact(log.read_text(errors="replace"))
     found = list(dict.fromkeys(
         line for line in text.splitlines() if re.search(r"(^|\s)(error|fatal error):|\*\* .*FAILED", line)))
     if found:
@@ -90,11 +150,20 @@ for bundle in sorted((work / "bundles").glob("*.xcresult")):
                 name = "failure-" + identifier.replace("/", "-").replace("()", "")
             elif not re.fullmatch(r"[a-z0-9-]+", name):
                 continue
+            if name.startswith("store-"):
+                if label not in ("ipad-13", "iphone"):
+                    continue
+                target = f"store-{label.split('-')[0]}-{name[len('store-'):]}.png"
+                image = without_alpha(source.read_bytes())
+                (results / "screenshots" / target).write_bytes(image)
+                width, height = struct.unpack(">II", image[16:24])
+                index.append(f"- {target}: {label}, {width} x {height}, commit {commit}, {identifier} {result}")
+                continue
             target = f"{label}-{name}.png"
             shutil.copyfile(source, results / "screenshots" / target)
             index.append(f"- {target}: {label}, {name.replace('-', ' ')}, commit {commit}, {identifier} {result}")
 
-(results / "summary.md").write_text("\n".join(summary) + "\n")
+(results / "summary.md").write_text(redact("\n".join(summary)) + "\n")
 (results / "errors.txt").write_text("\n".join(errors) + "\n")
 (results / "screenshots" / "index.md").write_text("\n".join(index) + "\n")
 print("\n".join(summary))

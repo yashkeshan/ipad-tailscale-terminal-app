@@ -9,19 +9,51 @@ import UIKit
 @Observable
 final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     nonisolated let id: UUID
+    let target: PaneTarget
     let controller: SessionController
-    let title: String
+    private(set) var title: String
+    /// Set while the host wants a password that isn't saved.
+    var needsPassword = false
+    /// A paste waiting for the user's approval.
+    var pendingPaste: String?
+    private(set) var controlActive = false
+    private(set) var altActive = false
+    private(set) var searchSummary = ""
     @ObservationIgnored let view: PaneTerminalView
+    @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var oscObservation: TerminalOscObservation?
+    /// A password typed for this session only. Kept in memory for reconnecting.
+    @ObservationIgnored private(set) var password: String?
+    @ObservationIgnored private var ghostEnabled = true
+    @ObservationIgnored private var allowsRemoteClipboard = false
+    @ObservationIgnored private var scrollback = 0
+    @ObservationIgnored private var lastSearch = ""
 
-    init(controller: SessionController, title: String) {
-        id = controller.id
-        self.controller = controller
-        self.title = title
+    init(pane: Pane, model: AppModel) {
+        id = pane.id
+        target = pane.target
+        self.model = model
+        title = model.title(of: pane.target)
         view = PaneTerminalView(frame: CGRect(x: 0, y: 0, width: 640, height: 400))
+        let historyKey: String
+        switch pane.target {
+        case .practice: historyKey = "practice"
+        case .host(let hostID): historyKey = hostID.uuidString
+        }
+        controller = SessionController(
+            id: pane.id, historyKey: historyKey, history: model.history,
+            makeTransport: model.transportFactory(for: pane.target) { [weak model] in
+                model?.sessions[pane.id]?.password
+            })
+
         view.terminalDelegate = self
         view.inputAccessoryView = nil
         view.accessibilityIdentifier = "terminal"
+        view.onAcceptGhost = { [weak self] in
+            guard let self, self.ghostEnabled else { return false }
+            return self.controller.acceptGhost()
+        }
+        view.onRiskyPaste = { [weak self] text in self?.pendingPaste = text }
         controller.surface = self
         oscObservation = view.observeOscEvents(codes: [0, 2, 7, 133]) { [weak self] event in
             let code = event.code
@@ -36,12 +68,55 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         }
     }
 
+    // MARK: Connection
+
     func connect() {
+        guard !controller.state.isActive else { return }
+        if case .host(let hostID) = target, let host = model?.host(hostID) {
+            title = host.displayName
+            if host.auth == .password, password == nil, model?.savedPassword(hostID) == nil {
+                needsPassword = true
+                return
+            }
+        }
+        needsPassword = false
         controller.connect()
+    }
+
+    func connect(password: String) {
+        self.password = password
+        connect()
+    }
+
+    /// Asks again next time, after the server refused the password.
+    func forgetTypedPassword() {
+        password = nil
     }
 
     func focus() {
         _ = view.becomeFirstResponder()
+    }
+
+    // MARK: Appearance
+
+    func apply(_ settings: AppSettings) {
+        controller.suggestionsEnabled = settings.ghostTextEnabled || settings.suggestionBarEnabled
+        ghostEnabled = settings.ghostTextEnabled
+        allowsRemoteClipboard = settings.allowRemoteClipboard
+        view.confirmsRiskyPaste = settings.confirmMultilinePaste
+        if scrollback != settings.scrollbackLines {
+            scrollback = settings.scrollbackLines
+            view.changeScrollback(settings.scrollbackLines)
+        }
+        updateGhost()
+    }
+
+    /// Draws the suggestion at the cursor once the emulator has drawn the cursor itself.
+    func updateGhost() {
+        view.showGhost(ghostEnabled ? controller.ghost : "")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            MainActor.assumeIsolated { self?.view.positionGhost() }
+        }
     }
 
     private func handleOSC(code: Int, payload: [UInt8], screenRow: Int, column: Int) {
@@ -49,12 +124,79 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         controller.handleOSC(code: code, payload: payload, row: top + screenRow, column: column)
     }
 
-    /// The visible text, for accessibility and tests.
+    /// The visible text, for tests.
     var visibleText: String {
         guard let snapshot = view.terminalContentSnapshot(region: .viewport) else { return "" }
         var lines = snapshot.rows.map(\.text)
         while lines.last?.allSatisfy({ $0 == " " }) == true { lines.removeLast() }
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: Keys
+
+    func press(_ key: SpecialKey) {
+        let application = view.terminalInputStateSnapshot()?.applicationCursor ?? false
+        var bytes = key.bytes(applicationCursor: application)
+        if altActive { bytes.insert(0x1B, at: 0) }
+        setModifiers(control: false, alt: false)
+        controller.send(bytes)
+    }
+
+    /// A printable key from the key row, with Ctrl or Alt applied by the emulator.
+    func press(character: String) {
+        view.insertText(character)
+    }
+
+    func toggleControl() {
+        setModifiers(control: !controlActive, alt: altActive)
+    }
+
+    func toggleAlt() {
+        setModifiers(control: controlActive, alt: !altActive)
+    }
+
+    private func setModifiers(control: Bool, alt: Bool) {
+        view.controlModifier = control
+        view.metaModifier = alt
+        controlActive = control
+        altActive = alt
+    }
+
+    /// Clears the scrollback and asks the shell to redraw.
+    func clear() {
+        view.clearScrollback()
+        controller.send([0x0C])
+    }
+
+    func paste(_ text: String) {
+        view.pasteText(text)
+        pendingPaste = nil
+    }
+
+    // MARK: Find
+
+    func find(_ term: String, backwards: Bool) {
+        guard !term.isEmpty else {
+            endSearch()
+            return
+        }
+        lastSearch = term
+        if backwards {
+            view.findPrevious(term)
+        } else {
+            view.findNext(term)
+        }
+        let summary = view.searchMatchSummary(term)
+        searchSummary = summary.total == 0 ? "No matches" : "\(summary.index) of \(summary.total)"
+    }
+
+    func findAgain(backwards: Bool) {
+        find(lastSearch, backwards: backwards)
+    }
+
+    func endSearch() {
+        view.clearSearch()
+        searchSummary = ""
     }
 
     // MARK: TerminalSurface
@@ -83,7 +225,11 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         // SwiftTerm may call this while it holds its lock, so act on the next turn.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
-                self?.controller.send(bytes)
+                guard let self else { return }
+                // Ctrl and Alt apply to one key.
+                self.controlActive = self.view.controlModifier
+                self.altActive = self.view.metaModifier
+                self.controller.send(bytes)
             }
         }
     }
@@ -111,7 +257,10 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         UIApplication.shared.open(url)
     }
 
-    func clipboardCopy(source: TerminalView, content: Data) {}
+    func clipboardCopy(source: TerminalView, content: Data) {
+        guard allowsRemoteClipboard, let text = String(data: content, encoding: .utf8) else { return }
+        UIPasteboard.general.string = text
+    }
 
     func clipboardRead(source: TerminalView) -> Data? {
         // Remote programs never read the clipboard.

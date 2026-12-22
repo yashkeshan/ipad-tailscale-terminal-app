@@ -13,6 +13,8 @@ struct Servers {
     static let required = environment["TOTOMINAL_REQUIRE_SERVERS"] == "1"
     static let sshdPort = environment["TOTOMINAL_SSHD_PORT"].flatMap(Int.init)
     static let nonePort = environment["TOTOMINAL_NONE_PORT"].flatMap(Int.init)
+    static let passwordPort = environment["TOTOMINAL_PASSWORD_PORT"].flatMap(Int.init)
+    static let password = environment["TOTOMINAL_PASSWORD"] ?? ""
     static let directory = environment["TOTOMINAL_SSHD_DIR"] ?? ""
     static let user = environment["TOTOMINAL_SSHD_USER"] ?? ""
     static let sshdBinary = environment["TOTOMINAL_SSHD_BIN"] ?? "/usr/sbin/sshd"

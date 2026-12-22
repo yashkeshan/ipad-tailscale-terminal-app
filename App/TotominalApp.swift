@@ -9,5 +9,8 @@ struct TotominalApp: App {
             RootView()
                 .environment(model)
         }
+        .commands {
+            AppCommands(model: model)
+        }
     }
 }

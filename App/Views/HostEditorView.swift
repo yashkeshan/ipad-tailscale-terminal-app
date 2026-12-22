@@ -1,0 +1,138 @@
+import TotominalKit
+import SwiftUI
+
+struct HostEditorView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var host: HostProfile
+    @State private var port: String
+    @State private var password = ""
+    @State private var method: Method
+    @State private var keyID: UUID?
+    @State private var usesTmux: Bool
+    @State private var tmuxName: String
+
+    private enum Method: Hashable {
+        case password, key, none
+    }
+
+    init(host: HostProfile) {
+        _host = State(initialValue: host)
+        _port = State(initialValue: String(host.port))
+        switch host.auth {
+        case .password: _method = State(initialValue: .password)
+        case .none: _method = State(initialValue: .none)
+        case .key(let id):
+            _method = State(initialValue: .key)
+            _keyID = State(initialValue: id)
+        }
+        _usesTmux = State(initialValue: host.tmuxSession != nil)
+        _tmuxName = State(initialValue: host.tmuxSession ?? "main")
+    }
+
+    private var result: HostProfile {
+        var value = host
+        value.hostname = HostProfile.normalizedHostname(host.hostname)
+        value.username = host.username.trimmingCharacters(in: .whitespaces)
+        value.port = Int(port) ?? 0
+        switch method {
+        case .password: value.auth = .password
+        case .none: value.auth = .none
+        case .key: value.auth = keyID.map(AuthKind.key) ?? .password
+        }
+        value.tmuxSession = usesTmux ? HostProfile.sanitizedTmuxName(tmuxName) : nil
+        return value
+    }
+
+    private var problem: String? {
+        if method == .key && !model.keys.keys.contains(where: { $0.id == keyID }) { return "Choose or create a key." }
+        return result.validationError
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Computer") {
+                    field("Name (optional)", text: $host.name, id: "host-name")
+                    field("Host name or IP address", text: $host.hostname, id: "host-address")
+                        .keyboardType(.URL)
+                    field("Port", text: $port, id: "host-port")
+                        .keyboardType(.numbersAndPunctuation)
+                    field("User name", text: $host.username, id: "host-user")
+                        .textContentType(.username)
+                }
+                Section {
+                    Picker("Sign in with", selection: $method) {
+                        Text("Password").tag(Method.password)
+                        Text("Key").tag(Method.key)
+                        Text("Tailscale SSH").tag(Method.none)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("sign-in-method")
+                    switch method {
+                    case .password:
+                        SecureField(model.savedPassword(host.id) == nil ? "Password" : "Saved password (unchanged)", text: $password)
+                            .accessibilityIdentifier("host-password")
+                        Toggle("Save password on this device", isOn: $host.savePassword)
+                    case .key:
+                        Picker("Key", selection: $keyID) {
+                            Text("None").tag(UUID?.none)
+                            ForEach(model.keys.keys) { key in
+                                Text(key.name).tag(UUID?.some(key.id))
+                            }
+                        }
+                        .accessibilityIdentifier("host-key-picker")
+                        NavigationLink("Manage Keys") { KeyListView() }
+                            .accessibilityIdentifier("manage-keys")
+                    case .none:
+                        Text("No password or key is sent. Use this when the computer has Tailscale SSH turned on; it may ask you to approve the sign-in in a browser.")
+                            .font(.footnote)
+                    }
+                }
+                Section {
+                    Toggle("Resume with tmux", isOn: $usesTmux)
+                        .accessibilityIdentifier("tmux-toggle")
+                    if usesTmux {
+                        field("Session name", text: $tmuxName, id: "tmux-name")
+                    }
+                } footer: {
+                    Text("Keeps your work running on the computer if this device sleeps or the connection drops. tmux must be installed there. Suggestions pause inside tmux.")
+                }
+                Section {
+                    Picker("Theme for this host", selection: $host.themeID) {
+                        Text("Same as app").tag(String?.none)
+                        ForEach(Themes.all) { theme in
+                            Text(theme.name).tag(String?.some(theme.id))
+                        }
+                    }
+                    .accessibilityIdentifier("host-theme")
+                }
+                if let problem, !host.hostname.isEmpty {
+                    Text(problem).foregroundStyle(.red).accessibilityIdentifier("host-problem")
+                }
+            }
+            .navigationTitle(model.host(host.id) == nil ? "New Host" : "Edit Host")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        model.save(result, password: password)
+                        dismiss()
+                    }
+                    .disabled(problem != nil)
+                    .accessibilityIdentifier("save-host")
+                }
+            }
+        }
+    }
+
+    private func field(_ title: String, text: Binding<String>, id: String) -> some View {
+        TextField(title, text: text)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .accessibilityIdentifier(id)
+    }
+}

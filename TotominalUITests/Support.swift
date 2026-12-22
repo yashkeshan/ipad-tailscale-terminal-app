@@ -6,11 +6,13 @@ class AppTestCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        // Landscape keeps the host list beside the terminal on a large iPad.
+        XCUIDevice.shared.orientation = isPhone ? .portrait : .landscapeLeft
     }
 
-    func launch(_ arguments: [String] = [], environment: [String: String] = [:]) {
+    func launch(_ arguments: [String] = [], environment: [String: String] = [:], skipOnboarding: Bool = true) {
         app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"] + arguments
+        app.launchArguments = ["-ui-testing"] + (skipOnboarding ? ["-ui-test-skip-onboarding"] : []) + arguments
         app.launchEnvironment = environment
         app.launch()
     }
@@ -23,6 +25,55 @@ class AppTestCase: XCTestCase {
 
     var transcript: XCUIElement {
         app.staticTexts.matching(identifier: "transcript").firstMatch
+    }
+
+    var ghost: XCUIElement { app.staticTexts.matching(identifier: "ghost").firstMatch }
+
+    /// Launches and opens one practice shell pane.
+    func launchPractice(_ arguments: [String] = [], environment: [String: String] = [:]) {
+        launch(arguments, environment: environment)
+        tap(app.buttons["open-practice"])
+        XCTAssertTrue(terminal.waitForExistence(timeout: 30))
+        expectTerminal("guest@practice")
+        terminal.tap()
+    }
+
+    func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    func tap(_ element: XCUIElement, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "missing \(element)", file: file, line: line)
+        element.tap()
+    }
+
+    func wait(
+        for element: XCUIElement, _ format: String, _ value: String, timeout: TimeInterval = 20,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: format, value), object: element)
+        if XCTWaiter.wait(for: [expectation], timeout: timeout) != .completed {
+            let shown = element.exists ? element.label : "(missing)"
+            XCTFail("never \(format) \(value.debugDescription). Shows:\n\(shown.suffix(1200))", file: file, line: line)
+        }
+    }
+
+    func expectNotInTerminal(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(transcript.label.contains(text), "unexpected \(text)", file: file, line: line)
+    }
+
+    func expectGhost(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        wait(for: ghost, "label == %@", "ghost:" + text, file: file, line: line)
+    }
+
+    func run(_ command: String) {
+        app.typeText(command + "\n")
+    }
+
+    func fill(_ identifier: String, with text: String) {
+        let field = element(identifier)
+        tap(field)
+        field.typeText(text)
     }
 
     /// Waits until the focused pane shows the text.
@@ -40,10 +91,6 @@ class AppTestCase: XCTestCase {
     /// Types into the focused terminal.
     func type(_ text: String) {
         app.typeText(text)
-    }
-
-    func enter() {
-        app.typeText("\n")
     }
 
     /// The colour near the bottom trailing corner of the terminal, which holds no text.

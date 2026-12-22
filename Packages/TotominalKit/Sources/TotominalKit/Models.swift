@@ -110,6 +110,12 @@ public enum CursorShape: String, Codable, CaseIterable, Sendable {
     case bar, block, underline
 }
 
+/// When the row of Esc, Ctrl and arrow keys is shown.
+public enum KeyRowMode: String, Codable, CaseIterable, Sendable {
+    /// Only while no hardware keyboard is attached.
+    case automatic, always, never
+}
+
 public struct AppSettings: Codable, Equatable, Sendable {
     public var matchSystemAppearance: Bool
     public var themeID: String
@@ -121,7 +127,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var suggestionBarEnabled: Bool
     public var confirmMultilinePaste: Bool
     public var allowRemoteClipboard: Bool
-    public var showKeyRow: Bool
+    public var keyRow: KeyRowMode
     public var scrollbackLines: Int
     public var hasSeenOnboarding: Bool
 
@@ -139,7 +145,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         suggestionBarEnabled = true
         confirmMultilinePaste = true
         allowRemoteClipboard = false
-        showKeyRow = true
+        keyRow = .automatic
         scrollbackLines = 5000
         hasSeenOnboarding = false
     }
@@ -158,7 +164,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         suggestionBarEnabled = try c.decodeIfPresent(Bool.self, forKey: .suggestionBarEnabled) ?? suggestionBarEnabled
         confirmMultilinePaste = try c.decodeIfPresent(Bool.self, forKey: .confirmMultilinePaste) ?? confirmMultilinePaste
         allowRemoteClipboard = try c.decodeIfPresent(Bool.self, forKey: .allowRemoteClipboard) ?? allowRemoteClipboard
-        showKeyRow = try c.decodeIfPresent(Bool.self, forKey: .showKeyRow) ?? showKeyRow
+        keyRow = try c.decodeIfPresent(KeyRowMode.self, forKey: .keyRow) ?? keyRow
         scrollbackLines = try c.decodeIfPresent(Int.self, forKey: .scrollbackLines) ?? scrollbackLines
         hasSeenOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasSeenOnboarding) ?? hasSeenOnboarding
     }

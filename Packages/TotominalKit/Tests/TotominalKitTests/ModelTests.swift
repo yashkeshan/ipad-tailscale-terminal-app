@@ -140,6 +140,21 @@ final class Box: @unchecked Sendable {
         #expect(space.tabs.isEmpty && space.selectedTab == nil)
     }
 
+    @Test func layoutTilesTheAreaWithoutOverlap() {
+        var space = Workspace()
+        let first = space.newTab(.practice)
+        let second = space.split(.horizontal)!
+        let third = space.split(.vertical)!
+        let layout = space.selected!.root.layout(in: PaneRect(x: 0, y: 0, width: 1010, height: 610), gap: 10)
+        #expect(layout.panes[first.id] == PaneRect(x: 0, y: 0, width: 500, height: 610))
+        #expect(layout.panes[second.id] == PaneRect(x: 510, y: 0, width: 500, height: 300))
+        #expect(layout.panes[third.id] == PaneRect(x: 510, y: 310, width: 500, height: 300))
+        #expect(layout.dividers.count == 2)
+        space.setRatio(0.01, split: layout.dividers[0].id)
+        let narrow = space.selected!.root.layout(in: PaneRect(x: 0, y: 0, width: 1010, height: 610), gap: 10)
+        #expect(narrow.panes[first.id]?.width == 150, "a pane can't be dragged out of sight")
+    }
+
     @Test func paneCountIsBounded() {
         var space = Workspace()
         space.newTab(.practice)

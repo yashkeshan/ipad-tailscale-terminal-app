@@ -1,0 +1,76 @@
+import XCTest
+
+final class AppearanceTests: AppTestCase {
+    private func openSettings() {
+        tap(app.buttons["more"])
+        tap(app.buttons["Settings"])
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.appearance = .light
+    }
+
+    func testChoosingAThemeRecoloursTheTerminal() {
+        launchPractice()
+        openSettings()
+        tap(app.switches["match-system"].switches.firstMatch)
+        tap(element("theme"))
+        snapshot("theme-gallery")
+        let dracula = app.buttons["theme-dracula"]
+        for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
+        tap(dracula)
+        XCTAssertTrue(dracula.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(app.buttons["settings-done"])
+        expectBackground(0x282A36)
+        terminal.tap()
+        run("colors")
+        expectTerminal("colour 36")
+        snapshot("theme-dracula")
+    }
+
+    func testLargeTextKeepsControlsUsable() {
+        launchPractice(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        snapshot("large-text-terminal")
+        openSettings()
+        XCTAssertTrue(app.buttons["settings-done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-done"].isHittable)
+        snapshot("large-text-settings")
+    }
+
+    func testTextSizeShortcutsWork() throws {
+        try XCTSkipIf(isPhone, "uses the Command-plus shortcut")
+        launchPractice()
+        for _ in 0..<8 { app.typeKey("+", modifierFlags: .command) }
+        run("echo bigger")
+        expectTerminal("\nbigger")
+        snapshot("bigger-text")
+        openSettings()
+        XCTAssertTrue(app.staticTexts["Text size: 22"].waitForExistence(timeout: 10))
+        tap(app.buttons["settings-done"])
+        terminal.tap()
+        app.typeKey("0", modifierFlags: .command)
+        openSettings()
+        XCTAssertTrue(app.staticTexts["Text size: 14"].waitForExistence(timeout: 10))
+    }
+
+    func testOnboardingPrivacyAndAbout() {
+        launch(skipOnboarding: false)
+        XCTAssertTrue(app.buttons["onboarding-practice"].waitForExistence(timeout: 20))
+        snapshot("onboarding")
+        tap(app.buttons["onboarding-practice"])
+        expectTerminal("guest@practice")
+        openSettings()
+        let privacy = element("privacy-link")
+        for _ in 0..<5 where !(privacy.exists && privacy.isHittable) { app.swipeUp() }
+        tap(privacy)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "No data collected"))
+            .firstMatch.waitForExistence(timeout: 10))
+        snapshot("privacy")
+        app.navigationBars.buttons.firstMatch.tap()
+        tap(element("about-link"))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Version 1.0"))
+            .firstMatch.waitForExistence(timeout: 10))
+        snapshot("about")
+    }
+}

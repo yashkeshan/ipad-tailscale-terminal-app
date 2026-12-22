@@ -1,0 +1,69 @@
+import XCTest
+
+final class CompletionTests: AppTestCase {
+    func testRightArrowTakesTheGhostText() {
+        launchPractice()
+        type("git sta")
+        expectGhost("tus")
+        snapshot("completion-ghost-text")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        expectTerminal("$ git status")
+        // Accepting never presses Return.
+        expectNotInTerminal("not a git repository")
+        type("\n")
+        expectTerminal("not a git repository")
+    }
+
+    func testTappingChipsCompletesPathsAndBranches() {
+        launchPractice()
+        type("cat REA")
+        tap(app.buttons["suggestion-README.txt"])
+        expectTerminal("$ cat README.txt")
+        type("\n")
+        expectTerminal("Welcome to the practice shell.")
+        run("cd projects/lantern")
+        type("cat ma")
+        XCTAssertTrue(app.buttons["suggestion-main.py"].waitForExistence(timeout: 20))
+        snapshot("completion-suggestion-bar")
+        tap(app.buttons["suggestion-main.py"])
+        type("\n")
+        expectTerminal("hello from the lantern")
+        type("git switch fea")
+        expectGhost("ture/night-light")
+    }
+
+    func testHistoryIsSuggestedAndPasswordsAreNot() {
+        launchPractice()
+        run("echo remember-this")
+        expectTerminal("\nremember-this")
+        type("ec")
+        expectGhost("ho remember-this")
+        app.typeKey("c", modifierFlags: .control)
+        run("password-demo")
+        expectTerminal("not shown")
+        type("opensesame")
+        expectGhost("")
+        XCTAssertFalse(app.buttons["suggestion-opensesame"].exists)
+        type("\n")
+        expectTerminal("Nothing was stored")
+        expectNotInTerminal("opensesame")
+        type("ope")
+        expectTerminal("$ ope")
+        XCTAssertFalse(app.buttons["suggestion-opensesame"].exists)
+        expectGhost("")
+    }
+
+    func testSuggestionsCanBeTurnedOff() {
+        launchPractice()
+        tap(app.buttons["more"])
+        tap(app.buttons["Settings"])
+        tap(app.switches["ghost-toggle"].switches.firstMatch)
+        tap(app.switches["bar-toggle"].switches.firstMatch)
+        tap(app.buttons["settings-done"])
+        terminal.tap()
+        type("git sta")
+        expectTerminal("$ git sta")
+        expectGhost("")
+        XCTAssertFalse(app.buttons["suggestion-status"].exists)
+    }
+}

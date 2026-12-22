@@ -194,3 +194,58 @@ public struct Workspace: Codable, Equatable, Sendable {
         }
     }
 }
+
+/// A rectangle in unit or point coordinates, so layout can be tested without a UI.
+public struct PaneRect: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var width: Double
+    public var height: Double
+
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+}
+
+public struct PaneDivider: Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var axis: SplitAxis
+    /// Where to draw the handle.
+    public var frame: PaneRect
+    /// The area the split divides, used to turn a drag position into a ratio.
+    public var container: PaneRect
+}
+
+extension PaneNode {
+    /// Frames for every pane and divider. Laying panes out flat, rather than as nested
+    /// views, keeps each terminal's view identity when the tree changes.
+    public func layout(in rect: PaneRect, gap: Double) -> (panes: [UUID: PaneRect], dividers: [PaneDivider]) {
+        switch self {
+        case .leaf(let pane):
+            return ([pane.id: rect], [])
+        case .split(let id, let axis, let ratio, let first, let second):
+            var a = rect, b = rect, handle = rect
+            if axis == .horizontal {
+                a.width = max(0, (rect.width - gap) * ratio)
+                b.x = rect.x + a.width + gap
+                b.width = max(0, rect.width - a.width - gap)
+                handle.x = rect.x + a.width
+                handle.width = gap
+            } else {
+                a.height = max(0, (rect.height - gap) * ratio)
+                b.y = rect.y + a.height + gap
+                b.height = max(0, rect.height - a.height - gap)
+                handle.y = rect.y + a.height
+                handle.height = gap
+            }
+            let one = first.layout(in: a, gap: gap)
+            let two = second.layout(in: b, gap: gap)
+            return (
+                one.panes.merging(two.panes) { old, _ in old },
+                [PaneDivider(id: id, axis: axis, frame: handle, container: rect)] + one.dividers + two.dividers)
+        }
+    }
+}
