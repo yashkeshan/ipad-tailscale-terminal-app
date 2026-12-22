@@ -119,9 +119,10 @@ Use only practice-shell content or made-up hosts.
 
 ## Owner checklist
 
-1. Join the paid Apple Developer Program. A free "Personal Team" can't publish.
-2. Accept the latest agreement in App Store Connect.
-3. Register the bundle ID, then create the app record. This is also what claims the name.
+1. Done: paid Apple Developer Program membership.
+2. Accept the latest agreement in App Store Connect, if it asks.
+3. Done: bundle ID registered, and app record created by the owner (22 December 2026).
+   Don't remove the app record: that would give up the name.
 4. Check trademarks. A US filing for "Totominal Studio" (serial 90461385, branding services)
    exists; it was found by a web search and its record has not been read.
 5. Add contact details, such as an email address, to `docs/SUPPORT.md`. Apple says the support
