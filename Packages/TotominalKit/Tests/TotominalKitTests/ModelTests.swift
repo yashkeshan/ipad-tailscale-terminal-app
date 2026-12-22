@@ -46,6 +46,14 @@ import Testing
         }
     }
 
+    @Test func buttonAndSurfaceTextMeetContrastInEveryTheme() {
+        #expect(Themes.all.count == 28)
+        for theme in Themes.all {
+            #expect(theme.onAccent.contrast(with: theme.accent) >= 4.5, "\(theme.name) button text")
+            #expect(theme.text.contrast(with: theme.surface) >= 4.5, "\(theme.name) text on surface")
+        }
+    }
+
     @Test func probesRenderOnlyFixedQuotedCommands() {
         #expect(ReadOnlyProbe.listDirectory("/a b/").command == "ls -1Ap -- '/a b/' 2>/dev/null | head -n 1000")
         #expect(ReadOnlyProbe.listDirectory("~/x'$(id)").command == "ls -1Ap -- \"$HOME\"/'x'\\''$(id)' 2>/dev/null | head -n 1000")

@@ -2,18 +2,13 @@ import XCTest
 
 /// Exactly the steps the review notes in docs/APP_STORE.md ask App Review to take.
 final class ReviewWalkthroughTests: AppTestCase {
-    override func setUp() async throws {
-        try await super.setUp()
-        XCUIDevice.shared.appearance = .light
-    }
-
     private func noSuggestionChips() -> Bool {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "suggestion-")).count == 0
     }
 
     func testTheReviewNotesCanBeFollowed() {
         // 1. Open the app and tap "Try the Practice Shell".
-        launch(skipOnboarding: false)
+        launch(["-ui-test-light"], skipOnboarding: false)
         let start = app.buttons["onboarding-practice"]
         XCTAssertTrue(start.waitForExistence(timeout: 20))
         XCTAssertEqual(start.label, "Try the Practice Shell")

@@ -43,6 +43,7 @@ struct KeyListView: View {
                     .accessibilityIdentifier("key-row-\(key.name)")
                 }
             }
+            .themedRows()
             Section {
                 TextField("Key name", text: $name)
                     .textInputAutocapitalization(.never)
@@ -63,10 +64,12 @@ struct KeyListView: View {
             } footer: {
                 Text("A Secure Enclave key can never be read or copied off this device.")
             }
+            .themedRows()
             if !problem.isEmpty {
                 Text(problem).foregroundStyle(.red)
             }
         }
+        .themedPage()
         .navigationTitle("SSH Keys")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $importing) { KeyImportView() }
@@ -97,6 +100,7 @@ private struct KeyImportView: View {
                 TextField("Key name", text: $name)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("import-name")
+                    .themedRows()
                 Section("Paste an unencrypted OpenSSH private key") {
                     TextEditor(text: $text)
                         .font(.footnote.monospaced())
@@ -106,10 +110,12 @@ private struct KeyImportView: View {
                         .accessibilityIdentifier("import-text")
                     Button("Choose a File…") { choosingFile = true }
                 }
+                .themedRows()
                 if !problem.isEmpty {
                     Text(problem).foregroundStyle(.red).accessibilityIdentifier("import-error")
                 }
             }
+            .themedPage()
             .navigationTitle("Import Key")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -165,6 +171,7 @@ private struct KeyDetailView: View {
                 Button("Copy Public Key") { copy(key.publicKey, "Public key copied.") }
                     .accessibilityIdentifier("copy-public-key")
             }
+            .themedRows()
             Section {
                 Text(SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey))
                     .font(.footnote.monospaced())
@@ -179,6 +186,7 @@ private struct KeyDetailView: View {
             } footer: {
                 Text("Run this once on the computer you want to reach. \(copied)")
             }
+            .themedRows()
             Section {
                 Button("Delete Key", role: .destructive) { confirmingDelete = true }
                     .accessibilityIdentifier("delete-key")
@@ -191,7 +199,9 @@ private struct KeyDetailView: View {
                         Text("Hosts that use it won't be able to sign in until you pick another key.")
                     }
             }
+            .themedRows()
         }
+        .themedPage()
         .navigationTitle(key.name)
     }
 

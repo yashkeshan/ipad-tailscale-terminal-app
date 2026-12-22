@@ -11,6 +11,7 @@ struct PaneView: View {
     let showsFocusRing: Bool
     #if DEBUG
     @State private var transcript = ""
+    @Environment(\.colorScheme) private var colorScheme
     #endif
 
     private var isModalOpen: Bool {
@@ -66,8 +67,19 @@ struct PaneView: View {
             VStack(spacing: 0) {
                 probe(transcript, "transcript")
                 probe("ghost:" + session.controller.ghost, "ghost")
+                probe(colorScheme == .dark ? "scheme:dark" : "scheme:light", "scheme")
             }
             .allowsHitTesting(false)
+            if isFocused {
+                // Lets screenshots show the terminal without the on-screen keyboard.
+                Button("Hide keyboard") { _ = session.view.resignFirstResponder() }
+                    .font(.system(size: 6))
+                    .opacity(0.02)
+                    .frame(width: 12, height: 12)
+                    .clipped()
+                    .offset(y: 8)
+                    .accessibilityIdentifier("test-hide-keyboard")
+            }
         }
         #endif
     }

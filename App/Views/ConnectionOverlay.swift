@@ -49,6 +49,8 @@ struct ConnectionOverlay: View {
             cardBody(inner)
             ScrollView { cardBody(inner) }
         }
+        .environment(\.appTheme, theme)
+        .tint(Color(theme.accent))
         .frame(maxWidth: 520)
         .foregroundStyle(Color(theme.text))
         .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: 16))
@@ -101,7 +103,7 @@ struct ConnectionOverlay: View {
                 .onSubmit(submit)
                 .accessibilityIdentifier("password-field")
             HStack {
-                Button("Connect", action: submit)
+                Button(action: submit) { ProminentLabel("Connect") }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("password-connect")
                 Button("Close") { window.close(pane: pane.id) }
@@ -123,7 +125,11 @@ struct ConnectionOverlay: View {
             .textSelection(.enabled)
             .accessibilityIdentifier("host-fingerprint")
         HStack {
-            Button("Trust and Connect") { session.controller.answerHostKey(true) }
+            Button {
+                session.controller.answerHostKey(true)
+            } label: {
+                ProminentLabel("Trust and Connect")
+            }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("trust-host")
             Button("Cancel") { session.controller.answerHostKey(false) }
@@ -155,9 +161,11 @@ struct ConnectionOverlay: View {
 
     private func buttons(_ title: String) -> some View {
         HStack {
-            Button(title) {
+            Button {
                 if case .disconnected(.authRejected) = session.controller.state { session.forgetTypedPassword() }
                 session.connect()
+            } label: {
+                ProminentLabel(title)
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("reconnect")

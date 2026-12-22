@@ -25,6 +25,7 @@ private struct TextPage: View {
             .frame(maxWidth: 640, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .themedPage()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -94,6 +95,7 @@ struct AcknowledgementsView: View {
             .frame(maxWidth: 640, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .themedPage()
         .navigationTitle("Acknowledgements")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -116,9 +118,11 @@ struct OnboardingView: View {
                 row("key", "Keys stay on this device", "Create a key here, or sign in with a password or Tailscale SSH.")
                 row("sparkles", "Try it offline", "The practice shell is simulated, so you can explore everything now.")
                 VStack(spacing: 12) {
-                    Button("Try the Practice Shell") {
+                    Button {
                         openPractice()
                         finish()
+                    } label: {
+                        ProminentLabel("Try the Practice Shell")
                     }
                     .buttonStyle(.glassProminent)
                     .accessibilityIdentifier("onboarding-practice")
@@ -130,6 +134,7 @@ struct OnboardingView: View {
             }
             .padding(32)
         }
+        .themedPage()
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
@@ -137,7 +142,7 @@ struct OnboardingView: View {
             Image(systemName: symbol).font(.title2).frame(width: 34).accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary)
+                Text(detail)
             }
         }
     }

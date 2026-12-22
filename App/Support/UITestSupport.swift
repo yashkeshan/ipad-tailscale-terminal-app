@@ -20,6 +20,14 @@ enum UITestSupport {
         return folder
     }
 
+    /// Forces light or dark, since a test can't rely on changing the simulator's setting.
+    static var forcedStyle: UIUserInterfaceStyle? {
+        guard isActive else { return nil }
+        if arguments.contains("-ui-test-dark") { return .dark }
+        if arguments.contains("-ui-test-light") { return .light }
+        return nil
+    }
+
     static func closeStaleWindows() {
         for session in UIApplication.shared.openSessions where session.scene == nil {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil, errorHandler: nil)

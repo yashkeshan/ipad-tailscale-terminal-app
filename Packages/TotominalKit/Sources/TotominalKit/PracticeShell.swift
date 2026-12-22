@@ -63,8 +63,8 @@ public struct PracticeShell: Sendable {
 
     public mutating func start(columns: Int) -> [UInt8] {
         self.columns = max(10, columns)
-        var out = "\u{1b}[1;36mPractice shell\u{1b}[0m  (simulated, offline)\r\n"
-        out += "Type \u{1b}[1mhelp\u{1b}[0m to see what you can try.\r\n"
+        var out = "\u{1b}[1;36mPractice shell\u{1b}[0m  (simulated)\r\n"
+        out += "Type \u{1b}[1mhelp\u{1b}[0m to see what to try.\r\n"
         out += prompt()
         return Array(out.utf8)
     }
@@ -336,7 +336,7 @@ public struct PracticeShell: Sendable {
 
     private mutating func enter(into out: inout String) {
         if mode == .password {
-            out += "\r\nThanks. Nothing was stored: the practice shell has no passwords.\r\n"
+            out += "\r\nThanks. Nothing was stored.\r\n"
             mode = .shell
             resetLine()
             out += prompt()
@@ -389,11 +389,17 @@ public struct PracticeShell: Sendable {
         case "help":
             print("""
             Simulated commands:
-              ls  cd  pwd  cat  echo  mkdir  touch  seq  date  uname  whoami  hostname  history  clear  exit
-              git status | branch | log | switch     (inside ~/projects/lantern)
-              ollama list | ps | run <model>         nvidia-smi        docker ps
-              colors    unicode    top (q quits)     password-demo
-            Suggestions appear as you type: tap a chip, or press Right Arrow to take the grey text.
+              ls cd pwd cat echo mkdir touch
+              seq date uname whoami hostname
+              history clear exit
+              git status|branch|log|switch
+                (in ~/projects/lantern)
+              ollama list|ps|run <model>
+              nvidia-smi   docker ps
+              colors  unicode  password-demo
+              top   (q quits)
+            Tap a suggestion, or press Right
+            Arrow to take the grey text.
             """)
         case "pwd": print(directory)
         case "cd":
@@ -417,7 +423,19 @@ public struct PracticeShell: Sendable {
                     print("\(entry.hasSuffix("/") ? "drwxr-xr-x" : "-rw-r--r--")  \(Self.user)  \(size)\t\(coloured(entry))")
                 }
             } else if !names.isEmpty {
-                print(names.map(coloured).joined(separator: "  "))
+                // Start a new row rather than splitting a name.
+                var row: [String] = [], width = 0
+                for name in names {
+                    let needed = name.reduce(0) { $0 + Self.width($1) }
+                    if !row.isEmpty, width + 2 + needed >= columns {
+                        print(row.map(coloured).joined(separator: "  "))
+                        row = []
+                        width = 0
+                    }
+                    width += (row.isEmpty ? 0 : 2) + needed
+                    row.append(name)
+                }
+                print(row.map(coloured).joined(separator: "  "))
             }
         case "cat":
             for path in operands {
@@ -456,27 +474,39 @@ public struct PracticeShell: Sendable {
         case "git": git(args, into: &out)
         case "ollama":
             switch operands.first {
-            case "list", "ls": print("NAME               SIZE      MODIFIED\nllama3.2:latest    2.0 GB    2 days ago\nqwen3:8b           5.2 GB    1 week ago")
-            case "ps": print("NAME       SIZE      PROCESSOR    UNTIL\nqwen3:8b   6.1 GB    100% GPU     4 minutes from now")
+            case "list", "ls":
+                print(columns < 50
+                    ? "NAME             SIZE\nllama3.2:latest  2.0 GB\nqwen3:8b         5.2 GB"
+                    : "NAME               SIZE      MODIFIED\nllama3.2:latest    2.0 GB    2 days ago\nqwen3:8b           5.2 GB    1 week ago")
+            case "ps":
+                print(columns < 62
+                    ? "NAME      SIZE    PROCESSOR\nqwen3:8b  6.1 GB  100% GPU"
+                    : "NAME       SIZE      PROCESSOR    UNTIL\nqwen3:8b   6.1 GB    100% GPU     4 minutes from now")
             case "run":
-                let model = operands.dropFirst().first ?? "llama3.2"
-                print("Simulated chat with \(model). Type /bye to leave.")
+                let model = operands.dropFirst().first.map { String($0.prefix(20)) } ?? "llama3.2"
+                print("Simulated chat with \(model).\nType /bye to leave.")
                 mode = .chat(model: model)
-            default: print("Try: ollama list, ollama ps, ollama run llama3.2")
+            default: print("Try: ollama list, ps or run")
             }
         case "nvidia-smi":
-            print("""
-            +-----------------------------------------------------------+
-            | GPU  Name          Temp   Power      Memory-Usage    Util |
-            |===========================================================|
-            |   0  Practice GPU   41C   28W/300W   6.1GB / 24.0GB    3% |
-            +-----------------------------------------------------------+
-            """)
-        case "docker":
-            if operands.first == "ps" {
-                print("CONTAINER ID   IMAGE           STATUS        NAMES\n4f2a9c1b7e10   open-webui      Up 3 days     webui")
+            if columns < 62 {
+                print("GPU 0  Practice GPU\nTemp 41C   Power 28W/300W\nMemory 6.1GB / 24.0GB   Util 3%")
             } else {
+                print("""
+                +-----------------------------------------------------------+
+                | GPU  Name          Temp   Power      Memory-Usage    Util |
+                |===========================================================|
+                |   0  Practice GPU   41C   28W/300W   6.1GB / 24.0GB    3% |
+                +-----------------------------------------------------------+
+                """)
+            }
+        case "docker":
+            if operands.first != "ps" {
                 print("Try: docker ps")
+            } else if columns < 62 {
+                print("NAMES   IMAGE        STATUS\nwebui   open-webui   Up 3 days")
+            } else {
+                print("CONTAINER ID   IMAGE           STATUS        NAMES\n4f2a9c1b7e10   open-webui      Up 3 days     webui")
             }
         case "colors":
             for base in [40, 100] {
@@ -485,14 +515,18 @@ public struct PracticeShell: Sendable {
             for code in [31, 32, 33, 34, 35, 36] {
                 out += "\u{1b}[\(code)mcolour \(code)\u{1b}[0m  \u{1b}[1;\(code)mbold\u{1b}[0m\r\n"
             }
-            out += (0..<48).map { "\u{1b}[48;2;\(255 - $0 * 5);\($0 * 5);160m " }.joined() + "\u{1b}[0m\r\n"
-        case "unicode": print("Wide: 蛍 ほたる   Emoji: ✨ 🔦 🌙   Box: ┌─┬─┐ │ └─┴─┘   Accents: é ñ ø")
+            let cells = min(48, columns - 1)
+            out += (0..<cells).map { cell in
+                let shade = cell * 240 / max(1, cells - 1)
+                return "\u{1b}[48;2;\(255 - shade);\(shade);160m "
+            }.joined() + "\u{1b}[0m\r\n"
+        case "unicode": print("Wide: 蛍 ほたる\nEmoji: ✨ 🔦 🌙\nBox: ┌─┬─┐ │ └─┴─┘\nAccents: é ñ ø")
         case "password-demo":
-            out += "Password (try typing: it is not shown, suggested or saved): "
+            out += "Password (not shown or saved): "
             mode = .password
         case "top":
             mode = .fullScreen
-            out += "\u{1b}[?1049h\u{1b}[?25l\u{1b}[H\u{1b}[2J\u{1b}[7m Full screen demo. Press q to quit. \u{1b}[0m\r\n\r\n"
+            out += "\u{1b}[?1049h\u{1b}[?25l\u{1b}[H\u{1b}[2J\u{1b}[7m Demo screen. Press q to quit. \u{1b}[0m\r\n\r\n"
             out += "  PID  CPU%  MEM%  COMMAND\r\n  101   3.1   8.4  ollama serve\r\n  214   0.7   1.2  sshd\r\n  377   0.1   0.3  spinner\r\n"
         case "rm", "mv", "cp", "sudo":
             print("\(name): the practice shell doesn't change or remove anything.")

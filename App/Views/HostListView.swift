@@ -5,6 +5,7 @@ struct HostListView: View {
     @Environment(AppModel.self) private var model
     let window: WindowState
     let showDetail: () -> Void
+    @Environment(\.appTheme) private var theme
     @State private var deleting: HostProfile?
 
     var body: some View {
@@ -17,7 +18,7 @@ struct HostListView: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(host.displayName)
-                            Text(host.address).font(.caption).foregroundStyle(.secondary)
+                            Text(host.address).font(.caption).foregroundStyle(Color(theme.secondaryText))
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -36,6 +37,7 @@ struct HostListView: View {
                 Button("Add Host", systemImage: "plus") { window.editingHost = .empty }
                     .accessibilityIdentifier("add-host")
             }
+            .themedRows()
             Section("Try it") {
                 Button("Practice Shell", systemImage: "sparkles") {
                     window.open(.practice)
@@ -43,7 +45,11 @@ struct HostListView: View {
                 }
                 .accessibilityIdentifier("sidebar-practice")
             }
+            .themedRows()
         }
+        .themedPage()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("host-list")
         .navigationTitle(AppInfo.name)
         .toolbar {
             ToolbarItemGroup {

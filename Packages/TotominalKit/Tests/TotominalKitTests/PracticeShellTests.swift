@@ -64,6 +64,24 @@ import Testing
         #expect(shell.exitStatus == 0)
     }
 
+    @Test(arguments: [34, 40, 61, 80])
+    func outputFitsTheWidth(columns: Int) {
+        var (surface, shell) = start(cols: columns)
+        for command in ["help", "ls", "ls ~", "colors", "unicode", "ollama list", "ollama ps", "nvidia-smi",
+                        "docker ps", "password-demo"] {
+            run(surface, &shell, command + "\r")
+        }
+        run(surface, &shell, "x\r")
+        run(surface, &shell, "top\r")
+        let screen = surface.terminal.contentSnapshot(region: .history(maximumScrollbackRows: 0))
+        #expect(!screen.rows.contains { $0.isWrapped }, "the full screen demo wraps")
+        run(surface, &shell, "q")
+        let all = surface.terminal.contentSnapshot(region: .all)
+        let wrapped = all.rows.enumerated().filter { $0.element.isWrapped }.map { all.rows[$0.offset - 1].text }
+        // The prompt with its command may be longer than a very narrow screen.
+        #expect(wrapped.filter { !$0.hasPrefix("guest@practice") }.isEmpty, "wrapped: \(wrapped)")
+    }
+
     @Test func answersProbes() {
         let shell = PracticeShell()
         #expect(shell.probe(.listDirectory("~")).lines.contains("projects/"))

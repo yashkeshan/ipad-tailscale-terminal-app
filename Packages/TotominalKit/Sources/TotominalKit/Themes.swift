@@ -77,6 +77,11 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     public var warning: RGB { ansi[3].readable(on: surface) }
     public var danger: RGB { ansi[1].readable(on: surface) }
     public var success: RGB { ansi[2].readable(on: surface) }
+    /// Text on a button filled with `accent`: white or black, whichever reads better.
+    public var onAccent: RGB {
+        let white = RGB(255, 255, 255), black = RGB(0, 0, 0)
+        return white.contrast(with: accent) >= black.contrast(with: accent) ? white : black
+    }
     /// Dimmed text drawn after the cursor.
     public var ghost: RGB { foreground.mixed(with: background, amount: 0.45).readable(on: background, ratio: 3) }
 }

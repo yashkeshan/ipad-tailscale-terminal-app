@@ -2,17 +2,8 @@ import XCTest
 
 /// App Store screenshots. Only the practice shell and made-up computers appear.
 final class StoreScreenshotTests: AppTestCase {
-    override func setUp() async throws {
-        try await super.setUp()
-        XCUIDevice.shared.appearance = .dark
-    }
-
-    override func tearDown() async throws {
-        XCUIDevice.shared.appearance = .light
-    }
-
     func test1TabsAndSplitPanes() {
-        launchPractice()
+        launchPractice(["-ui-test-dark"])
         run("cd projects/lantern")
         run("git log")
         expectTerminal("First flight")
@@ -31,11 +22,12 @@ final class StoreScreenshotTests: AppTestCase {
         }
         run("colors")
         expectTerminal("colour 36")
+        hideKeyboard()
         snapshot("store-1-sessions")
     }
 
     func test2Suggestion() {
-        launchPractice()
+        launchPractice(["-ui-test-dark"])
         run("cd projects/lantern")
         run("git status")
         run("cat main.py")
@@ -46,7 +38,7 @@ final class StoreScreenshotTests: AppTestCase {
     }
 
     func test3ThemePicker() {
-        launchPractice()
+        launchPractice(["-ui-test-dark"])
         tap(app.buttons["more"])
         tap(app.buttons["App Settings"])
         tap(element("dark-theme"))
@@ -55,7 +47,7 @@ final class StoreScreenshotTests: AppTestCase {
     }
 
     func test4HostList() {
-        launch(["-ui-test-sample-hosts"])
+        launch(["-ui-test-sample-hosts", "-ui-test-dark"])
         if isPhone {
             tap(app.navigationBars.buttons.firstMatch)
             XCTAssertTrue(element("host-studio").waitForExistence(timeout: 10))
@@ -63,12 +55,13 @@ final class StoreScreenshotTests: AppTestCase {
             tap(app.buttons["open-practice"])
             expectTerminal("guest@practice")
             XCTAssertTrue(element("host-studio").waitForExistence(timeout: 10))
+            hideKeyboard()
         }
         snapshot("store-4-hosts")
     }
 
     func test5Keys() {
-        launch()
+        launch(["-ui-test-dark"])
         tap(app.buttons["start-add-host"])
         tap(app.buttons["Key"])
         tap(element("manage-keys"))

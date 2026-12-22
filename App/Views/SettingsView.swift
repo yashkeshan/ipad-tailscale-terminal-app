@@ -29,6 +29,7 @@ struct SettingsView: View {
                         Text("Underline").tag(CursorShape.underline)
                     }
                 }
+                .themedRows()
                 Section("Suggestions") {
                     Toggle("Grey text at the cursor", isOn: $model.settings.ghostTextEnabled)
                         .accessibilityIdentifier("ghost-toggle")
@@ -40,6 +41,7 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("clear-history")
                 }
+                .themedRows()
                 Section("Keyboard and terminal") {
                     Picker("Extra key row", selection: $model.settings.keyRow) {
                         Text("Without a keyboard").tag(KeyRowMode.automatic)
@@ -51,6 +53,7 @@ struct SettingsView: View {
                         ForEach([1000, 5000, 10000, 50000], id: \.self) { Text("\($0)").tag($0) }
                     }
                 }
+                .themedRows()
                 Section("Safety") {
                     Toggle("Ask before pasting several lines", isOn: $model.settings.confirmMultilinePaste)
                         .accessibilityIdentifier("paste-toggle")
@@ -58,13 +61,18 @@ struct SettingsView: View {
                     NavigationLink("Trusted Computers") { KnownHostsView() }
                         .accessibilityIdentifier("known-hosts")
                 }
+                .themedRows()
                 Section("About") {
                     NavigationLink("Help") { HelpView() }.accessibilityIdentifier("help-link")
                     NavigationLink("Privacy") { PrivacyView() }.accessibilityIdentifier("privacy-link")
                     NavigationLink("About \(AppInfo.name)") { AboutView() }.accessibilityIdentifier("about-link")
                     NavigationLink("Acknowledgements") { AcknowledgementsView() }.accessibilityIdentifier("acknowledgements-link")
                 }
+                .themedRows()
             }
+            .themedPage()
+            .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings-form")
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -106,6 +114,7 @@ struct ThemeGallery: View {
             }
             .padding()
         }
+        .themedPage()
     }
 }
 
@@ -144,7 +153,7 @@ private struct KnownHostsView: View {
     var body: some View {
         List {
             if entries.isEmpty {
-                Text("No trusted computers yet.").foregroundStyle(.secondary)
+                Text("No trusted computers yet.").themedRows()
             }
             ForEach(entries, id: \.hostAndPort) { entry in
                 VStack(alignment: .leading) {
@@ -157,8 +166,10 @@ private struct KnownHostsView: View {
                         entries = model.knownHosts.all
                     }
                 }
+                .themedRows()
             }
         }
+        .themedPage()
         .navigationTitle("Trusted Computers")
         .onAppear { entries = model.knownHosts.all }
     }

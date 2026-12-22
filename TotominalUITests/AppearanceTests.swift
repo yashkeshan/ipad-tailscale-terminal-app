@@ -6,10 +6,6 @@ final class AppearanceTests: AppTestCase {
         tap(app.buttons["App Settings"])
     }
 
-    override func tearDown() async throws {
-        XCUIDevice.shared.appearance = .light
-    }
-
     func testChoosingAThemeRecoloursTheTerminal() {
         launchPractice()
         openSettings()
@@ -27,6 +23,24 @@ final class AppearanceTests: AppTestCase {
         run("colors")
         expectTerminal("colour 36")
         snapshot("theme-dracula")
+    }
+
+    func testAThemeColoursSettingsAndTheHostList() {
+        launch(["-ui-test-light"])
+        openSettings()
+        tap(app.switches["match-system"].switches.firstMatch)
+        tap(element("theme"))
+        let dracula = app.buttons["theme-dracula"]
+        for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
+        tap(dracula)
+        app.navigationBars.buttons.firstMatch.tap()
+        expectPageBackground(0x282A36, of: "settings-form")
+        snapshot("theme-settings")
+        tap(app.buttons["settings-done"])
+        // On a phone the host list is behind the back button.
+        if isPhone { tap(app.navigationBars.buttons.firstMatch) }
+        expectPageBackground(0x282A36, of: "host-list")
+        snapshot("theme-host-list")
     }
 
     func testLargeTextKeepsControlsUsable() {

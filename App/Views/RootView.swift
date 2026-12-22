@@ -14,14 +14,14 @@ struct RootView: View {
     var body: some View {
         @Bindable var window = window
         let theme = model.theme(for: window.workspace.focusedPane?.target, systemScheme: colorScheme)
+        let chrome = model.theme(systemScheme: colorScheme)
         NavigationSplitView(preferredCompactColumn: $compactColumn) {
             HostListView(window: window) { compactColumn = .detail }
         } detail: {
             WorkspaceView(window: window)
         }
         .tint(Color(theme.accent))
-        .background(WindowStyle(
-            style: model.settings.matchSystemAppearance ? .unspecified : (theme.isDark ? .dark : .light)))
+        .background(WindowStyle(style: windowStyle(theme)))
         .focusedSceneValue(\.windowState, window)
         .sheet(isPresented: $window.showingSettings) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
@@ -41,6 +41,8 @@ struct RootView: View {
             }
             .interactiveDismissDisabled()
         }
+        // Outside the sheets, so that they get it too.
+        .environment(\.appTheme, chrome)
         .onAppear(perform: restore)
         .onChange(of: model.storageReady) { restore() }
         .onReceive(NotificationCenter.default.publisher(
@@ -60,6 +62,14 @@ struct RootView: View {
                 model.reloadUnreadableStorage()
             }
         }
+    }
+
+    private func windowStyle(_ theme: AppTheme) -> UIUserInterfaceStyle {
+        guard model.settings.matchSystemAppearance else { return theme.isDark ? .dark : .light }
+        #if DEBUG
+        if let forced = UITestSupport.forcedStyle { return forced }
+        #endif
+        return .unspecified
     }
 
     private var onboarding: Binding<Bool> {

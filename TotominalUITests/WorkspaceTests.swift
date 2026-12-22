@@ -6,7 +6,7 @@ final class WorkspaceTests: AppTestCase {
     }
 
     func testTabsKeepIndependentSessions() {
-        launchPractice()
+        launchPractice(["-ui-test-light"])
         run("cd projects")
         run("echo first-tab")
         expectTerminal("\nfirst-tab")

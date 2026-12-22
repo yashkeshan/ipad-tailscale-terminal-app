@@ -62,6 +62,7 @@ struct HostEditorView: View {
                     field("User name", text: $host.username, id: "host-user")
                         .textContentType(.username)
                 }
+                .themedRows()
                 Section {
                     Picker("Sign in with", selection: $method) {
                         Text("Password").tag(Method.password)
@@ -90,6 +91,7 @@ struct HostEditorView: View {
                             .font(.footnote)
                     }
                 }
+                .themedRows()
                 Section {
                     Toggle("Resume with tmux", isOn: $usesTmux)
                         .accessibilityIdentifier("tmux-toggle")
@@ -99,6 +101,7 @@ struct HostEditorView: View {
                 } footer: {
                     Text("Keeps your work running on the computer if this device sleeps or the connection drops. tmux must be installed there. Suggestions pause inside tmux.")
                 }
+                .themedRows()
                 Section {
                     Picker("Theme for this host", selection: $host.themeID) {
                         Text("Same as app").tag(String?.none)
@@ -108,10 +111,12 @@ struct HostEditorView: View {
                     }
                     .accessibilityIdentifier("host-theme")
                 }
+                .themedRows()
                 if let problem, !host.hostname.isEmpty {
-                    Text(problem).foregroundStyle(.red).accessibilityIdentifier("host-problem")
+                    Text(problem).accessibilityIdentifier("host-problem").themedRows()
                 }
             }
+            .themedPage()
             .alert("Not saved", isPresented: Binding(get: { saveProblem != nil }, set: { if !$0 { saveProblem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {

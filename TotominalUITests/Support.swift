@@ -95,31 +95,51 @@ class AppTestCase: XCTestCase {
         app.typeText(text)
     }
 
-    /// The colour near the bottom trailing corner of the terminal, which holds no text.
-    func terminalBackground() -> (r: Int, g: Int, b: Int) {
-        guard let image = terminal.screenshot().image.cgImage else { return (-1, -1, -1) }
+    /// The colour of one pixel of an element's screenshot, counted from its top left.
+    private func pixel(of element: XCUIElement, at point: (CGImage) -> (x: Int, y: Int)) -> (r: Int, g: Int, b: Int) {
+        guard let image = element.screenshot().image.cgImage else { return (-1, -1, -1) }
         var pixel = [UInt8](repeating: 0, count: 4)
         let context = CGContext(
             data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        let x = image.width - 24, y = image.height - 24
+        let (x, y) = point(image)
         context.draw(image, in: CGRect(x: -x, y: y - image.height + 1, width: image.width, height: image.height))
         return (Int(pixel[0]), Int(pixel[1]), Int(pixel[2]))
     }
 
-    func expectBackground(_ hex: Int, file: StaticString = #filePath, line: UInt = #line) {
+    /// Waits until a pixel of the element has the colour. Screenshots are colour managed,
+    /// so a small difference is allowed.
+    private func expectColour(
+        _ hex: Int, of element: XCUIElement, at point: @escaping (CGImage) -> (x: Int, y: Int),
+        file: StaticString, line: UInt
+    ) {
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "missing \(element)", file: file, line: line)
         let wanted = (hex >> 16, (hex >> 8) & 0xFF, hex & 0xFF)
-        var found = terminalBackground()
-        // Screenshots are colour managed, so allow a small difference.
+        var found = pixel(of: element, at: point)
         func close() -> Bool {
             abs(found.r - wanted.0) <= 6 && abs(found.g - wanted.1) <= 6 && abs(found.b - wanted.2) <= 6
         }
         let deadline = Date().addingTimeInterval(10)
         while !close() && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
-            found = terminalBackground()
+            found = pixel(of: element, at: point)
         }
         XCTAssertTrue(close(), "background is \(found), expected \(wanted)", file: file, line: line)
+    }
+
+    /// An empty part of the terminal, near its bottom trailing corner.
+    func expectBackground(_ hex: Int, file: StaticString = #filePath, line: UInt = #line) {
+        expectColour(hex, of: terminal, at: { ($0.width - 24, $0.height - 24) }, file: file, line: line)
+    }
+
+    /// The margin beside the rows of a list or form.
+    func expectPageBackground(_ hex: Int, of identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+        expectColour(hex, of: element(identifier), at: { (8, $0.height * 3 / 4) }, file: file, line: line)
+    }
+
+    /// Hides the on-screen keyboard, so that a screenshot shows the whole app.
+    func hideKeyboard() {
+        tap(app.buttons["test-hide-keyboard"])
     }
 
     /// Keeps a full screen image with the test results.
