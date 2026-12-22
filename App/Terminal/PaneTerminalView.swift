@@ -15,6 +15,24 @@ final class PaneTerminalView: TerminalView {
     private var appliedFontSize: Double = 0
     private let ghostLabel = UILabel()
 
+    /// Rows the view is scrolled back from the newest output.
+    var rowsAboveBottom: Int {
+        guard let shown = terminalContentSnapshot(region: .viewport), let top = shown.rows.first?.absoluteRow
+        else { return 0 }
+        return max(0, shown.liveTopRow - top)
+    }
+
+    /// Resizing can make UIKit move the view to the bottom, so put back where the user was.
+    func keepingScrollPosition(_ resize: () -> Void) {
+        let above = rowsAboveBottom
+        resize()
+        guard above > 0 else { return }
+        layoutIfNeeded()
+        guard rowsAboveBottom != above else { return }
+        scrollTo(row: .max, notifyAccessibility: false)
+        scrollUp(lines: above)
+    }
+
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { onFocus?() }

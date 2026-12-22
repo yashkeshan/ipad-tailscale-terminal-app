@@ -164,7 +164,10 @@ final class TerminalContainer: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if let terminal, terminal.superview === self, bounds.width > 0, bounds.height > 0 {
-            terminal.frame = bounds.insetBy(dx: 8, dy: 4)
+            let frame = bounds.insetBy(dx: 8, dy: 4)
+            if terminal.frame != frame {
+                terminal.keepingScrollPosition { terminal.frame = frame }
+            }
             terminal.positionGhost()
         }
     }
