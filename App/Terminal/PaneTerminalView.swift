@@ -9,8 +9,6 @@ final class PaneTerminalView: TerminalView {
     var onAcceptGhost: (() -> Bool)?
     var onRiskyPaste: ((String) -> Void)?
     var confirmsRiskyPaste = true
-    /// A shortcut the view takes itself, ahead of the text system.
-    var onShortcut: ((ShortcutCommand) -> Void)?
     /// Command pressed on its own (true), or anything that ends that (false).
     var onCommandHeld: ((Bool) -> Void)?
     private(set) var appliedTheme: AppTheme?
@@ -23,48 +21,12 @@ final class PaneTerminalView: TerminalView {
         return became
     }
 
+    override func resignFirstResponder() -> Bool {
+        onCommandHeld?(false)
+        return super.resignFirstResponder()
+    }
+
     // MARK: Keys
-
-    /// Combinations the text system would otherwise use, and the alternates that are left
-    /// out of the menu. They have no title, so they are not listed twice.
-    private static let ownCommands: [(ShortcutCommand, KeyCombination)] = {
-        let first: [ShortcutCommand] = [
-            .startOfLine, .endOfLine, .deleteToStartOfLine, .pageUp, .pageDown, .scrollToTop, .scrollToBottom,
-            .focusLeft, .focusRight, .focusUp, .focusDown, .interrupt,
-        ]
-        return first.compactMap { command in Shortcuts.of(command).keys.map { (command, $0) } }
-            + Shortcuts.all.flatMap { shortcut in shortcut.alternates.map { (shortcut.command, $0) } }
-    }()
-
-    override var keyCommands: [UIKeyCommand]? {
-        let mine = Self.ownCommands.map { command, keys -> UIKeyCommand in
-            let input: String = switch keys.key {
-            case .character(let character): String(character)
-            case .left: UIKeyCommand.inputLeftArrow
-            case .right: UIKeyCommand.inputRightArrow
-            case .up: UIKeyCommand.inputUpArrow
-            case .down: UIKeyCommand.inputDownArrow
-            case .delete: UIKeyCommand.inputDelete
-            case .tab: "\t"
-            }
-            var flags = UIKeyModifierFlags()
-            if keys.modifiers.contains(.control) { flags.insert(.control) }
-            if keys.modifiers.contains(.option) { flags.insert(.alternate) }
-            if keys.modifiers.contains(.shift) { flags.insert(.shift) }
-            if keys.modifiers.contains(.command) { flags.insert(.command) }
-            let keyCommand = UIKeyCommand(
-                action: #selector(runShortcut(_:)), input: input, modifierFlags: flags, propertyList: command.rawValue)
-            keyCommand.wantsPriorityOverSystemBehavior = true
-            return keyCommand
-        }
-        return (super.keyCommands ?? []) + mine
-    }
-
-    @objc private func runShortcut(_ sender: UIKeyCommand) {
-        if let raw = sender.propertyList as? String, let command = ShortcutCommand(rawValue: raw) {
-            onShortcut?(command)
-        }
-    }
 
     private static func isCommandPress(_ press: UIPress) -> Bool {
         guard let key = press.key else { return false }
@@ -75,9 +37,9 @@ final class PaneTerminalView: TerminalView {
         let onlyCommand = presses.count == 1 && (presses.first?.key?.keyCode == .keyboardLeftGUI
             || presses.first?.key?.keyCode == .keyboardRightGUI)
         onCommandHeld?(onlyCommand)
-        // Command keys belong to the app. SwiftTerm is skipped, because a program that turns
-        // on the kitty keyboard protocol would otherwise receive them and the menu would not.
-        if presses.allSatisfy(Self.isCommandPress) {
+        // Command keys belong to the app. A program that turns on the kitty keyboard
+        // protocol would otherwise receive them, so SwiftTerm is skipped then, and only then.
+        if !keyboardEnhancementFlags.isEmpty, presses.allSatisfy(Self.isCommandPress) {
             next?.pressesBegan(presses, with: event)
             return
         }

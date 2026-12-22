@@ -188,6 +188,30 @@ private struct Saved {
         #expect(saved.text("data.json.corrupt") == #"{"[a]:22":5}"#)
     }
 
+    @Test func clearingHistoryRemovesItsCopiesToo() throws {
+        for contents in [#"{"h":[{"command":"ls"},{"count":1}]}"#, "{damaged ls"] {
+            for host in ["h", nil] as [String?] {
+                let saved = try Saved(contents, name: "history.json")
+                defer { saved.remove() }
+                try Data("ls".utf8).write(to: saved.folder.appendingPathComponent("history.json.backup-2"))
+                try Data("ls".utf8).write(to: saved.folder.appendingPathComponent("hosts.json.backup"))
+                let store = HistoryStore(url: saved.url)
+                store.record("pwd", host: "h")
+                #expect(saved.names.contains { $0 == "history.json.backup" || $0 == "history.json.corrupt" })
+                store.clear(host: host)
+                #expect(saved.names == ["history.json", "hosts.json.backup"])
+                #expect(saved.text("history.json")?.contains("ls") == false)
+            }
+        }
+    }
+
+    @Test func clearingBeforeAnythingElseIsSavedLeavesNoCopy() throws {
+        let saved = try Saved(#"{"h":[{"command":"ls"},{"count":1}]}"#, name: "history.json")
+        defer { saved.remove() }
+        HistoryStore(url: saved.url).clear()
+        #expect(saved.names == ["history.json"])
+    }
+
     @Test func aRejectedOrUnsavedPasswordIsAskedFor() {
         var memory = PasswordMemory()
         #expect(memory.needsPrompt(hasSaved: false, savedWasRejected: false))

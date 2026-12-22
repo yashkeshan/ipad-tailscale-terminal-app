@@ -24,8 +24,11 @@ struct FindBar: View {
                 .lineLimit(1)
                 .accessibilityIdentifier("find-summary")
             Button("Previous match", systemImage: "chevron.up") { session.find(term, backwards: true) }
+                // For when the find field has the focus; a terminal handles these itself.
+                .keyboardShortcut("g", modifiers: [.command, .shift])
                 .accessibilityIdentifier("find-previous")
             Button("Next match", systemImage: "chevron.down") { session.find(term, backwards: false) }
+                .keyboardShortcut("g", modifiers: .command)
                 .accessibilityIdentifier("find-next")
             Button("Done") {
                 session.endSearch()

@@ -104,6 +104,8 @@ public final class HistoryStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let host { hosts[host] = nil } else { hosts = [:] }
+        // Copies kept aside hold commands too.
+        file?.removeCopies()
         write()
     }
 }

@@ -98,11 +98,15 @@ class AppTestCase: XCTestCase {
     /// The colour of one pixel of an element's screenshot, counted from its top left.
     private func pixel(of element: XCUIElement, at point: (CGImage) -> (x: Int, y: Int)) -> (r: Int, g: Int, b: Int) {
         guard let image = element.screenshot().image.cgImage else { return (-1, -1, -1) }
+        let (x, y) = point(image)
+        return colour(in: image, x: x, y: y)
+    }
+
+    private func colour(in image: CGImage, x: Int, y: Int) -> (r: Int, g: Int, b: Int) {
         var pixel = [UInt8](repeating: 0, count: 4)
         let context = CGContext(
             data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        let (x, y) = point(image)
         context.draw(image, in: CGRect(x: -x, y: y - image.height + 1, width: image.width, height: image.height))
         return (Int(pixel[0]), Int(pixel[1]), Int(pixel[2]))
     }
@@ -132,9 +136,28 @@ class AppTestCase: XCTestCase {
         expectColour(hex, of: terminal, at: { ($0.width - 24, $0.height - 24) }, file: file, line: line)
     }
 
-    /// The margin beside the rows of a list or form.
-    func expectPageBackground(_ hex: Int, of identifier: String, file: StaticString = #filePath, line: UInt = #line) {
-        expectColour(hex, of: element(identifier), at: { (8, $0.height * 3 / 4) }, file: file, line: line)
+    /// The page around the rows of a list or form. Where the rows reach the edge, only the
+    /// gaps between them show the page, so a strip down the edge is searched for it.
+    func expectPageBackground(
+        _ hex: Int, of identifier: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let page = element(identifier)
+        XCTAssertTrue(page.waitForExistence(timeout: 20), "missing \(page)", file: file, line: line)
+        let wanted = (hex >> 16, (hex >> 8) & 0xFF, hex & 0xFF)
+        var seen: [(r: Int, g: Int, b: Int)] = []
+        let deadline = Date().addingTimeInterval(10)
+        repeat {
+            if let image = page.screenshot().image.cgImage {
+                seen = stride(from: 0.04, to: 1.0, by: 0.02).map { fraction in
+                    colour(in: image, x: 8, y: Int(Double(image.height) * fraction))
+                }
+            }
+            if seen.contains(where: {
+                abs($0.r - wanted.0) <= 6 && abs($0.g - wanted.1) <= 6 && abs($0.b - wanted.2) <= 6
+            }) { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        } while Date() < deadline
+        XCTFail("no \(wanted) down the edge of \(identifier), saw \(seen)", file: file, line: line)
     }
 
     /// Hides the on-screen keyboard, so that a screenshot shows the whole app.

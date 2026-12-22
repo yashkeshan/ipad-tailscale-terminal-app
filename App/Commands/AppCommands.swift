@@ -27,7 +27,9 @@ extension KeyCombination {
 }
 
 /// The menu bar, built from the shortcut table. Items are disabled when they can't act,
-/// never removed. Copy, Paste and Select All are the system's own.
+/// never removed. Copy, Paste, Select All and the Find items are the system's own: adding
+/// ours beside them makes UIKit reject the whole group. `TerminalContainer` answers them,
+/// and has every other shortcut too while a terminal has the focus.
 struct AppCommands: Commands {
     let model: AppModel
     @FocusedValue(\.windowState) private var window
@@ -61,11 +63,7 @@ struct AppCommands: Commands {
             item(.closeTab, enabled: hasPane)
             item(.closeWindow, enabled: !isPhone)
         }
-        CommandGroup(replacing: .textEditing) {
-            item(.find, enabled: hasPane)
-            item(.findNext, enabled: hasPane)
-            item(.findPrevious, enabled: hasPane)
-            item(.useSelectionForFind, enabled: hasPane)
+        CommandGroup(after: .textEditing) {
             item(.clear, enabled: hasPane)
             Divider()
             item(.startOfLine, enabled: hasPane)

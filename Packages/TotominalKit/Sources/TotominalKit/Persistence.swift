@@ -97,6 +97,19 @@ public final class JSONFile<Value: Codable & Sendable>: @unchecked Sendable {
         try Self.encode(value).write(to: url, options: .atomic)
     }
 
+    /// Deletes the copies kept aside, for data the user has asked to be rid of.
+    public func removeCopies() {
+        lock.lock()
+        defer { lock.unlock() }
+        original = nil
+        let folder = url.deletingLastPathComponent()
+        let prefixes = ["backup", "corrupt"].map { "\(url.lastPathComponent).\($0)" }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in names where prefixes.contains(where: name.hasPrefix) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
     /// Moves a damaged file aside, so that saving works again.
     public func discardDamaged() throws {
         lock.lock()

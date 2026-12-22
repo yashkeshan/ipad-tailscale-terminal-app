@@ -4,10 +4,10 @@ import Observation
 import SwiftTerm
 import UIKit
 
-/// Whether the app shows its own list while Command is held. iPadOS may show one built
-/// from the menu bar itself; turn this on only if it doesn't, so two never appear.
+/// Whether the app shows its own list while Command is held. iPadOS 27 showed none for
+/// this app. If a later system does, turn this off so two never appear.
 enum ShortcutHold {
-    static let showsOwnList = false
+    static let showsOwnList = true
 }
 
 /// One pane: a terminal view and its connection. The view lives here, not in the SwiftUI
@@ -239,20 +239,25 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     // MARK: Holding Command
 
-    private func commandKey(held: Bool) {
+    /// Shows the list after Command has been down for a second. It goes away on release,
+    /// on any other key, shortcut or touch, and when the terminal loses the focus.
+    func commandKey(held: Bool) {
         holdTask?.cancel()
         holdTask = nil
         if showsHeldShortcuts { showsHeldShortcuts = false }
         guard held, ShortcutHold.showsOwnList else { return }
-        // SwiftTerm doesn't let subclasses see key releases, so ask the keyboard itself.
         holdTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, Self.isCommandDown else { return }
+            guard !Task.isCancelled else { return }
             self?.showsHeldShortcuts = true
-            while !Task.isCancelled, Self.isCommandDown {
+            // The release normally arrives as a press event. The keyboard is also asked,
+            // where it reports the key, and the list never stays for good.
+            let keyboardSeesCommand = Self.isCommandDown
+            for _ in 0..<300 {
                 try? await Task.sleep(for: .milliseconds(100))
+                if Task.isCancelled || (keyboardSeesCommand && !Self.isCommandDown) { break }
             }
-            self?.showsHeldShortcuts = false
+            if !Task.isCancelled { self?.showsHeldShortcuts = false }
         }
     }
 

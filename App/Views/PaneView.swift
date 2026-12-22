@@ -57,7 +57,6 @@ struct PaneView: View {
                 #endif
                 session.updateGhost()
             }
-            .overlay { if session.showsHeldShortcuts { HeldShortcuts() } }
             .overlay(alignment: .topLeading) { testProbes }
             .alert("Paste this?", isPresented: pasteBinding) {
                 Button("Paste") { session.paste(session.pendingPaste ?? "") }

@@ -20,6 +20,12 @@ struct RootView: View {
             WorkspaceView(window: window)
         }
         .tint(Color(theme.accent))
+        // Over the whole window, so that a small split pane doesn't cut the list off.
+        .overlay {
+            if window.focusedSession?.showsHeldShortcuts == true {
+                HeldShortcuts().environment(\.appTheme, chrome)
+            }
+        }
         .background(WindowStyle(style: windowStyle(theme)) { [weak window] in window?.scene = $0 })
         .focusedSceneValue(\.windowState, window)
         .sheet(isPresented: $window.showingSettings) { SettingsView() }
@@ -69,6 +75,7 @@ struct RootView: View {
             model.remember(workspace)
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active { window.focusedSession?.commandKey(held: false) }
             if phase == .background { model.enteredBackground() }
             if phase == .active {
                 model.enteredForeground()

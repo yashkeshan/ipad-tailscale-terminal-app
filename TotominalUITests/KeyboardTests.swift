@@ -19,6 +19,34 @@ final class KeyboardTests: AppTestCase {
         app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
     }
 
+    /// The key that opened Settings, once one has.
+    private var settingsModifiers: XCUIElement.KeyModifierFlags?
+
+    /// iPadOS may keep ⌘, for its own Settings app, so this tries it, falls back to ⌥⌘,
+    /// and records which one opened ours.
+    private func openSettingsByKey() {
+        let done = app.buttons["settings-done"]
+        if let modifiers = settingsModifiers {
+            press(",", modifiers)
+        } else {
+            press(",")
+            var worked = "⌘,"
+            settingsModifiers = .command
+            if !done.waitForExistence(timeout: 5) {
+                app.activate()
+                terminal.tap()
+                press(",", [.command, .option])
+                worked = "⌥⌘, (iPadOS took ⌘,)"
+                settingsModifiers = [.command, .option]
+            }
+            let note = XCTAttachment(string: "Settings opened with \(worked)")
+            note.name = "note-settings-key"
+            note.lifetime = .keepAlways
+            add(note)
+        }
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+    }
+
     func testShortcutsPanelListsAppAndShellKeys() {
         launchPractice()
         press("/")
@@ -123,16 +151,23 @@ final class KeyboardTests: AppTestCase {
         expectTerminal("\nneedle")
         press("f")
         fill("find-field", with: "needle")
-        wait(for: element("find-summary"), "label ENDSWITH %@", "of 2")
+        let summary = element("find-summary")
+        wait(for: summary, "label ENDSWITH %@", "of 2")
+        let first = summary.label
         press("g")
+        wait(for: summary, "label != %@", first)
         press("g", [.command, .shift])
-        XCTAssertTrue(element("find-field").exists)
+        wait(for: summary, "label == %@", first)
+        tap(app.buttons["find-done"])
+        // The same keys with the terminal focused.
+        terminal.tap()
+        press("g")
+        XCTAssertTrue(element("find-field").waitForExistence(timeout: 10))
     }
 
     func testAppKeys() {
         launchPractice()
-        press(",")
-        XCTAssertTrue(app.buttons["settings-done"].waitForExistence(timeout: 10))
+        openSettingsByKey()
         tap(app.buttons["settings-done"])
         terminal.tap()
         press("n", [.command, .shift])
@@ -145,13 +180,13 @@ final class KeyboardTests: AppTestCase {
         terminal.tap()
         press("=")
         press("+")
-        press(",")
+        openSettingsByKey()
         XCTAssertTrue(app.staticTexts["Text size: 16"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
         press("-")
         press("0")
-        press(",")
+        openSettingsByKey()
         XCTAssertTrue(app.staticTexts["Text size: 14"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
@@ -172,22 +207,21 @@ final class KeyboardTests: AppTestCase {
         XCTAssertFalse(app.buttons["open-practice"].waitForExistence(timeout: 5))
     }
 
-    /// Records whether iPadOS shows its own list while Command is held. Evidence for the
-    /// decision in `ShortcutHold`, so it records rather than requires a result.
+    /// Holding Command shows the app's list; letting go removes it.
     func testHoldingCommand() {
         launchPractice()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        var inApp = false, inSystem = false
+        let list = element("held-shortcuts")
+        press("t")
+        XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
+        XCTAssertFalse(list.waitForExistence(timeout: 3), "a quick shortcut must not show the list")
         XCUIElement.perform(withKeyModifiers: .command) {
-            Thread.sleep(forTimeInterval: 3)
+            XCTAssertTrue(list.waitForExistence(timeout: 10), "no list while Command is held")
+            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "New Tab"))
+                .firstMatch.exists)
             snapshot("command-held")
-            inApp = app.staticTexts["New Tab"].exists || app.buttons["New Tab"].exists
-            inSystem = springboard.staticTexts["New Tab"].exists || springboard.buttons["New Tab"].exists
         }
-        let note = XCTAttachment(string: "New Tab visible while Command is held: in the app \(inApp), in SpringBoard \(inSystem)")
-        note.name = "note-command-hold"
-        note.lifetime = .keepAlways
-        add(note)
+        wait(for: list, "exists == %@", "0")
+        terminal.tap()
         run("echo released")
         expectTerminal("\nreleased")
     }

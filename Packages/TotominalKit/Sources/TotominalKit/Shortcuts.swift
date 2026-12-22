@@ -96,7 +96,9 @@ public struct Shortcut: Identifiable, Sendable {
 
 public enum Shortcuts {
     public static let all: [Shortcut] = [
-        Shortcut(.settings, "Settings…", .app, KeyCombination(",")),
+        // iPadOS may keep ⌘, for its own Settings app, so there is a second one.
+        Shortcut(.settings, "Settings…", .app, KeyCombination(","),
+                 alternates: [KeyCombination(",", [.option, .command])]),
 
         Shortcut(.newTab, "New Tab", .file, KeyCombination("t")),
         Shortcut(.newWindow, "New Window", .file, KeyCombination("n")),
@@ -108,10 +110,10 @@ public enum Shortcuts {
         Shortcut(.copy, "Copy", .edit, KeyCombination("c"), isSystem: true),
         Shortcut(.paste, "Paste", .edit, KeyCombination("v"), isSystem: true),
         Shortcut(.selectAll, "Select All", .edit, KeyCombination("a"), isSystem: true),
-        Shortcut(.find, "Find…", .edit, KeyCombination("f")),
-        Shortcut(.findNext, "Find Next", .edit, KeyCombination("g")),
-        Shortcut(.findPrevious, "Find Previous", .edit, KeyCombination("g", [.shift, .command])),
-        Shortcut(.useSelectionForFind, "Use Selection for Find", .edit, KeyCombination("e")),
+        Shortcut(.find, "Find…", .edit, KeyCombination("f"), isSystem: true),
+        Shortcut(.findNext, "Find Next", .edit, KeyCombination("g"), isSystem: true),
+        Shortcut(.findPrevious, "Find Previous", .edit, KeyCombination("g", [.shift, .command]), isSystem: true),
+        Shortcut(.useSelectionForFind, "Use Selection for Find", .edit, KeyCombination("e"), isSystem: true),
         Shortcut(.clear, "Clear", .edit, KeyCombination("k")),
         Shortcut(.startOfLine, "Start of Line", .edit, KeyCombination(.left)),
         Shortcut(.endOfLine, "End of Line", .edit, KeyCombination(.right)),
