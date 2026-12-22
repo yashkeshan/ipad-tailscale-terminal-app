@@ -1,0 +1,1874 @@
+{
+ "apt": {
+  "d": "Debian packages",
+  "s": {
+   "install": {
+    "d": "Install"
+   },
+   "list": {
+    "d": "List packages",
+    "o": {
+     "--installed": "Installed",
+     "--upgradable": "Upgradable"
+    }
+   },
+   "search": {
+    "d": "Search"
+   },
+   "show": {
+    "d": "Package details"
+   },
+   "update": {
+    "d": "Refresh package lists"
+   },
+   "upgrade": {
+    "d": "Upgrade packages"
+   }
+  }
+ },
+ "apt-get": {
+  "d": "Debian packages",
+  "s": {
+   "install": {
+    "d": "Install"
+   },
+   "list": {
+    "d": "List packages",
+    "o": {
+     "--installed": "Installed",
+     "--upgradable": "Upgradable"
+    }
+   },
+   "search": {
+    "d": "Search"
+   },
+   "show": {
+    "d": "Package details"
+   },
+   "update": {
+    "d": "Refresh package lists"
+   },
+   "upgrade": {
+    "d": "Upgrade packages"
+   }
+  }
+ },
+ "awk": {
+  "d": "Pattern processing",
+  "o": {
+   "-F": "Field separator"
+  }
+ },
+ "brew": {
+  "d": "Homebrew packages",
+  "s": {
+   "doctor": {
+    "d": "Check the setup"
+   },
+   "info": {
+    "d": "Show details"
+   },
+   "install": {
+    "d": "Install"
+   },
+   "list": {
+    "d": "Installed packages"
+   },
+   "outdated": {
+    "d": "Show outdated"
+   },
+   "search": {
+    "d": "Search"
+   },
+   "services": {
+    "d": "Background services",
+    "s": {
+     "list": {
+      "d": "List"
+     },
+     "restart": {
+      "d": "Restart"
+     },
+     "start": {
+      "d": "Start"
+     }
+    }
+   },
+   "update": {
+    "d": "Refresh recipes"
+   },
+   "upgrade": {
+    "d": "Upgrade packages"
+   }
+  }
+ },
+ "btop": {
+  "a": "none",
+  "d": "Resource monitor"
+ },
+ "cargo": {
+  "d": "Rust tooling",
+  "s": {
+   "build": {
+    "d": "Build"
+   },
+   "check": {
+    "d": "Type check"
+   },
+   "clippy": {
+    "d": "Lint"
+   },
+   "fmt": {
+    "d": "Format"
+   },
+   "run": {
+    "d": "Run"
+   },
+   "test": {
+    "d": "Test"
+   }
+  }
+ },
+ "cat": {
+  "d": "Print files",
+  "o": {
+   "-n": "Number lines"
+  }
+ },
+ "cd": {
+  "a": "directory",
+  "d": "Change directory"
+ },
+ "chmod": {
+  "d": "Change permissions",
+  "o": {
+   "+x": "Make executable"
+  }
+ },
+ "clear": {
+  "a": "none",
+  "d": "Clear the screen"
+ },
+ "code": {
+  "d": "Open in VS Code"
+ },
+ "conda": {
+  "d": "Environment manager",
+  "s": {
+   "activate": {
+    "a": "none",
+    "d": "Activate an environment"
+   },
+   "create": {
+    "a": "none",
+    "d": "New environment",
+    "o": {
+     "-n": "Name"
+    }
+   },
+   "deactivate": {
+    "a": "none",
+    "d": "Leave the environment"
+   },
+   "env": {
+    "d": "Manage environments",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "export": {
+      "d": "Export"
+     },
+     "list": {
+      "d": "List"
+     }
+    }
+   },
+   "info": {
+    "a": "none",
+    "d": "Details"
+   },
+   "install": {
+    "a": "none",
+    "d": "Install packages"
+   },
+   "list": {
+    "a": "none",
+    "d": "Installed packages"
+   }
+  }
+ },
+ "cp": {
+  "d": "Copy files",
+  "o": {
+   "-i": "Ask before overwriting",
+   "-p": "Keep attributes",
+   "-r": "Recurse",
+   "-v": "Show what is copied"
+  }
+ },
+ "curl": {
+  "a": "none",
+  "d": "Transfer a URL",
+  "o": {
+   "--json": "Send JSON",
+   "-H": "Add header",
+   "-I": "Headers only",
+   "-L": "Follow redirects",
+   "-S": "Show errors",
+   "-X": "Method",
+   "-d": "Send data",
+   "-o": "Write to file",
+   "-s": "Silent"
+  }
+ },
+ "df": {
+  "a": "none",
+  "d": "Free disk space",
+  "o": {
+   "-h": "Readable sizes"
+  }
+ },
+ "docker": {
+  "d": "Containers",
+  "s": {
+   "build": {
+    "a": "directory",
+    "d": "Build an image",
+    "o": {
+     "-f": "Dockerfile",
+     "-t": "Tag"
+    }
+   },
+   "compose": {
+    "d": "Multi-container apps",
+    "s": {
+     "build": {
+      "d": "Build images"
+     },
+     "down": {
+      "d": "Stop and remove"
+     },
+     "logs": {
+      "d": "Show logs",
+      "o": {
+       "-f": "Follow"
+      }
+     },
+     "ps": {
+      "d": "List services"
+     },
+     "pull": {
+      "d": "Pull images"
+     },
+     "restart": {
+      "d": "Restart services"
+     },
+     "up": {
+      "d": "Create and start",
+      "o": {
+       "--build": "Build first",
+       "-d": "Detached"
+      }
+     }
+    }
+   },
+   "exec": {
+    "a": "none",
+    "d": "Run in a container",
+    "o": {
+     "-it": "Interactive terminal"
+    }
+   },
+   "images": {
+    "a": "none",
+    "d": "List images"
+   },
+   "inspect": {
+    "a": "none",
+    "d": "Low level information"
+   },
+   "logs": {
+    "a": "none",
+    "d": "Container logs",
+    "o": {
+     "--tail": "Last lines",
+     "-f": "Follow"
+    }
+   },
+   "network": {
+    "d": "Manage networks",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "inspect": {
+      "d": "Inspect"
+     },
+     "ls": {
+      "d": "List"
+     }
+    }
+   },
+   "ps": {
+    "a": "none",
+    "d": "List containers",
+    "o": {
+     "-a": "Include stopped"
+    }
+   },
+   "pull": {
+    "a": "none",
+    "d": "Download an image"
+   },
+   "restart": {
+    "a": "none",
+    "d": "Restart a container"
+   },
+   "run": {
+    "a": "none",
+    "d": "Start a new container",
+    "o": {
+     "--gpus": "GPU access",
+     "--name": "Name",
+     "--rm": "Remove when done",
+     "-d": "Detached",
+     "-it": "Interactive terminal",
+     "-p": "Publish port",
+     "-v": "Mount volume"
+    }
+   },
+   "start": {
+    "a": "none",
+    "d": "Start a container"
+   },
+   "stats": {
+    "a": "none",
+    "d": "Resource use"
+   },
+   "stop": {
+    "a": "none",
+    "d": "Stop a container"
+   },
+   "system": {
+    "d": "Manage Docker",
+    "s": {
+     "df": {
+      "d": "Disk usage"
+     },
+     "info": {
+      "d": "System information"
+     }
+    }
+   },
+   "volume": {
+    "d": "Manage volumes",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "inspect": {
+      "d": "Inspect"
+     },
+     "ls": {
+      "d": "List"
+     }
+    }
+   }
+  }
+ },
+ "du": {
+  "d": "Disk usage",
+  "o": {
+   "-d": "Depth",
+   "-h": "Readable sizes",
+   "-s": "Summary only"
+  }
+ },
+ "echo": {
+  "a": "none",
+  "d": "Print text"
+ },
+ "env": {
+  "a": "command",
+  "d": "Show or set the environment"
+ },
+ "exit": {
+  "a": "none",
+  "d": "Close the shell"
+ },
+ "find": {
+  "a": "directory",
+  "d": "Find files",
+  "o": {
+   "-maxdepth": "Limit depth",
+   "-mtime": "By age",
+   "-name": "Match name",
+   "-size": "By size",
+   "-type": "File type"
+  }
+ },
+ "free": {
+  "a": "none",
+  "d": "Memory use",
+  "o": {
+   "-h": "Readable sizes"
+  }
+ },
+ "gh": {
+  "d": "GitHub command line",
+  "s": {
+   "auth": {
+    "d": "Sign in",
+    "s": {
+     "login": {
+      "d": "Log in"
+     },
+     "status": {
+      "d": "Status"
+     }
+    }
+   },
+   "issue": {
+    "d": "Issues",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "list": {
+      "d": "List"
+     },
+     "view": {
+      "d": "View"
+     }
+    }
+   },
+   "pr": {
+    "d": "Pull requests",
+    "s": {
+     "checkout": {
+      "d": "Check out"
+     },
+     "checks": {
+      "d": "CI status"
+     },
+     "create": {
+      "d": "Create"
+     },
+     "list": {
+      "d": "List"
+     },
+     "view": {
+      "d": "View"
+     }
+    }
+   },
+   "repo": {
+    "d": "Repositories",
+    "s": {
+     "clone": {
+      "d": "Clone"
+     },
+     "view": {
+      "d": "View"
+     }
+    }
+   },
+   "run": {
+    "d": "Workflow runs",
+    "s": {
+     "list": {
+      "d": "List"
+     },
+     "view": {
+      "d": "View"
+     },
+     "watch": {
+      "d": "Watch"
+     }
+    }
+   }
+  }
+ },
+ "git": {
+  "d": "Version control",
+  "o": {
+   "--version": "Show version"
+  },
+  "s": {
+   "add": {
+    "a": "path",
+    "d": "Stage changes",
+    "o": {
+     "-A": "Everything",
+     "-p": "Choose hunks"
+    }
+   },
+   "blame": {
+    "a": "path",
+    "d": "Who changed each line"
+   },
+   "branch": {
+    "a": "gitBranch",
+    "d": "List or create branches",
+    "o": {
+     "-a": "Include remote",
+     "-d": "Delete merged branch",
+     "-m": "Rename",
+     "-vv": "Show tracking"
+    }
+   },
+   "checkout": {
+    "a": "gitBranch",
+    "d": "Switch branches or restore files",
+    "o": {
+     "-b": "New branch"
+    }
+   },
+   "cherry-pick": {
+    "a": "gitBranch",
+    "d": "Apply a commit"
+   },
+   "clone": {
+    "a": "none",
+    "d": "Copy a repository",
+    "o": {
+     "--depth": "Shallow clone"
+    }
+   },
+   "commit": {
+    "a": "path",
+    "d": "Record changes",
+    "o": {
+     "--amend": "Change last commit",
+     "-a": "Stage tracked files",
+     "-m": "Message"
+    }
+   },
+   "diff": {
+    "a": "path",
+    "d": "Show changes",
+    "o": {
+     "--staged": "Staged changes",
+     "--stat": "Summary"
+    }
+   },
+   "fetch": {
+    "a": "none",
+    "d": "Download objects",
+    "o": {
+     "--all": "All remotes",
+     "--prune": "Drop stale refs"
+    }
+   },
+   "init": {
+    "a": "directory",
+    "d": "Create a repository"
+   },
+   "log": {
+    "a": "gitBranch",
+    "d": "Commit history",
+    "o": {
+     "--graph": "Draw branches",
+     "--oneline": "One line each",
+     "-n": "Limit count",
+     "-p": "Show patches"
+    }
+   },
+   "merge": {
+    "a": "gitBranch",
+    "d": "Join histories",
+    "o": {
+     "--abort": "Give up",
+     "--no-ff": "Always commit"
+    }
+   },
+   "pull": {
+    "a": "none",
+    "d": "Fetch and integrate",
+    "o": {
+     "--ff-only": "Only fast-forward",
+     "--rebase": "Rebase instead of merge"
+    }
+   },
+   "push": {
+    "a": "none",
+    "d": "Send commits",
+    "o": {
+     "--dry-run": "Show only",
+     "--tags": "Include tags",
+     "-u": "Set upstream"
+    }
+   },
+   "rebase": {
+    "a": "gitBranch",
+    "d": "Reapply commits",
+    "o": {
+     "--abort": "Give up",
+     "--continue": "Continue",
+     "-i": "Interactive"
+    }
+   },
+   "remote": {
+    "d": "Manage remotes",
+    "o": {
+     "-v": "Show URLs"
+    },
+    "s": {
+     "add": {
+      "d": "Add a remote"
+     },
+     "set-url": {
+      "d": "Change URL"
+     },
+     "show": {
+      "d": "Show a remote"
+     }
+    }
+   },
+   "reset": {
+    "a": "gitBranch",
+    "d": "Move HEAD or unstage",
+    "o": {
+     "--soft": "Keep changes staged"
+    }
+   },
+   "restore": {
+    "a": "path",
+    "d": "Restore files",
+    "o": {
+     "--staged": "Unstage"
+    }
+   },
+   "show": {
+    "a": "gitBranch",
+    "d": "Show a commit"
+   },
+   "stash": {
+    "d": "Shelve changes",
+    "s": {
+     "apply": {
+      "d": "Apply stash"
+     },
+     "list": {
+      "d": "List stashes"
+     },
+     "pop": {
+      "d": "Restore latest"
+     },
+     "push": {
+      "d": "Save changes"
+     },
+     "show": {
+      "d": "Show stash"
+     }
+    }
+   },
+   "status": {
+    "d": "Working tree status",
+    "o": {
+     "-b": "Show branch",
+     "-s": "Short format"
+    }
+   },
+   "switch": {
+    "a": "gitBranch",
+    "d": "Switch branches",
+    "o": {
+     "-c": "New branch"
+    }
+   },
+   "tag": {
+    "a": "none",
+    "d": "Manage tags",
+    "o": {
+     "-a": "Annotated",
+     "-l": "List"
+    }
+   },
+   "worktree": {
+    "d": "Multiple working trees",
+    "s": {
+     "add": {
+      "d": "Add"
+     },
+     "list": {
+      "d": "List"
+     },
+     "prune": {
+      "d": "Prune"
+     }
+    }
+   }
+  }
+ },
+ "go": {
+  "d": "Go tooling",
+  "s": {
+   "build": {
+    "d": "Build"
+   },
+   "mod": {
+    "d": "Modules",
+    "s": {
+     "download": {
+      "d": "Download"
+     },
+     "tidy": {
+      "d": "Tidy"
+     }
+    }
+   },
+   "run": {
+    "a": "path",
+    "d": "Run"
+   },
+   "test": {
+    "d": "Test"
+   },
+   "version": {
+    "d": "Version"
+   },
+   "vet": {
+    "d": "Check"
+   }
+  }
+ },
+ "grep": {
+  "d": "Search text",
+  "o": {
+   "--color": "Colour matches",
+   "-C": "Context lines",
+   "-E": "Extended regex",
+   "-i": "Ignore case",
+   "-l": "File names only",
+   "-n": "Line numbers",
+   "-r": "Recurse",
+   "-v": "Invert match"
+  }
+ },
+ "head": {
+  "d": "First lines of a file",
+  "o": {
+   "-c": "Number of bytes",
+   "-n": "Number of lines"
+  }
+ },
+ "hf": {
+  "d": "Hugging Face Hub",
+  "s": {
+   "auth": {
+    "d": "Sign in",
+    "s": {
+     "login": {
+      "d": "Log in"
+     },
+     "logout": {
+      "d": "Log out"
+     },
+     "whoami": {
+      "d": "Current user"
+     }
+    }
+   },
+   "cache": {
+    "d": "Local cache",
+    "s": {
+     "ls": {
+      "d": "List"
+     },
+     "prune": {
+      "d": "Prune"
+     }
+    }
+   },
+   "download": {
+    "a": "none",
+    "d": "Download files",
+    "o": {
+     "--include": "Only matching",
+     "--local-dir": "Target folder"
+    }
+   },
+   "env": {
+    "d": "Show environment"
+   },
+   "models": {
+    "d": "Search models",
+    "s": {
+     "info": {
+      "d": "Details"
+     },
+     "ls": {
+      "d": "List"
+     }
+    }
+   },
+   "upload": {
+    "a": "path",
+    "d": "Upload files"
+   }
+  }
+ },
+ "history": {
+  "a": "none",
+  "d": "Show shell history"
+ },
+ "hostname": {
+  "a": "none",
+  "d": "Host name"
+ },
+ "htop": {
+  "a": "none",
+  "d": "Interactive process view"
+ },
+ "ip": {
+  "d": "Network configuration",
+  "s": {
+   "addr": {
+    "d": "Addresses"
+   },
+   "link": {
+    "d": "Interfaces"
+   },
+   "route": {
+    "d": "Routing table"
+   }
+  }
+ },
+ "journalctl": {
+  "a": "none",
+  "d": "Read system logs",
+  "o": {
+   "--since": "From a time",
+   "-b": "This boot",
+   "-f": "Follow",
+   "-n": "Last lines",
+   "-u": "For a unit"
+  }
+ },
+ "kill": {
+  "a": "none",
+  "d": "Signal a process",
+  "o": {
+   "-HUP": "Reload",
+   "-TERM": "Ask to stop"
+  }
+ },
+ "kubectl": {
+  "d": "Kubernetes",
+  "s": {
+   "apply": {
+    "a": "path",
+    "d": "Apply a manifest",
+    "o": {
+     "--dry-run=client": "Preview",
+     "-f": "File"
+    }
+   },
+   "config": {
+    "d": "Client configuration",
+    "s": {
+     "current-context": {
+      "d": "Current context"
+     },
+     "get-contexts": {
+      "d": "List contexts"
+     },
+     "use-context": {
+      "d": "Switch context"
+     }
+    }
+   },
+   "describe": {
+    "d": "Show details",
+    "s": {
+     "deployment": {
+      "d": "A deployment"
+     },
+     "node": {
+      "d": "A node"
+     },
+     "pod": {
+      "d": "A pod"
+     },
+     "service": {
+      "d": "A service"
+     }
+    }
+   },
+   "exec": {
+    "a": "none",
+    "d": "Run in a pod",
+    "o": {
+     "-it": "Interactive"
+    }
+   },
+   "get": {
+    "d": "List resources",
+    "o": {
+     "-A": "All namespaces",
+     "-n": "Namespace",
+     "-o": "Output format",
+     "-w": "Watch"
+    },
+    "s": {
+     "deployments": {
+      "d": "Deployments"
+     },
+     "events": {
+      "d": "Events"
+     },
+     "namespaces": {
+      "d": "Namespaces"
+     },
+     "nodes": {
+      "d": "Nodes"
+     },
+     "pods": {
+      "d": "Pods"
+     },
+     "services": {
+      "d": "Services"
+     }
+    }
+   },
+   "logs": {
+    "a": "none",
+    "d": "Pod logs",
+    "o": {
+     "--tail": "Last lines",
+     "-f": "Follow",
+     "-n": "Namespace"
+    }
+   },
+   "rollout": {
+    "d": "Manage rollouts",
+    "s": {
+     "history": {
+      "d": "History"
+     },
+     "restart": {
+      "d": "Restart"
+     },
+     "status": {
+      "d": "Status"
+     }
+    }
+   },
+   "top": {
+    "d": "Resource use",
+    "s": {
+     "nodes": {
+      "d": "Nodes"
+     },
+     "pods": {
+      "d": "Pods"
+     }
+    }
+   }
+  }
+ },
+ "less": {
+  "d": "Page through a file",
+  "o": {
+   "+F": "Follow the file",
+   "-N": "Show line numbers",
+   "-S": "Don't wrap lines"
+  }
+ },
+ "llama-cli": {
+  "d": "llama.cpp chat",
+  "o": {
+   "-c": "Context size",
+   "-hf": "Hugging Face model",
+   "-m": "Model file",
+   "-ngl": "GPU layers",
+   "-p": "Prompt"
+  }
+ },
+ "llama-server": {
+  "d": "llama.cpp server",
+  "o": {
+   "--host": "Address",
+   "--jinja": "Chat template",
+   "--port": "Port",
+   "-c": "Context size",
+   "-hf": "Hugging Face model",
+   "-m": "Model file",
+   "-ngl": "GPU layers",
+   "-t": "Threads"
+  }
+ },
+ "lms": {
+  "d": "LM Studio",
+  "s": {
+   "chat": {
+    "d": "Chat"
+   },
+   "get": {
+    "d": "Download a model"
+   },
+   "load": {
+    "d": "Load a model"
+   },
+   "log": {
+    "d": "Logs",
+    "s": {
+     "stream": {
+      "d": "Stream"
+     }
+    }
+   },
+   "ls": {
+    "d": "Downloaded models"
+   },
+   "ps": {
+    "d": "Loaded models"
+   },
+   "server": {
+    "d": "Local server",
+    "s": {
+     "start": {
+      "d": "Start"
+     },
+     "status": {
+      "d": "Status"
+     },
+     "stop": {
+      "d": "Stop"
+     }
+    }
+   },
+   "status": {
+    "d": "Status"
+   },
+   "unload": {
+    "d": "Unload a model"
+   }
+  }
+ },
+ "ln": {
+  "d": "Make links",
+  "o": {
+   "-s": "Symbolic link"
+  }
+ },
+ "ls": {
+  "d": "List directory contents",
+  "o": {
+   "-1": "One per line",
+   "-S": "Sort by size",
+   "-a": "Include hidden files",
+   "-h": "Readable sizes",
+   "-l": "Long format",
+   "-r": "Reverse order",
+   "-t": "Sort by time"
+  }
+ },
+ "lsof": {
+  "d": "List open files",
+  "o": {
+   "-i": "Network connections",
+   "-p": "By process"
+  }
+ },
+ "make": {
+  "a": "none",
+  "d": "Build with a Makefile",
+  "o": {
+   "-C": "In a directory",
+   "-j": "Parallel jobs",
+   "-n": "Dry run"
+  }
+ },
+ "man": {
+  "a": "command",
+  "d": "Read the manual"
+ },
+ "mkdir": {
+  "a": "directory",
+  "d": "Make directories",
+  "o": {
+   "-p": "Make parents too"
+  }
+ },
+ "mlx_lm": {
+  "d": "MLX language models",
+  "s": {
+   "chat": {
+    "d": "Chat"
+   },
+   "convert": {
+    "d": "Convert a model"
+   },
+   "generate": {
+    "d": "Generate text"
+   },
+   "server": {
+    "d": "HTTP server"
+   }
+  }
+ },
+ "mlx_lm.generate": {
+  "d": "Generate with MLX",
+  "o": {
+   "--max-tokens": "Length",
+   "--model": "Model",
+   "--prompt": "Prompt"
+  }
+ },
+ "mlx_lm.server": {
+  "d": "Serve with MLX",
+  "o": {
+   "--host": "Address",
+   "--model": "Model",
+   "--port": "Port"
+  }
+ },
+ "mv": {
+  "d": "Move or rename",
+  "o": {
+   "-i": "Ask before overwriting",
+   "-n": "Never overwrite",
+   "-v": "Show what is moved"
+  }
+ },
+ "nano": {
+  "d": "Edit a file"
+ },
+ "node": {
+  "d": "JavaScript runtime",
+  "o": {
+   "-e": "Run code",
+   "-v": "Version"
+  }
+ },
+ "npm": {
+  "d": "Node packages",
+  "s": {
+   "ci": {
+    "d": "Clean install"
+   },
+   "install": {
+    "d": "Install"
+   },
+   "list": {
+    "d": "List packages"
+   },
+   "outdated": {
+    "d": "Show outdated"
+   },
+   "run": {
+    "d": "Run a script"
+   },
+   "start": {
+    "d": "Start"
+   },
+   "test": {
+    "d": "Run tests"
+   }
+  }
+ },
+ "nvidia-smi": {
+  "a": "none",
+  "d": "NVIDIA GPU status",
+  "o": {
+   "--format=csv": "CSV output",
+   "--query-gpu=memory.used,memory.total": "Memory query",
+   "-L": "List GPUs",
+   "-l": "Refresh every N seconds",
+   "dmon": "Monitor",
+   "pmon": "Process monitor",
+   "topo": "Topology"
+  }
+ },
+ "nvim": {
+  "d": "Edit a file",
+  "o": {
+   "--help": "Show help"
+  }
+ },
+ "nvtop": {
+  "a": "none",
+  "d": "GPU process monitor"
+ },
+ "ollama": {
+  "d": "Run local models",
+  "o": {
+   "--version": "Show version"
+  },
+  "s": {
+   "cp": {
+    "a": "none",
+    "d": "Copy a model"
+   },
+   "create": {
+    "a": "none",
+    "d": "Create from a Modelfile",
+    "o": {
+     "-f": "Modelfile"
+    }
+   },
+   "list": {
+    "a": "none",
+    "d": "Downloaded models"
+   },
+   "ps": {
+    "a": "none",
+    "d": "Loaded models"
+   },
+   "pull": {
+    "a": "none",
+    "d": "Download a model"
+   },
+   "run": {
+    "a": "none",
+    "d": "Chat with a model",
+    "o": {
+     "--keepalive": "Keep loaded",
+     "--verbose": "Show timings"
+    }
+   },
+   "serve": {
+    "a": "none",
+    "d": "Start the server"
+   },
+   "show": {
+    "a": "none",
+    "d": "Model details"
+   },
+   "stop": {
+    "a": "none",
+    "d": "Unload a model"
+   }
+  }
+ },
+ "ping": {
+  "a": "none",
+  "d": "Test reachability",
+  "o": {
+   "-c": "Number of packets"
+  }
+ },
+ "pip": {
+  "d": "Python packages",
+  "s": {
+   "check": {
+    "d": "Check dependencies"
+   },
+   "freeze": {
+    "d": "Pinned versions"
+   },
+   "install": {
+    "d": "Install",
+    "o": {
+     "-U": "Upgrade",
+     "-e": "Editable",
+     "-r": "From requirements"
+    }
+   },
+   "list": {
+    "d": "Installed packages"
+   },
+   "show": {
+    "d": "Package details"
+   }
+  }
+ },
+ "podman": {
+  "d": "Containers",
+  "s": {
+   "build": {
+    "a": "directory",
+    "d": "Build an image",
+    "o": {
+     "-f": "Dockerfile",
+     "-t": "Tag"
+    }
+   },
+   "compose": {
+    "d": "Multi-container apps",
+    "s": {
+     "build": {
+      "d": "Build images"
+     },
+     "down": {
+      "d": "Stop and remove"
+     },
+     "logs": {
+      "d": "Show logs",
+      "o": {
+       "-f": "Follow"
+      }
+     },
+     "ps": {
+      "d": "List services"
+     },
+     "pull": {
+      "d": "Pull images"
+     },
+     "restart": {
+      "d": "Restart services"
+     },
+     "up": {
+      "d": "Create and start",
+      "o": {
+       "--build": "Build first",
+       "-d": "Detached"
+      }
+     }
+    }
+   },
+   "exec": {
+    "a": "none",
+    "d": "Run in a container",
+    "o": {
+     "-it": "Interactive terminal"
+    }
+   },
+   "images": {
+    "a": "none",
+    "d": "List images"
+   },
+   "inspect": {
+    "a": "none",
+    "d": "Low level information"
+   },
+   "logs": {
+    "a": "none",
+    "d": "Container logs",
+    "o": {
+     "--tail": "Last lines",
+     "-f": "Follow"
+    }
+   },
+   "network": {
+    "d": "Manage networks",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "inspect": {
+      "d": "Inspect"
+     },
+     "ls": {
+      "d": "List"
+     }
+    }
+   },
+   "ps": {
+    "a": "none",
+    "d": "List containers",
+    "o": {
+     "-a": "Include stopped"
+    }
+   },
+   "pull": {
+    "a": "none",
+    "d": "Download an image"
+   },
+   "restart": {
+    "a": "none",
+    "d": "Restart a container"
+   },
+   "run": {
+    "a": "none",
+    "d": "Start a new container",
+    "o": {
+     "--gpus": "GPU access",
+     "--name": "Name",
+     "--rm": "Remove when done",
+     "-d": "Detached",
+     "-it": "Interactive terminal",
+     "-p": "Publish port",
+     "-v": "Mount volume"
+    }
+   },
+   "start": {
+    "a": "none",
+    "d": "Start a container"
+   },
+   "stats": {
+    "a": "none",
+    "d": "Resource use"
+   },
+   "stop": {
+    "a": "none",
+    "d": "Stop a container"
+   },
+   "system": {
+    "d": "Manage Docker",
+    "s": {
+     "df": {
+      "d": "Disk usage"
+     },
+     "info": {
+      "d": "System information"
+     }
+    }
+   },
+   "volume": {
+    "d": "Manage volumes",
+    "s": {
+     "create": {
+      "d": "Create"
+     },
+     "inspect": {
+      "d": "Inspect"
+     },
+     "ls": {
+      "d": "List"
+     }
+    }
+   }
+  }
+ },
+ "printf": {
+  "a": "none",
+  "d": "Print formatted text"
+ },
+ "ps": {
+  "a": "none",
+  "d": "List processes",
+  "o": {
+   "-ef": "Full listing",
+   "aux": "All processes"
+  }
+ },
+ "pwd": {
+  "a": "none",
+  "d": "Print the working directory"
+ },
+ "python": {
+  "d": "Python",
+  "o": {
+   "-V": "Version",
+   "-c": "Run code",
+   "-i": "Stay interactive",
+   "-m": "Run a module"
+  }
+ },
+ "python3": {
+  "d": "Python 3",
+  "o": {
+   "-V": "Version",
+   "-c": "Run code",
+   "-i": "Stay interactive",
+   "-m": "Run a module"
+  }
+ },
+ "rg": {
+  "d": "Search text with ripgrep",
+  "o": {
+   "--hidden": "Include hidden files",
+   "-C": "Context lines",
+   "-i": "Ignore case",
+   "-l": "File names only",
+   "-n": "Line numbers"
+  }
+ },
+ "rsync": {
+  "d": "Sync files",
+  "o": {
+   "--progress": "Show progress",
+   "-a": "Archive mode",
+   "-n": "Dry run",
+   "-v": "Verbose",
+   "-z": "Compress"
+  }
+ },
+ "scp": {
+  "d": "Copy over SSH",
+  "o": {
+   "-P": "Port",
+   "-r": "Recurse"
+  }
+ },
+ "screen": {
+  "a": "none",
+  "d": "Terminal multiplexer",
+  "o": {
+   "-S": "Name",
+   "-ls": "List",
+   "-r": "Reattach"
+  }
+ },
+ "sed": {
+  "d": "Stream editor",
+  "o": {
+   "-E": "Extended regex",
+   "-i": "Edit in place",
+   "-n": "Quiet"
+  }
+ },
+ "sort": {
+  "d": "Sort lines",
+  "o": {
+   "-h": "Human numbers",
+   "-k": "By column",
+   "-n": "Numeric",
+   "-r": "Reverse",
+   "-u": "Unique"
+  }
+ },
+ "source": {
+  "d": "Run a script in this shell"
+ },
+ "ss": {
+  "a": "none",
+  "d": "Socket statistics",
+  "o": {
+   "-tlnp": "Listening TCP ports"
+  }
+ },
+ "ssh": {
+  "a": "none",
+  "d": "Connect to another computer",
+  "o": {
+   "-J": "Jump host",
+   "-L": "Forward a port",
+   "-i": "Key file",
+   "-p": "Port"
+  }
+ },
+ "sudo": {
+  "a": "command",
+  "d": "Run as another user"
+ },
+ "swift": {
+  "d": "Swift tooling",
+  "s": {
+   "build": {
+    "d": "Build"
+   },
+   "package": {
+    "d": "Packages",
+    "s": {
+     "resolve": {
+      "d": "Resolve"
+     },
+     "update": {
+      "d": "Update"
+     }
+    }
+   },
+   "run": {
+    "d": "Run"
+   },
+   "test": {
+    "d": "Test"
+   }
+  }
+ },
+ "systemctl": {
+  "d": "Control services",
+  "o": {
+   "--user": "Your user services"
+  },
+  "s": {
+   "cat": {
+    "a": "none",
+    "d": "Show unit file"
+   },
+   "daemon-reload": {
+    "a": "none",
+    "d": "Reload unit files"
+   },
+   "enable": {
+    "a": "none",
+    "d": "Start at boot"
+   },
+   "list-units": {
+    "a": "none",
+    "d": "List units",
+    "o": {
+     "--failed": "Failed only",
+     "--type=service": "Services only"
+    }
+   },
+   "restart": {
+    "a": "none",
+    "d": "Restart a unit"
+   },
+   "start": {
+    "a": "none",
+    "d": "Start a unit"
+   },
+   "status": {
+    "a": "none",
+    "d": "Service status"
+   }
+  }
+ },
+ "tail": {
+  "d": "Last lines of a file",
+  "o": {
+   "-F": "Follow across rotation",
+   "-f": "Follow new output",
+   "-n": "Number of lines"
+  }
+ },
+ "tailscale": {
+  "d": "Tailscale CLI on the host",
+  "s": {
+   "ip": {
+    "a": "none",
+    "d": "Addresses",
+    "o": {
+     "-4": "IPv4",
+     "-6": "IPv6"
+    }
+   },
+   "netcheck": {
+    "a": "none",
+    "d": "Network report"
+   },
+   "ping": {
+    "a": "none",
+    "d": "Ping a peer"
+   },
+   "status": {
+    "a": "none",
+    "d": "Peers and state"
+   },
+   "version": {
+    "a": "none",
+    "d": "Version"
+   },
+   "whois": {
+    "a": "none",
+    "d": "Who owns an address"
+   }
+  }
+ },
+ "tar": {
+  "d": "Archive files",
+  "o": {
+   "-czf": "Create a .tar.gz",
+   "-tf": "List contents",
+   "-xf": "Extract",
+   "-xzf": "Extract a .tar.gz"
+  }
+ },
+ "tmux": {
+  "d": "Terminal multiplexer",
+  "s": {
+   "attach": {
+    "a": "none",
+    "d": "Attach",
+    "o": {
+     "-t": "Target"
+    }
+   },
+   "detach": {
+    "a": "none",
+    "d": "Detach"
+   },
+   "ls": {
+    "a": "none",
+    "d": "List sessions"
+   },
+   "new-session": {
+    "a": "none",
+    "d": "New session",
+    "o": {
+     "-A": "Attach if it exists",
+     "-d": "Detached",
+     "-s": "Name"
+    }
+   },
+   "source-file": {
+    "a": "path",
+    "d": "Load a config"
+   },
+   "split-window": {
+    "a": "none",
+    "d": "Split a pane",
+    "o": {
+     "-h": "Side by side",
+     "-v": "Stacked"
+    }
+   }
+  }
+ },
+ "top": {
+  "a": "none",
+  "d": "Live process view"
+ },
+ "touch": {
+  "d": "Create an empty file or update its time"
+ },
+ "uname": {
+  "a": "none",
+  "d": "System information",
+  "o": {
+   "-a": "Everything",
+   "-m": "Machine",
+   "-r": "Release"
+  }
+ },
+ "uniq": {
+  "d": "Filter repeated lines",
+  "o": {
+   "-c": "Count",
+   "-d": "Only duplicates"
+  }
+ },
+ "unzip": {
+  "d": "Extract a zip",
+  "o": {
+   "-d": "Destination",
+   "-l": "List contents"
+  }
+ },
+ "uptime": {
+  "a": "none",
+  "d": "Time since boot"
+ },
+ "uv": {
+  "d": "Fast Python tooling",
+  "s": {
+   "add": {
+    "d": "Add a dependency"
+   },
+   "init": {
+    "d": "New project"
+   },
+   "lock": {
+    "d": "Update the lockfile"
+   },
+   "pip": {
+    "d": "pip compatible commands",
+    "s": {
+     "freeze": {
+      "d": "Pinned versions"
+     },
+     "install": {
+      "d": "Install"
+     },
+     "list": {
+      "d": "List"
+     }
+    }
+   },
+   "python": {
+    "d": "Python versions",
+    "s": {
+     "install": {
+      "d": "Install"
+     },
+     "list": {
+      "d": "List"
+     },
+     "pin": {
+      "d": "Pin"
+     }
+    }
+   },
+   "run": {
+    "a": "path",
+    "d": "Run in the project"
+   },
+   "sync": {
+    "d": "Sync the environment"
+   },
+   "tool": {
+    "d": "Tools",
+    "s": {
+     "install": {
+      "d": "Install a tool"
+     },
+     "list": {
+      "d": "List tools"
+     },
+     "run": {
+      "d": "Run a tool"
+     }
+    }
+   },
+   "tree": {
+    "d": "Dependency tree"
+   },
+   "venv": {
+    "a": "directory",
+    "d": "Create a virtualenv"
+   }
+  }
+ },
+ "vim": {
+  "d": "Edit a file",
+  "o": {
+   "--help": "Show help"
+  }
+ },
+ "vllm": {
+  "d": "vLLM server",
+  "o": {
+   "--version": "Show version"
+  },
+  "s": {
+   "chat": {
+    "d": "Chat with a server"
+   },
+   "complete": {
+    "d": "Complete text"
+   },
+   "serve": {
+    "a": "path",
+    "d": "Serve a model",
+    "o": {
+     "--dtype": "Precision",
+     "--gpu-memory-utilization": "GPU memory share",
+     "--host": "Address",
+     "--max-model-len": "Context length",
+     "--port": "Port",
+     "--quantization": "Quantization",
+     "--tensor-parallel-size": "GPUs"
+    }
+   }
+  }
+ },
+ "watch": {
+  "a": "command",
+  "d": "Repeat a command",
+  "o": {
+   "-d": "Highlight changes",
+   "-n": "Seconds between runs"
+  }
+ },
+ "wc": {
+  "d": "Count lines and words",
+  "o": {
+   "-c": "Bytes",
+   "-l": "Lines",
+   "-w": "Words"
+  }
+ },
+ "wget": {
+  "a": "none",
+  "d": "Download files",
+  "o": {
+   "-O": "Output file",
+   "-c": "Resume",
+   "-q": "Quiet"
+  }
+ },
+ "which": {
+  "a": "command",
+  "d": "Locate a command"
+ },
+ "whoami": {
+  "a": "none",
+  "d": "Current user"
+ },
+ "xargs": {
+  "a": "command",
+  "d": "Build command lines",
+  "o": {
+   "-I": "Placeholder",
+   "-P": "Parallel jobs",
+   "-n": "Arguments per run"
+  }
+ }
+}
