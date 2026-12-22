@@ -11,6 +11,14 @@ public struct HistoryEntry: Codable, Equatable, Sendable {
         self.lastUsed = lastUsed
     }
 
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            command: try c.decode(String.self, forKey: .command),
+            count: c.value(.count, or: 1),
+            lastUsed: c.value(.lastUsed, or: Date(timeIntervalSinceReferenceDate: 0)))
+    }
+
     /// Frequency discounted by age.
     public func score(now: Date) -> Double {
         let days = max(0, now.timeIntervalSince(lastUsed)) / 86_400
@@ -25,12 +33,14 @@ public final class HistoryStore: @unchecked Sendable {
 
     private let lock = NSLock()
     private var hosts: [String: [HistoryEntry]]
-    private let file: JSONFile<[String: [HistoryEntry]]>?
+    private let file: JSONFile<[String: Entries<HistoryEntry>]>?
 
     public init(url: URL? = nil) {
         file = url.map { JSONFile(url: $0) }
-        hosts = file?.load() ?? [:]
+        hosts = file?.load()?.mapValues(\.elements) ?? [:]
     }
+
+    public var loadProblem: LoadProblem? { file?.problem }
 
     /// Whether a line may be written down at all.
     public static func isStorable(_ line: String) -> Bool {
@@ -61,14 +71,18 @@ public final class HistoryStore: @unchecked Sendable {
             entries.removeLast(entries.count - Self.maximumEntriesPerHost)
         }
         hosts[host] = entries
-        try? file?.save(hosts)
+        write()
+    }
+
+    private func write() {
+        try? file?.save(hosts.mapValues { Entries($0) })
     }
 
     /// Loads again after a failed load, keeping what was run since.
     public func reloadIfUnreadable() {
         lock.lock()
         defer { lock.unlock() }
-        guard let file, file.isUnreadable, let saved = file.load() else { return }
+        guard let file, file.isUnreadable, let saved = file.load()?.mapValues(\.elements) else { return }
         for (host, recent) in hosts {
             var entries = saved[host] ?? []
             entries.removeAll { old in recent.contains { $0.command == old.command } }
@@ -77,7 +91,7 @@ public final class HistoryStore: @unchecked Sendable {
         for (host, entries) in saved where hosts[host] == nil {
             hosts[host] = entries
         }
-        try? file.save(hosts)
+        write()
     }
 
     public func entries(host: String) -> [HistoryEntry] {
@@ -90,6 +104,6 @@ public final class HistoryStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let host { hosts[host] = nil } else { hosts = [:] }
-        try? file?.save(hosts)
+        write()
     }
 }

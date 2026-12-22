@@ -15,6 +15,8 @@ public enum DisconnectReason: Error, Equatable, Sendable {
     case hostKeyRejected
     /// The saved host keys can't be read, so the server can't be checked.
     case knownHostsUnavailable
+    /// The saved host keys are damaged, so no server can be checked.
+    case knownHostsDamaged
     case hostKeyChanged(oldFingerprint: String, newFingerprint: String)
     case connectionLost
     case failed(String)
@@ -34,6 +36,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
         case .keyUnavailable: "The SSH key for this host is missing on this iPad."
         case .hostKeyRejected: "You didn't trust the server's key, so nothing was sent."
         case .knownHostsUnavailable: "The saved server keys can't be read yet, so nothing was sent."
+        case .knownHostsDamaged: "The saved server keys are damaged, so nothing was sent."
         case .hostKeyChanged: "The server's key has changed. The connection was blocked."
         case .connectionLost: "The connection was lost."
         case .failed(let detail): "The connection failed: \(detail)"
@@ -59,6 +62,8 @@ public enum DisconnectReason: Error, Equatable, Sendable {
         case .keyUnavailable: "Edit the host and pick another key."
         case .hostKeyRejected: "Reconnect and compare the fingerprint with the one on your server."
         case .knownHostsUnavailable: "Unlock this device, then reconnect."
+        case .knownHostsDamaged:
+            "Open Settings, then Trusted Computers, and choose Start Over. You'll be asked to check each fingerprint again."
         case .hostKeyChanged:
             "This can mean the server was reinstalled, or that someone is intercepting the connection. Replace the saved key only if you know why it changed."
         case .connectionLost: "Reconnect. Turn on “Resume with tmux” to keep your work running across drops."

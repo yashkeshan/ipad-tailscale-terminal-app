@@ -164,6 +164,42 @@ final class SSHTests: AppTestCase {
         expectTerminal("password sign-in ok", timeout: 30)
     }
 
+    func testSavedPasswordAndTrustSurviveRelaunch() throws {
+        let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
+        let port = try setting("TOTOMINAL_PASSWORD_PORT")
+        let password = try setting("TOTOMINAL_PASSWORD")
+        launch(environment: state)
+        openHostForm()
+        fillHost(name: "keeper", port: port, user: "tester")
+        saveAndOpen("keeper")
+        fill("password-field", with: password)
+        tap(app.switches["save-password"].switches.firstMatch)
+        tap(app.buttons["password-connect"])
+        trustHost()
+        expectTerminal("password sign-in ok", timeout: 30)
+
+        // The tab comes back and waits. Connecting asks nothing.
+        app.terminate()
+        launch(environment: state)
+        tap(app.buttons["reconnect"], timeout: 30)
+        expectTerminal("password sign-in ok", timeout: 30)
+        XCTAssertFalse(element("password-field").exists)
+        XCTAssertFalse(element("host-fingerprint").exists)
+
+        tap(element("more"))
+        tap(app.buttons["App Settings"])
+        let toggle = app.switches["reconnect-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        tap(toggle.switches.firstMatch)
+        tap(app.buttons["settings-done"])
+
+        app.terminate()
+        launch(environment: state)
+        expectTerminal("password sign-in ok", timeout: 30)
+        XCTAssertFalse(app.buttons["reconnect"].exists)
+        snapshot("reconnected-on-opening")
+    }
+
     func testTailscaleStyleSignInShowsTheBannerLink() throws {
         let port = try setting("TOTOMINAL_NONE_PORT")
         launch()

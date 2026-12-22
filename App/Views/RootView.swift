@@ -49,6 +49,11 @@ struct RootView: View {
             }
             .interactiveDismissDisabled()
         }
+        .alert("Totominal", isPresented: noticeShown) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.notices.first ?? "")
+        }
         // Outside the sheets, so that they get it too.
         .environment(\.appTheme, chrome)
         .onAppear(perform: restore)
@@ -80,6 +85,13 @@ struct RootView: View {
         return .unspecified
     }
 
+    /// Waits for any sheet to close, since an alert can't be shown over one from here.
+    private var noticeShown: Binding<Bool> {
+        let covered = window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
+            || window.editingHost != nil || !model.settings.hasSeenOnboarding
+        return Binding(get: { !covered && !model.notices.isEmpty }, set: { if !$0 { model.dismissNotice() } })
+    }
+
     private var onboarding: Binding<Bool> {
         Binding(get: { !model.settings.hasSeenOnboarding }, set: { if !$0 { model.settings.hasSeenOnboarding = true } })
     }
@@ -99,9 +111,14 @@ struct RootView: View {
         restored = true
         guard window.workspace.tabs.isEmpty else { return }
         window.workspace = workspace
-        // The practice shell starts itself. Real computers wait to be asked.
-        for pane in window.workspace.allPanes where pane.target == .practice {
-            model.session(for: pane).connect()
+        // The practice shell starts itself. Real computers wait to be asked, unless the
+        // user chose otherwise. This runs once, so a failure isn't retried.
+        for pane in window.workspace.allPanes {
+            if pane.target == .practice {
+                model.session(for: pane).connect()
+            } else if model.settings.reconnectOnLaunch {
+                model.session(for: pane).connectIfNothingToAsk()
+            }
         }
     }
 }

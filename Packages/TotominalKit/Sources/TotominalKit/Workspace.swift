@@ -91,6 +91,14 @@ public struct Workspace: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// A tab that can't be understood is left out; the others come back.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tabs = c.value(.tabs, or: Entries<WorkspaceTab>([])).elements
+        selectedTab = c.value(.selectedTab, or: UUID?.none)
+        if selected == nil { selectedTab = tabs.first?.id }
+    }
+
     public var selected: WorkspaceTab? { tabs.first { $0.id == selectedTab } }
     public var focusedPane: Pane? { selected?.focused }
     public var allPanes: [Pane] { tabs.flatMap(\.root.panes) }

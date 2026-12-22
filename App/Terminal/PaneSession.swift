@@ -35,8 +35,8 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     @ObservationIgnored let view: PaneTerminalView
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var oscObservation: TerminalOscObservation?
-    /// A password typed for this session only. Kept in memory for reconnecting.
-    @ObservationIgnored private(set) var password: String?
+    /// A password typed for this session. Kept in memory for reconnecting.
+    @ObservationIgnored private var passwords = PasswordMemory()
     @ObservationIgnored private var ghostEnabled = true
     @ObservationIgnored private var allowsRemoteClipboard = false
     @ObservationIgnored private var scrollback = 0
@@ -57,7 +57,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         controller = SessionController(
             id: pane.id, historyKey: historyKey, history: model.history,
             makeTransport: model.transportFactory(for: pane.target) { [weak model] in
-                model?.sessions[pane.id]?.password
+                model?.sessions[pane.id]?.passwords.typed
             })
 
         view.terminalDelegate = self
@@ -70,6 +70,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         view.onRiskyPaste = { [weak self] text in self?.pendingPaste = text }
         view.onCommandHeld = { [weak self] held in self?.commandKey(held: held) }
         controller.surface = self
+        controller.onStateChange = { [weak self] in self?.stateChanged($0) }
         oscObservation = view.observeOscEvents(codes: [0, 2, 7, 133]) { [weak self] event in
             let code = event.code
             let payload = event.payload
@@ -87,9 +88,12 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func connect() {
         guard !controller.state.isActive else { return }
-        if case .host(let hostID) = target, let host = model?.host(hostID) {
+        if case .host(let hostID) = target, let model, let host = model.host(hostID) {
             title = host.displayName
-            if host.auth == .password, password == nil, model?.savedPassword(hostID) == nil {
+            if host.auth == .password,
+               passwords.needsPrompt(
+                hasSaved: model.savedPassword(hostID) != nil,
+                savedWasRejected: model.rejectedPasswords.contains(hostID)) {
                 needsPassword = true
                 return
             }
@@ -98,14 +102,29 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         controller.connect()
     }
 
-    func connect(password: String) {
-        self.password = password
+    /// For reopening the app: connects only when that needs nothing from the user.
+    func connectIfNothingToAsk() {
+        guard case .host(let hostID) = target, model?.canSignInWithoutAsking(hostID) == true else { return }
         connect()
     }
 
-    /// Asks again next time, after the server refused the password.
-    func forgetTypedPassword() {
-        password = nil
+    func connect(password: String, save: Bool) {
+        passwords.entered(password, save: save)
+        connect()
+    }
+
+    private func stateChanged(_ state: SessionState) {
+        guard case .host(let hostID) = target, let model, model.host(hostID)?.auth == .password else { return }
+        switch state {
+        case .connected:
+            model.passwordAccepted(hostID)
+            if let password = passwords.signedIn() { model.rememberPassword(password, for: hostID) }
+        case .disconnected(.authRejected):
+            passwords.rejected()
+            model.passwordRejected(hostID)
+        default:
+            break
+        }
     }
 
     func focus() {

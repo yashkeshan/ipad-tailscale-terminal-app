@@ -12,7 +12,11 @@ final class AppModel {
     var settings: AppSettings {
         didSet {
             guard settings != oldValue else { return }
-            try? settingsFile.save(settings)
+            do {
+                try settingsFile.save(settings)
+            } catch {
+                saveFailed(error)
+            }
             for session in sessions.values {
                 session.apply(settings)
             }
@@ -22,11 +26,17 @@ final class AppModel {
     private(set) var hosts: [HostProfile]
     /// False while saved data exists but can't be read, as before the first unlock.
     private(set) var storageReady = true
+    /// Things the user should be told, shown one alert at a time.
+    private(set) var notices: [String] = []
+    /// Hosts whose saved password the server refused.
+    @ObservationIgnored private(set) var rejectedPasswords: Set<UUID> = []
+    @ObservationIgnored private var reportedSaveFailure = false
+    @ObservationIgnored private var reportedProblems: Set<String> = []
     let keys: KeyStore
     @ObservationIgnored let history: HistoryStore
     @ObservationIgnored let knownHosts: KnownHosts
     @ObservationIgnored private let settingsFile: JSONFile<AppSettings>
-    @ObservationIgnored private let hostsFile: JSONFile<[HostProfile]>
+    @ObservationIgnored private let hostsFile: JSONFile<Entries<HostProfile>>
     @ObservationIgnored private let workspaceFile: JSONFile<Workspace>
     @ObservationIgnored private let keychain: Keychain
     @ObservationIgnored private(set) var sessions: [UUID: PaneSession] = [:]
@@ -50,12 +60,13 @@ final class AppModel {
         hostsFile = JSONFile(url: folder.appendingPathComponent("hosts.json"))
         workspaceFile = JSONFile(url: folder.appendingPathComponent("workspace.json"))
         settings = settingsFile.load() ?? AppSettings()
-        hosts = hostsFile.load() ?? []
+        hosts = hostsFile.load()?.elements ?? []
         history = HistoryStore(url: folder.appendingPathComponent("history.json"))
         knownHosts = KnownHosts(url: folder.appendingPathComponent("known_hosts.json"))
         keys = KeyStore(folder: folder, keychain: keychain)
         _ = workspaceFile.load()
         storageReady = canReadEverything
+        reportLoadProblems()
         #if DEBUG
         if UITestSupport.isActive { UITestSupport.configure(self) }
         #endif
@@ -83,11 +94,12 @@ final class AppModel {
         updated.append(host)
         updated.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         do {
-            try hostsFile.save(updated)
+            try hostsFile.save(Entries(updated))
         } catch {
             return error.localizedDescription
         }
         hosts = updated
+        if !password.isEmpty || host.auth != .password { rejectedPasswords.remove(host.id) }
         if host.auth != .password || !host.savePassword {
             keychain.remove(account: passwordAccount(host.id))
         } else if !password.isEmpty, !keychain.set(Data(password.utf8), account: passwordAccount(host.id)) {
@@ -98,10 +110,74 @@ final class AppModel {
 
     func delete(_ host: HostProfile) {
         let remaining = hosts.filter { $0.id != host.id }
-        guard (try? hostsFile.save(remaining)) != nil else { return }
+        do {
+            try hostsFile.save(Entries(remaining))
+        } catch {
+            notices.append("The computer couldn't be deleted. \(error.localizedDescription)")
+            return
+        }
         hosts = remaining
         keychain.remove(account: passwordAccount(host.id))
         history.clear(host: host.id.uuidString)
+    }
+
+    // MARK: Signing in
+
+    /// Stores a password the server has just accepted.
+    func rememberPassword(_ password: String, for id: UUID) {
+        guard var host = host(id), host.auth == .password else { return }
+        host.savePassword = true
+        if let failure = save(host, password: password) {
+            notices.append("The password wasn't saved. \(failure)")
+        }
+    }
+
+    func passwordAccepted(_ id: UUID) {
+        rejectedPasswords.remove(id)
+    }
+
+    func passwordRejected(_ id: UUID) {
+        rejectedPasswords.insert(id)
+    }
+
+    func canSignInWithoutAsking(_ id: UUID) -> Bool {
+        guard let host = host(id) else { return false }
+        return host.canSignInWithoutAsking(
+            hasSavedPassword: !rejectedPasswords.contains(id) && savedPassword(id) != nil,
+            hasKey: { keys.material(id: $0) != nil })
+    }
+
+    // MARK: Notices
+
+    func dismissNotice() {
+        if !notices.isEmpty { notices.removeFirst() }
+    }
+
+    /// Said once per launch, not on every change.
+    private func saveFailed(_ error: any Error) {
+        guard !reportedSaveFailure else { return }
+        reportedSaveFailure = true
+        notices.append("Your latest changes couldn't be saved. \(error.localizedDescription)")
+    }
+
+    private func reportLoadProblems() {
+        let found: [(String, LoadProblem?, String)] = [
+            ("hosts", hostsFile.problem, "saved computers"),
+            ("settings", settingsFile.problem, "settings"),
+            ("keys", keys.loadProblem, "list of SSH keys"),
+            ("tabs", workspaceFile.problem, "open tabs"),
+            ("history", history.loadProblem, "command history"),
+        ]
+        for (name, problem, what) in found {
+            guard let problem, reportedProblems.insert(name).inserted else { continue }
+            let part = problem == .damaged ? "Your \(what) couldn't be read." : "Part of your \(what) couldn't be read."
+            notices.append(part + " A copy of the original file is kept on this device.")
+        }
+        if knownHosts.isDamaged, reportedProblems.insert("knownHosts").inserted {
+            notices.append(
+                "The saved server keys are damaged, so Totominal won't connect until you choose Start Over "
+                    + "in Settings, Trusted Computers.")
+        }
     }
 
     // MARK: Storage that couldn't be read
@@ -116,10 +192,11 @@ final class AppModel {
         history.reloadIfUnreadable()
         guard !storageReady else { return }
         if settingsFile.isUnreadable, let saved = settingsFile.load() { settings = saved }
-        if hostsFile.isUnreadable, let saved = hostsFile.load() { hosts = saved }
+        if hostsFile.isUnreadable, let saved = hostsFile.load() { hosts = saved.elements }
         keys.reloadIfUnreadable()
         if workspaceFile.isUnreadable { _ = workspaceFile.load() }
         storageReady = canReadEverything
+        reportLoadProblems()
     }
 
     func savedPassword(_ host: UUID) -> String? {
@@ -165,7 +242,7 @@ final class AppModel {
                 case .none:
                     credential = .none
                 case .password:
-                    guard let secret = password() ?? savedPassword(id) else {
+                    guard let secret = password() ?? (rejectedPasswords.contains(id) ? nil : savedPassword(id)) else {
                         throw DisconnectReason.failed("No password was entered.")
                     }
                     credential = .password(secret)
@@ -208,13 +285,18 @@ final class AppModel {
             workspace = workspaceFile.load() ?? Workspace()
         }
         lastWorkspaceTaken = true
+        reportLoadProblems()
         workspace.removeHosts(notIn: Set(hosts.map(\.id)))
         return workspace
     }
 
     func remember(_ workspace: Workspace) {
         guard storageReady else { return }
-        try? workspaceFile.save(workspace)
+        do {
+            try workspaceFile.save(workspace)
+        } catch {
+            saveFailed(error)
+        }
     }
 
     /// Asks for the short grace period iPadOS offers, so brief app switches don't drop sessions.

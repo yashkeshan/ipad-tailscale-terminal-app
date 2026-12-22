@@ -18,6 +18,8 @@ public enum HostKeyVerdict: Equatable, Sendable {
     case changed(oldFingerprint: String, newFingerprint: String)
     /// The saved keys can't be read yet, so nothing can be checked. Block, don't ask.
     case unavailable
+    /// The saved keys are damaged. Block until the user starts over.
+    case damaged
 }
 
 /// Saved host keys, keyed by host and port. Safe to use from any thread.
@@ -28,7 +30,7 @@ public final class KnownHosts: @unchecked Sendable {
 
     /// - Parameter url: where to persist. Nil keeps entries in memory.
     public init(url: URL? = nil) {
-        file = url.map { JSONFile(url: $0) }
+        file = url.map { JSONFile(url: $0, keepsDamagedFile: true) }
         entries = file?.load() ?? [:]
     }
 
@@ -43,6 +45,7 @@ public final class KnownHosts: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if file?.isUnreadable == true { return .unavailable }
+        if file?.isDamaged == true { return .damaged }
         guard let saved = entries[Self.key(host: host, port: port)] else {
             return .unknown(fingerprint: fingerprint)
         }
@@ -70,6 +73,16 @@ public final class KnownHosts: @unchecked Sendable {
         }
     }
 
+    public var isDamaged: Bool { file?.isDamaged == true }
+
+    /// Moves a damaged file aside. Every computer is then asked about again.
+    public func startOver() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard (try? file?.discardDamaged()) != nil else { return }
+        entries = [:]
+    }
+
     public var all: [(hostAndPort: String, fingerprint: String)] {
         lock.lock()
         defer { lock.unlock() }
@@ -84,6 +97,7 @@ public final class KnownHosts: @unchecked Sendable {
     private func update(_ body: (inout [String: String]) -> Void) {
         lock.lock()
         defer { lock.unlock() }
+        guard file?.isDamaged != true else { return }
         body(&entries)
         try? file?.save(entries)
     }

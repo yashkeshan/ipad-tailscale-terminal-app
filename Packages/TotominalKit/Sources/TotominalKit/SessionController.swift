@@ -18,7 +18,10 @@ public final class SessionController: Identifiable {
     public typealias TransportFactory = @MainActor (_ decideHostKey: @escaping HostKeyDecider) throws -> any TerminalTransport
 
     public nonisolated let id: UUID
-    public private(set) var state: SessionState = .idle
+    public private(set) var state: SessionState = .idle {
+        didSet { if state != oldValue { onStateChange?(state) } }
+    }
+    @ObservationIgnored public var onStateChange: (@MainActor (SessionState) -> Void)?
     public private(set) var completions: Completions = .empty
     /// Dimmed text to draw at the cursor.
     public private(set) var ghost = ""

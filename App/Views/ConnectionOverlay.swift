@@ -10,6 +10,7 @@ struct ConnectionOverlay: View {
     let session: PaneSession
     let theme: AppTheme
     @State private var password = ""
+    @State private var savesPassword = false
     @State private var confirmingReplace = false
 
     var body: some View {
@@ -102,6 +103,12 @@ struct ConnectionOverlay: View {
                 .submitLabel(.go)
                 .onSubmit(submit)
                 .accessibilityIdentifier("password-field")
+            Toggle("Save password on this device", isOn: $savesPassword)
+                .accessibilityIdentifier("save-password")
+                .onAppear {
+                    // Already chosen in the host's settings, or off.
+                    if case .host(let id) = pane.target { savesPassword = model.host(id)?.savePassword == true }
+                }
             HStack {
                 Button(action: submit) { ProminentLabel("Connect") }
                     .buttonStyle(.borderedProminent)
@@ -114,7 +121,7 @@ struct ConnectionOverlay: View {
 
     private func submit() {
         guard !password.isEmpty else { return }
-        session.connect(password: password)
+        session.connect(password: password, save: savesPassword)
         password = ""
     }
 
@@ -162,7 +169,6 @@ struct ConnectionOverlay: View {
     private func buttons(_ title: String) -> some View {
         HStack {
             Button {
-                if case .disconnected(.authRejected) = session.controller.state { session.forgetTypedPassword() }
                 session.connect()
             } label: {
                 ProminentLabel(title)

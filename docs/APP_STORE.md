@@ -38,6 +38,7 @@ As you work, it suggests the rest of your command: from what you ran before, fro
 
 WORK IN PARALLEL
 • Tabs, split panes and several windows, each with its own live session
+• Remembers your computers, settings and open tabs
 • A full set of Mac-style keyboard shortcuts, all listed with ⌘/
 • Optional tmux resume, so work keeps running when your iPad sleeps
 

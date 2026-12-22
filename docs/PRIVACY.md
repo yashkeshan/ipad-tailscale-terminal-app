@@ -8,7 +8,8 @@ or tracking. **The developer collects no data from the app.**
 ## What stays on your device
 
 - **Hosts, settings, open tabs, trusted host keys and command history** are stored in the
-  app's private storage. They are included in your device backups.
+  app's private storage. They are included in your device backups. Nothing is synced between
+  devices, and scrollback isn't saved.
 - **Private keys, and passwords you choose to save,** are kept in the system Keychain. They
   can be read only on this device while it is unlocked, and are not synced to iCloud.
 - **Command history** helps the app suggest commands. Lines that look like they contain a

@@ -33,7 +33,7 @@ jobs:
       - name: Build the test servers
         run: |
           GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
-          (cd scripts/password-server && go build -o "$RUNNER_TEMP/bin/password-server" .)
+          (cd scripts/password-server && go build -buildvcs=false -o "$RUNNER_TEMP/bin/password-server" .)
       - name: Test
         run: |
           export TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo"
@@ -60,7 +60,7 @@ jobs:
       - name: Build the test servers
         run: |
           GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
-          (cd scripts/password-server && go build -o "$RUNNER_TEMP/bin/password-server" .)
+          (cd scripts/password-server && go build -buildvcs=false -o "$RUNNER_TEMP/bin/password-server" .)
       - name: Build and test
         run: |
           export TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo"

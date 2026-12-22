@@ -30,6 +30,15 @@ struct SettingsView: View {
                     }
                 }
                 .themedRows()
+                Section {
+                    Toggle("Reconnect when \(AppInfo.name) opens", isOn: $model.settings.reconnectOnLaunch)
+                        .accessibilityIdentifier("reconnect-toggle")
+                } header: {
+                    Text("On opening")
+                } footer: {
+                    Text("Your tabs always come back. This also connects the ones that need no password typed. A new or changed server key still waits for you.")
+                }
+                .themedRows()
                 Section("Suggestions") {
                     Toggle("Grey text at the cursor", isOn: $model.settings.ghostTextEnabled)
                         .accessibilityIdentifier("ghost-toggle")
@@ -150,10 +159,23 @@ private struct ThemePreview: View {
 private struct KnownHostsView: View {
     @Environment(AppModel.self) private var model
     @State private var entries: [(hostAndPort: String, fingerprint: String)] = []
+    /// Redraws the list after starting over.
+    @State private var damaged = false
 
     var body: some View {
         List {
-            if entries.isEmpty {
+            if model.knownHosts.isDamaged {
+                Section {
+                    Button("Start Over", role: .destructive) {
+                        model.knownHosts.startOver()
+                        damaged = model.knownHosts.isDamaged
+                    }
+                    .accessibilityIdentifier("known-hosts-start-over")
+                } footer: {
+                    Text("The saved server keys are damaged. Starting over forgets them all, and you'll be asked to check each fingerprint again.")
+                }
+                .themedRows()
+            } else if entries.isEmpty {
                 Text("No trusted computers yet.").themedRows()
             }
             ForEach(entries, id: \.hostAndPort) { entry in

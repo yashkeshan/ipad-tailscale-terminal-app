@@ -26,6 +26,7 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Safety: secrets, destructive lines, passwords, hostile names | `SafetyTests`, `TrackerTests` | `testHistoryIsSuggestedAndPasswordsAreNot` |
 | Key generation and import | `KeyTests` | `SSHTests/testImportExplainsAnUnusableKey` and key sign-in |
 | Stored data that can't be read, fresh install | `StorageTests` | |
+| Remembering hosts, settings, tabs, passwords; older and damaged files | `CompatibilityTests` | `PersistenceTests`, `SSHTests/testSavedPasswordAndTrustSurviveRelaunch` |
 | Onboarding, privacy, acknowledgements, about, large text | | `AppearanceTests` |
 | App Review walk-through | | `ReviewWalkthroughTests` |
 | Home Screen icon | | `HomeScreenTests` |

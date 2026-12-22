@@ -55,6 +55,31 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
         self.themeID = themeID
     }
 
+    /// Only what identifies the computer is required, so that files written by older or
+    /// newer versions keep loading. An unknown way to sign in asks for a password.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(UUID.self, forKey: .id),
+            name: c.value(.name, or: ""),
+            hostname: try c.decode(String.self, forKey: .hostname),
+            port: c.value(.port, or: 22),
+            username: try c.decode(String.self, forKey: .username),
+            auth: c.value(.auth, or: .password),
+            savePassword: c.value(.savePassword, or: false),
+            tmuxSession: c.value(.tmuxSession, or: String?.none),
+            themeID: c.value(.themeID, or: String?.none))
+    }
+
+    /// Whether connecting needs nothing from the user. The server's key is still checked.
+    public func canSignInWithoutAsking(hasSavedPassword: Bool, hasKey: (UUID) -> Bool) -> Bool {
+        switch auth {
+        case .none: true
+        case .password: hasSavedPassword
+        case .key(let id): hasKey(id)
+        }
+    }
+
     public var displayName: String { name.isEmpty ? hostname : name }
 
     public var address: String {
@@ -130,6 +155,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var keyRow: KeyRowMode
     public var scrollbackLines: Int
     public var hasSeenOnboarding: Bool
+    /// Connect restored panes on launch, where that needs no questions.
+    public var reconnectOnLaunch: Bool
 
     public static let fontSizeRange: ClosedRange<Double> = 9...32
     public static let defaultFontSize: Double = 14
@@ -148,29 +175,63 @@ public struct AppSettings: Codable, Equatable, Sendable {
         keyRow = .automatic
         scrollbackLines = 5000
         hasSeenOnboarding = false
+        reconnectOnLaunch = false
     }
 
-    // Decoding tolerates settings written by older versions.
+    // Each field stands alone: a missing or unknown value takes that field's default.
     public init(from decoder: any Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        matchSystemAppearance = try c.decodeIfPresent(Bool.self, forKey: .matchSystemAppearance) ?? matchSystemAppearance
-        themeID = try c.decodeIfPresent(String.self, forKey: .themeID) ?? themeID
-        lightThemeID = try c.decodeIfPresent(String.self, forKey: .lightThemeID) ?? lightThemeID
-        darkThemeID = try c.decodeIfPresent(String.self, forKey: .darkThemeID) ?? darkThemeID
-        fontSize = try c.decodeIfPresent(Double.self, forKey: .fontSize) ?? fontSize
-        cursorShape = try c.decodeIfPresent(CursorShape.self, forKey: .cursorShape) ?? cursorShape
-        ghostTextEnabled = try c.decodeIfPresent(Bool.self, forKey: .ghostTextEnabled) ?? ghostTextEnabled
-        suggestionBarEnabled = try c.decodeIfPresent(Bool.self, forKey: .suggestionBarEnabled) ?? suggestionBarEnabled
-        confirmMultilinePaste = try c.decodeIfPresent(Bool.self, forKey: .confirmMultilinePaste) ?? confirmMultilinePaste
-        allowRemoteClipboard = try c.decodeIfPresent(Bool.self, forKey: .allowRemoteClipboard) ?? allowRemoteClipboard
-        keyRow = try c.decodeIfPresent(KeyRowMode.self, forKey: .keyRow) ?? keyRow
-        scrollbackLines = try c.decodeIfPresent(Int.self, forKey: .scrollbackLines) ?? scrollbackLines
-        hasSeenOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasSeenOnboarding) ?? hasSeenOnboarding
+        matchSystemAppearance = c.value(.matchSystemAppearance, or: matchSystemAppearance)
+        themeID = c.value(.themeID, or: themeID)
+        lightThemeID = c.value(.lightThemeID, or: lightThemeID)
+        darkThemeID = c.value(.darkThemeID, or: darkThemeID)
+        fontSize = c.value(.fontSize, or: fontSize)
+        cursorShape = c.value(.cursorShape, or: cursorShape)
+        ghostTextEnabled = c.value(.ghostTextEnabled, or: ghostTextEnabled)
+        suggestionBarEnabled = c.value(.suggestionBarEnabled, or: suggestionBarEnabled)
+        confirmMultilinePaste = c.value(.confirmMultilinePaste, or: confirmMultilinePaste)
+        allowRemoteClipboard = c.value(.allowRemoteClipboard, or: allowRemoteClipboard)
+        keyRow = c.value(.keyRow, or: keyRow)
+        scrollbackLines = c.value(.scrollbackLines, or: scrollbackLines)
+        hasSeenOnboarding = c.value(.hasSeenOnboarding, or: hasSeenOnboarding)
+        reconnectOnLaunch = c.value(.reconnectOnLaunch, or: reconnectOnLaunch)
+        fontSize = min(Self.fontSizeRange.upperBound, max(Self.fontSizeRange.lowerBound, fontSize))
+        scrollbackLines = min(100_000, max(0, scrollbackLines))
     }
 
     /// The theme to show for the current system appearance.
     public func activeThemeID(systemIsDark: Bool) -> String {
         matchSystemAppearance ? (systemIsDark ? darkThemeID : lightThemeID) : themeID
+    }
+}
+
+/// The password typed in one pane, and whether it should be remembered.
+public struct PasswordMemory: Sendable {
+    /// Kept in memory for reconnecting.
+    public private(set) var typed: String?
+    private var savingRequested = false
+
+    public init() {}
+
+    public mutating func entered(_ password: String, save: Bool) {
+        typed = password
+        savingRequested = save
+    }
+
+    /// A rejected saved password is never tried again without asking.
+    public func needsPrompt(hasSaved: Bool, savedWasRejected: Bool) -> Bool {
+        typed == nil && (!hasSaved || savedWasRejected)
+    }
+
+    /// The password to store now that the server has accepted it, if the user asked.
+    public mutating func signedIn() -> String? {
+        defer { savingRequested = false }
+        return savingRequested ? typed : nil
+    }
+
+    public mutating func rejected() {
+        typed = nil
+        savingRequested = false
     }
 }

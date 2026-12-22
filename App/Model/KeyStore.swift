@@ -3,15 +3,6 @@ import CryptoKit
 import Foundation
 import Observation
 
-/// What the app shows about a key. The private half is in the Keychain.
-struct SavedKey: Codable, Identifiable, Hashable, Sendable {
-    var id: UUID
-    var name: String
-    var type: SSHKeyType
-    var publicKey: String
-    var inSecureEnclave: Bool
-}
-
 enum KeyStoreError: LocalizedError {
     case couldNotSave
     case enclaveUnavailable
@@ -28,7 +19,7 @@ enum KeyStoreError: LocalizedError {
 @Observable
 final class KeyStore {
     private(set) var keys: [SavedKey]
-    @ObservationIgnored private let file: JSONFile<[SavedKey]>
+    @ObservationIgnored private let file: JSONFile<Entries<SavedKey>>
     @ObservationIgnored private let keychain: Keychain
 
     private struct Stored: Codable {
@@ -39,7 +30,7 @@ final class KeyStore {
 
     init(folder: URL, keychain: Keychain) {
         file = JSONFile(url: folder.appendingPathComponent("keys.json"))
-        keys = file.load() ?? []
+        keys = file.load()?.elements ?? []
         self.keychain = keychain
     }
 
@@ -82,7 +73,7 @@ final class KeyStore {
             throw KeyStoreError.couldNotSave
         }
         do {
-            try file.save(keys + [key])
+            try file.save(Entries(keys + [key]))
         } catch {
             keychain.remove(account: account(id))
             throw error
@@ -110,15 +101,16 @@ final class KeyStore {
 
     func delete(_ id: UUID) {
         let remaining = keys.filter { $0.id != id }
-        guard (try? file.save(remaining)) != nil else { return }
+        guard (try? file.save(Entries(remaining))) != nil else { return }
         keys = remaining
         keychain.remove(account: account(id))
     }
 
     var isUnreadable: Bool { file.isUnreadable }
+    var loadProblem: LoadProblem? { file.problem }
 
     func reloadIfUnreadable() {
-        if file.isUnreadable, let saved = file.load() { keys = saved }
+        if file.isUnreadable, let saved = file.load() { keys = saved.elements }
     }
 
     private func account(_ id: UUID) -> String { "key.\(id.uuidString)" }
