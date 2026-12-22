@@ -29,7 +29,10 @@ final class PaneTerminalView: TerminalView {
         installColors(theme.ansi.map { SwiftTerm.Color(red8: UInt16($0.r), green8: UInt16($0.g), blue8: UInt16($0.b)) })
         nativeForegroundColor = UIColor(theme.foreground)
         nativeBackgroundColor = UIColor(theme.background)
-        backgroundColor = UIColor(theme.background)
+        // `nativeBackgroundColor` colours the layer. SwiftTerm clears its drawing to
+        // show that through, so the view must stay transparent and have no opaque
+        // background of its own.
+        isOpaque = false
         caretColor = UIColor(theme.cursor)
         caretTextColor = UIColor(theme.cursorText)
         selectedTextBackgroundColor = UIColor(theme.selectionBackground)

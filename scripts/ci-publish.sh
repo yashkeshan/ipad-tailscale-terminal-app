@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Publishes the results folder as the only commit on the `simulator-results` branch.
 set -euo pipefail
+# Screenshots from a personal machine can show other apps, so only CI may publish.
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "ci-publish.sh runs only in GitHub Actions" >&2; exit 1; }
 cd "${1:?usage: ci-publish.sh RESULTS_DIR}"
 rm -rf .git
 git init -q

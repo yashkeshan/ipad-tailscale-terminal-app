@@ -6,30 +6,38 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${WORK:-$root/build}
 results=${RESULTS:-$work/results}
-os=${SIMULATOR_OS:-27.2}
-rm -rf "$results"
+rm -rf "$results" "$work/bundles" "$work/logs"
 mkdir -p "$results" "$work/logs" "$work/bundles"
 
+# The newest installed iOS, unless SIMULATOR_OS says otherwise.
+os=${SIMULATOR_OS:-$(xcrun simctl list devices available -j | python3 -I -c '
+import json, re, sys
+versions = [tuple(int(n) for n in m.group(1).split("-"))
+            for name, devices in json.load(sys.stdin)["devices"].items()
+            if devices and (m := re.search(r"iOS-([0-9-]+)$", name))]
+print(".".join(str(n) for n in max(versions)))
+')}
+
 device() {
-    # Prints the first available device of the runtime whose name matches the pattern.
+    # Prints the first device of that iOS matching one of the patterns, tried in order.
     xcrun simctl list devices available -j | python3 -I -c '
 import json, re, sys
-pattern, version = sys.argv[1], sys.argv[2].replace(".", "-")
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    if not runtime.endswith("iOS-" + version):
-        continue
-    for d in devices:
-        if re.search(pattern, d["name"]):
-            print(d["name"])
+version, patterns = sys.argv[1].replace(".", "-"), sys.argv[2:]
+runtimes = json.load(sys.stdin)["devices"]
+names = [d["name"] for name, devices in runtimes.items() if name.endswith("iOS-" + version) for d in devices]
+for pattern in patterns:
+    for name in names:
+        if re.search(pattern, name):
+            print(name)
             raise SystemExit
-' "$1" "$os"
+' "$os" "$@"
 }
 
-ipad=$(device '^iPad Pro 13-inch')
+ipad=$(device '^iPad Pro 13-inch' '^iPad Pro' '^iPad')
 mini=$(device '^iPad mini')
-iphone=$(device '^iPhone.*Pro Max')
+iphone=$(device '^iPhone.*Pro Max' '^iPhone.*Pro' '^iPhone')
 xcrun simctl list devices available > "$results/devices.txt"
-echo "iPad: $ipad / small iPad: $mini / iPhone: $iphone"
+echo "iOS $os / iPad: $ipad / small iPad: ${mini:-none} / iPhone: ${iphone:-none}" | tee "$results/destinations.txt"
 
 servers="$work/ssh"
 rm -rf "$servers"
