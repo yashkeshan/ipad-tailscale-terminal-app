@@ -32,6 +32,11 @@ private struct TextPage: View {
 }
 
 struct HelpView: View {
+    private static let keyboardSummary: String = {
+        let list = Shortcuts.all.compactMap { shortcut in shortcut.keys.map { "\($0.symbols) \(shortcut.title)" } }
+        return list.joined(separator: " · ") + "\nPress ⌘/ to see them all, with the keys that go to the shell."
+    }()
+
     var body: some View {
         TextPage(title: "Help", sections: [
             ("Connecting", "Add a host with its name or IP address, your user name and how you sign in. The computer must run an SSH server. On a Mac, turn on Remote Login in Sharing settings."),
@@ -40,7 +45,7 @@ struct HelpView: View {
             ("Suggestions", "Grey text at the cursor is the top suggestion: press Right Arrow to take it, or tap any suggestion below the terminal. Accepting never presses Return. Suggestions pause at password prompts and inside full screen programs, including tmux."),
             ("File suggestions on a Mac", "To suggest files relative to the current folder, the app needs the shell to report that folder. Most Linux shells do. For zsh on a Mac, add this line to ~/.zshrc:\nprecmd() { printf '\\e]7;file://%s%s\\a' \"$HOST\" \"$PWD\" }\nAbsolute paths and paths starting with ~ are suggested either way."),
             ("Practice shell", "A simulated shell that runs entirely on this device, for trying features without a computer. Nothing you type there is executed. Type help to see its commands."),
-            ("Keyboard", "⌘T new tab · ⌘N new window · ⌘W close pane · ⌘D split right · ⇧⌘D split down · ⌘] next pane · ⇧⌘] next tab · ⌘1–9 pick a tab · ⌘F find · ⌘K clear · ⌘+ and ⌘− text size · ⌘, settings"),
+            ("Keyboard", Self.keyboardSummary),
             ("When the device sleeps", "The system suspends apps in the background, which drops connections. Turn on Resume with tmux for a host to keep work running there."),
         ])
     }

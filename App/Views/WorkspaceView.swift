@@ -74,6 +74,7 @@ struct WorkspaceView: View {
                     Divider()
                     Button("App Settings", systemImage: "gearshape") { window.showingSettings = true }
                     Button("Help", systemImage: "questionmark.circle") { window.showingHelp = true }
+                    Button("Keyboard Shortcuts", systemImage: "keyboard") { window.showingShortcuts = true }
                 }
                 .accessibilityIdentifier("more")
             }

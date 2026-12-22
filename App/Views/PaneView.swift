@@ -1,5 +1,6 @@
 import TotominalKit
 import SwiftUI
+import UIKit
 
 struct PaneView: View {
     @Environment(AppModel.self) private var model
@@ -11,11 +12,13 @@ struct PaneView: View {
     let showsFocusRing: Bool
     #if DEBUG
     @State private var transcript = ""
+    @State private var copied = ""
     @Environment(\.colorScheme) private var colorScheme
     #endif
 
     private var isModalOpen: Bool {
         window.showingSettings || window.showingHelp || window.showingKeys || window.showingFind
+            || window.showingShortcuts
             || window.editingHost != nil || session.needsPassword || !model.settings.hasSeenOnboarding
     }
 
@@ -25,6 +28,8 @@ struct PaneView: View {
             cursor: model.settings.cursorShape, isFocused: isFocused && !isModalOpen,
             onFocus: { [window, pane] in
                 if window.workspace.focusedPane?.id != pane.id { window.workspace.focus(pane: pane.id) }
+            }, onShortcut: { [weak window] command in
+                window?.perform(command)
             })
             // Text is never drawn over glass or material.
             .background(Color(theme.background))
@@ -46,6 +51,13 @@ struct PaneView: View {
                 session.updateGhost()
             }
             .onChange(of: session.controller.ghost) { session.updateGhost() }
+            .onChange(of: session.scrollRevision) {
+                #if DEBUG
+                if UITestSupport.isActive { transcript = session.visibleText }
+                #endif
+                session.updateGhost()
+            }
+            .overlay { if session.showsHeldShortcuts { HeldShortcuts() } }
             .overlay(alignment: .topLeading) { testProbes }
             .alert("Paste this?", isPresented: pasteBinding) {
                 Button("Paste") { session.paste(session.pendingPaste ?? "") }
@@ -68,6 +80,10 @@ struct PaneView: View {
                 probe(transcript, "transcript")
                 probe("ghost:" + session.controller.ghost, "ghost")
                 probe(colorScheme == .dark ? "scheme:dark" : "scheme:light", "scheme")
+                probe("clipboard:" + copied, "clipboard")
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+                copied = AppPasteboard.current.string ?? ""
             }
             .allowsHitTesting(false)
             if isFocused {

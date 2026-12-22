@@ -175,6 +175,16 @@ public struct Workspace: Codable, Equatable, Sendable {
         tabs[index].focusedPane = panes[((position + step) % panes.count + panes.count) % panes.count].id
     }
 
+    /// Moves focus to the neighbouring pane in a direction. Does nothing at the edge.
+    public mutating func moveFocus(_ direction: PaneDirection) {
+        guard let index = selectedIndex else { return }
+        let frames = tabs[index].root.layout(in: PaneRect(x: 0, y: 0, width: 1000, height: 1000), gap: 10).panes
+        let order = tabs[index].root.panes.map(\.id)
+        if let next = PaneDirection.neighbor(of: tabs[index].focusedPane, direction, frames: frames, order: order) {
+            tabs[index].focusedPane = next
+        }
+    }
+
     /// Moves a tab to a new position, for drag reordering.
     public mutating func moveTab(_ id: UUID, to destination: Int) {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
@@ -247,5 +257,35 @@ extension PaneNode {
                 one.panes.merging(two.panes) { old, _ in old },
                 [PaneDivider(id: id, axis: axis, frame: handle, container: rect)] + one.dividers + two.dividers)
         }
+    }
+}
+
+public enum PaneDirection: CaseIterable, Sendable {
+    case left, right, up, down
+
+    /// The pane that lies in `direction` and shares the most of the focused pane's edge
+    /// among the nearest ones.
+    public static func neighbor(
+        of id: UUID, _ direction: PaneDirection, frames: [UUID: PaneRect], order: [UUID]
+    ) -> UUID? {
+        guard let from = frames[id] else { return nil }
+        var best: (id: UUID, gap: Double, overlap: Double)?
+        for other in order where other != id {
+            guard let to = frames[other] else { continue }
+            let gap: Double
+            let overlap: Double
+            switch direction {
+            case .left, .right:
+                gap = direction == .left ? from.x - (to.x + to.width) : to.x - (from.x + from.width)
+                overlap = min(from.y + from.height, to.y + to.height) - max(from.y, to.y)
+            case .up, .down:
+                gap = direction == .up ? from.y - (to.y + to.height) : to.y - (from.y + from.height)
+                overlap = min(from.x + from.width, to.x + to.width) - max(from.x, to.x)
+            }
+            guard gap >= -0.001, overlap > 0 else { continue }
+            if let current = best, gap > current.gap || (gap == current.gap && overlap <= current.overlap) { continue }
+            best = (other, gap, overlap)
+        }
+        return best?.id
     }
 }

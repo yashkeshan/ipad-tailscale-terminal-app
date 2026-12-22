@@ -10,6 +10,7 @@ struct TerminalHost: UIViewRepresentable {
     let cursor: CursorShape
     let isFocused: Bool
     let onFocus: () -> Void
+    let onShortcut: (ShortcutCommand) -> Void
 
     func makeUIView(context: Context) -> TerminalContainer {
         TerminalContainer()
@@ -18,6 +19,7 @@ struct TerminalHost: UIViewRepresentable {
     func updateUIView(_ container: TerminalContainer, context: Context) {
         session.view.apply(theme: theme, fontSize: fontSize, cursor: cursor)
         session.view.onFocus = onFocus
+        session.view.onShortcut = onShortcut
         session.view.accessibilityIdentifier = isFocused ? "terminal" : "terminal-unfocused"
         container.show(session.view, focus: isFocused)
     }

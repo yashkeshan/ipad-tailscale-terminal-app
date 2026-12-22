@@ -38,7 +38,7 @@ As you work, it suggests the rest of your command: from what you ran before, fro
 
 WORK IN PARALLEL
 • Tabs, split panes and several windows, each with its own live session
-• Familiar shortcuts: ⌘T, ⌘D, ⌘W, ⌘F and more
+• A full set of Mac-style keyboard shortcuts, all listed with ⌘/
 • Optional tmux resume, so work keeps running when your iPad sleeps
 
 MADE FOR A REAL TERMINAL
@@ -77,6 +77,7 @@ HOW TO REVIEW WITHOUT A SERVER
 3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
 4. Open a second tab, then split it. Each pane is a separate session.
 5. In Settings, choose another theme. The whole app changes colour.
+6. With a keyboard, press ⌘/ for all shortcuts.
 
 ABOUT THE APP
 - It does not provide or configure a VPN and uses no Network Extension. Users may reach their computers over a VPN they already have.

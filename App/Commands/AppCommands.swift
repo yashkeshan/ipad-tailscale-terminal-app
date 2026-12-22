@@ -1,102 +1,120 @@
 import TotominalKit
 import SwiftUI
+import UIKit
 
 extension FocusedValues {
     @Entry var windowState: WindowState?
 }
 
-/// The menu bar. Items are disabled when they can't act, never removed.
+extension KeyCombination {
+    var keyboardShortcut: KeyboardShortcut {
+        let equivalent: KeyEquivalent = switch key {
+        case .character(let character): KeyEquivalent(character)
+        case .left: .leftArrow
+        case .right: .rightArrow
+        case .up: .upArrow
+        case .down: .downArrow
+        case .delete: .delete
+        case .tab: .tab
+        }
+        var flags = EventModifiers()
+        if modifiers.contains(.control) { flags.insert(.control) }
+        if modifiers.contains(.option) { flags.insert(.option) }
+        if modifiers.contains(.shift) { flags.insert(.shift) }
+        if modifiers.contains(.command) { flags.insert(.command) }
+        return KeyboardShortcut(equivalent, modifiers: flags)
+    }
+}
+
+/// The menu bar, built from the shortcut table. Items are disabled when they can't act,
+/// never removed. Copy, Paste and Select All are the system's own.
 struct AppCommands: Commands {
     let model: AppModel
     @FocusedValue(\.windowState) private var window
     @Environment(\.openWindow) private var openWindow
 
+    // Only coarse conditions disable an item: a menu that lags behind a connection's state
+    // would swallow its shortcut.
     private var hasPane: Bool { window?.workspace.focusedPane != nil }
+    private var hasSplit: Bool { (window?.workspace.selected?.root.panes.count ?? 0) > 1 }
+    private var tabCount: Int { window?.workspace.tabs.count ?? 0 }
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {
-            Button("New Tab") { window?.open(window?.workspace.focusedPane?.target ?? .practice) }
-                .keyboardShortcut("t")
-                .disabled(window == nil)
-            Button("New Window") { openWindow(id: "main") }
-                .keyboardShortcut("n")
-            Button("Add Host…") { window?.editingHost = .empty }
-                .disabled(window == nil)
-            Divider()
-            Button("Close Pane") { window?.closeFocusedPane() }
-                .keyboardShortcut("w")
-                .disabled(!hasPane)
-            Button("Close Tab") { window?.closeSelectedTab() }
-                .keyboardShortcut("w", modifiers: [.command, .option])
-                .disabled(!hasPane)
-        }
         CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { window?.showingSettings = true }
-                .keyboardShortcut(",")
-                .disabled(window == nil)
+            item(.settings)
+        }
+        CommandGroup(replacing: .newItem) {
+            item(.newTab)
+            Button(Shortcuts.of(.newWindow).title) { openWindow(id: "main") }
+                .keyboardShortcut(Shortcuts.of(.newWindow).keys?.keyboardShortcut)
+                .disabled(isPhone)
+            item(.addHost)
+            Menu("Open Host in New Tab") {
+                ForEach(model.hosts) { host in
+                    Button(host.displayName) { window?.open(.host(host.id)) }
+                }
+            }
+            .disabled(window == nil || model.hosts.isEmpty)
+            Divider()
+            item(.closePane, enabled: hasPane)
+            item(.closeTab, enabled: hasPane)
+            item(.closeWindow, enabled: !isPhone)
+        }
+        CommandGroup(replacing: .textEditing) {
+            item(.find, enabled: hasPane)
+            item(.findNext, enabled: hasPane)
+            item(.findPrevious, enabled: hasPane)
+            item(.useSelectionForFind, enabled: hasPane)
+            item(.clear, enabled: hasPane)
+            Divider()
+            item(.startOfLine, enabled: hasPane)
+            item(.endOfLine, enabled: hasPane)
+            item(.deleteToStartOfLine, enabled: hasPane)
         }
         CommandGroup(after: .toolbar) {
-            Button("Bigger Text") { model.adjustFontSize(1) }
-                .keyboardShortcut("+")
-            Button("Smaller Text") { model.adjustFontSize(-1) }
-                .keyboardShortcut("-")
-            Button("Actual Size") { model.settings.fontSize = AppSettings.defaultFontSize }
-                .keyboardShortcut("0")
-        }
-        CommandMenu("Shell") {
-            Button("Split Right") { window?.split(.horizontal) }
-                .keyboardShortcut("d")
-                .disabled(window?.canSplit != true)
-            Button("Split Down") { window?.split(.vertical) }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-                .disabled(window?.canSplit != true)
-            Button("Next Pane") { window?.workspace.cyclePane(by: 1) }
-                .keyboardShortcut("]")
-                .disabled(!hasPane)
-            Button("Previous Pane") { window?.workspace.cyclePane(by: -1) }
-                .keyboardShortcut("[")
-                .disabled(!hasPane)
-            Button("Next Tab") { window?.workspace.cycleTab(by: 1) }
-                .keyboardShortcut("]", modifiers: [.command, .shift])
-                .disabled(!hasPane)
-            Button("Previous Tab") { window?.workspace.cycleTab(by: -1) }
-                .keyboardShortcut("[", modifiers: [.command, .shift])
-                .disabled(!hasPane)
-            ForEach(1..<10, id: \.self) { number in
-                Button(number == 9 ? "Last Tab" : "Tab \(number)") { window?.workspace.selectTab(number: number) }
-                    .keyboardShortcut(KeyEquivalent(Character(String(number))))
-                    .disabled(!hasPane)
-            }
+            item(.biggerText)
+            item(.smallerText)
+            item(.actualSize)
+            item(.toggleSidebar)
             Divider()
-            Button("Find…") { window?.showingFind = true }
-                .keyboardShortcut("f")
-                .disabled(!hasPane)
-            Button("Find Next") { findAgain(backwards: false) }
-                .keyboardShortcut("g")
-                .disabled(!hasPane)
-            Button("Find Previous") { findAgain(backwards: true) }
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-                .disabled(!hasPane)
-            Button("Clear") { window?.focusedSession?.clear() }
-                .keyboardShortcut("k")
-                .disabled(!hasPane)
-            Button("Reconnect") { window?.focusedSession?.connect() }
-                .keyboardShortcut("r")
-                .disabled(!hasPane)
+            item(.pageUp, enabled: hasPane)
+            item(.pageDown, enabled: hasPane)
+            item(.scrollToTop, enabled: hasPane)
+            item(.scrollToBottom, enabled: hasPane)
+        }
+        CommandMenu(ShortcutMenu.shell.rawValue) {
+            item(.splitRight, enabled: hasPane && !isPhone)
+            item(.splitDown, enabled: hasPane && !isPhone)
+            item(.nextPane, enabled: hasSplit)
+            item(.previousPane, enabled: hasSplit)
+            item(.focusLeft, enabled: hasSplit)
+            item(.focusRight, enabled: hasSplit)
+            item(.focusUp, enabled: hasSplit)
+            item(.focusDown, enabled: hasSplit)
+            Divider()
+            item(.interrupt, enabled: hasPane)
+            item(.reconnect, enabled: hasPane)
+            item(.disconnect, enabled: hasPane)
+        }
+        CommandGroup(after: .windowArrangement) {
+            item(.nextTab, enabled: tabCount > 1)
+            item(.previousTab, enabled: tabCount > 1)
+            ForEach([ShortcutCommand.tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8], id: \.self) { command in
+                item(command, enabled: tabCount >= (command.tabNumber ?? 1))
+            }
+            item(.lastTab, enabled: tabCount > 0)
         }
         CommandGroup(replacing: .help) {
-            Button("Help") { window?.showingHelp = true }
-                .keyboardShortcut("?")
-                .disabled(window == nil)
+            item(.help)
+            item(.shortcuts)
         }
     }
 
-    private func findAgain(backwards: Bool) {
-        guard let window else { return }
-        if !window.showingFind {
-            window.showingFind = true
-            return
-        }
-        window.focusedSession?.findAgain(backwards: backwards)
+    private func item(_ command: ShortcutCommand, enabled: Bool = true) -> some View {
+        let shortcut = Shortcuts.of(command)
+        return Button(shortcut.title) { window?.perform(command) }
+            .keyboardShortcut(shortcut.keys?.keyboardShortcut)
+            .disabled(window == nil || !enabled)
     }
 }

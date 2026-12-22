@@ -38,7 +38,10 @@ struct FindBar: View {
         .padding(8)
         .background(Color(theme.surface))
         .foregroundStyle(Color(theme.text))
-        .onAppear { focused = true }
+        .onAppear {
+            term = session.searchTerm
+            focused = true
+        }
         .onDisappear { session.endSearch() }
     }
 }

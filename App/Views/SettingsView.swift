@@ -64,6 +64,7 @@ struct SettingsView: View {
                 .themedRows()
                 Section("About") {
                     NavigationLink("Help") { HelpView() }.accessibilityIdentifier("help-link")
+                    NavigationLink("Keyboard Shortcuts") { ShortcutsView() }.accessibilityIdentifier("shortcuts-link")
                     NavigationLink("Privacy") { PrivacyView() }.accessibilityIdentifier("privacy-link")
                     NavigationLink("About \(AppInfo.name)") { AboutView() }.accessibilityIdentifier("about-link")
                     NavigationLink("Acknowledgements") { AcknowledgementsView() }.accessibilityIdentifier("acknowledgements-link")

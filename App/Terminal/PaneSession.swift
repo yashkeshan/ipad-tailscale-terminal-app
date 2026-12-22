@@ -1,7 +1,14 @@
 import TotominalKit
+import GameController
 import Observation
 import SwiftTerm
 import UIKit
+
+/// Whether the app shows its own list while Command is held. iPadOS may show one built
+/// from the menu bar itself; turn this on only if it doesn't, so two never appear.
+enum ShortcutHold {
+    static let showsOwnList = false
+}
 
 /// One pane: a terminal view and its connection. The view lives here, not in the SwiftUI
 /// tree, so switching tabs never loses the buffer or stops output.
@@ -19,6 +26,12 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     private(set) var controlActive = false
     private(set) var altActive = false
     private(set) var searchSummary = ""
+    /// The word the find bar starts with.
+    private(set) var searchTerm = ""
+    /// Increases when the view scrolls, which changes what is on screen without output.
+    private(set) var scrollRevision = 0
+    /// True while the app's own list of shortcuts is shown for a held Command key.
+    private(set) var showsHeldShortcuts = false
     @ObservationIgnored let view: PaneTerminalView
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var oscObservation: TerminalOscObservation?
@@ -27,7 +40,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     @ObservationIgnored private var ghostEnabled = true
     @ObservationIgnored private var allowsRemoteClipboard = false
     @ObservationIgnored private var scrollback = 0
-    @ObservationIgnored private var lastSearch = ""
+    @ObservationIgnored private var holdTask: Task<Void, Never>?
 
     init(pane: Pane, model: AppModel) {
         id = pane.id
@@ -55,6 +68,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
             return self.controller.acceptGhost()
         }
         view.onRiskyPaste = { [weak self] text in self?.pendingPaste = text }
+        view.onCommandHeld = { [weak self] held in self?.commandKey(held: held) }
         controller.surface = self
         oscObservation = view.observeOscEvents(codes: [0, 2, 7, 133]) { [weak self] event in
             let code = event.code
@@ -189,7 +203,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
             endSearch()
             return
         }
-        lastSearch = term
+        searchTerm = term
         if backwards {
             view.findPrevious(term)
         } else {
@@ -199,8 +213,37 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         searchSummary = summary.total == 0 ? "No matches" : "\(summary.index) of \(summary.total)"
     }
 
+    func useSelectionForFind() {
+        let selected = view.getSelection()?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        if !selected.isEmpty { searchTerm = selected }
+    }
+
+    // MARK: Holding Command
+
+    private func commandKey(held: Bool) {
+        holdTask?.cancel()
+        holdTask = nil
+        if showsHeldShortcuts { showsHeldShortcuts = false }
+        guard held, ShortcutHold.showsOwnList else { return }
+        // SwiftTerm doesn't let subclasses see key releases, so ask the keyboard itself.
+        holdTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, Self.isCommandDown else { return }
+            self?.showsHeldShortcuts = true
+            while !Task.isCancelled, Self.isCommandDown {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            self?.showsHeldShortcuts = false
+        }
+    }
+
+    private static var isCommandDown: Bool {
+        guard let keys = GCKeyboard.coalesced?.keyboardInput else { return false }
+        return [GCKeyCode.leftGUI, .rightGUI].contains { keys.button(forKeyCode: $0)?.isPressed == true }
+    }
+
     func findAgain(backwards: Bool) {
-        find(lastSearch, backwards: backwards)
+        find(searchTerm, backwards: backwards)
     }
 
     func endSearch() {
@@ -256,7 +299,11 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
 
-    func scrolled(source: TerminalView, position: Double) {}
+    func scrolled(source: TerminalView, position: Double) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.scrollRevision &+= 1 }
+        }
+    }
 
     func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
 

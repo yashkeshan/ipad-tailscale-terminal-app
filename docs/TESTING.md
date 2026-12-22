@@ -18,6 +18,7 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Practice output fits narrow screens | `outputFitsTheWidth` | |
 | Find and scrollback | | `TerminalTests` |
 | Paste confirmation | `pasteConfirmation` | `TerminalTests/testRiskyPasteAsksFirst` (iPad) |
+| Keyboard shortcuts, shortcuts panel | `ShortcutTests` | `KeyboardTests` (iPad), kitty protocol in the key sign-in test |
 | Extra key row | `keyRowBytes` | `TerminalTests/testKeyRowSendsControlAndArrows` |
 | Tabs, restore, reconnect | `WorkspaceTests`, `SessionTests` | `WorkspaceTests` |
 | Split panes and windows | `layoutTilesTheAreaWithoutOverlap` | `WorkspaceTests` (iPad only) |
@@ -38,6 +39,7 @@ These need real hardware or a real network, so treat them as untested:
 
 - Secure Enclave keys (the simulator has no enclave to prove it)
 - A real tailnet, Tailscale check mode in a browser, and network changes between Wi-Fi and mobile
+- The list iPadOS shows while Command is held (`testHoldingCommand` only records it)
 - A physical keyboard, trackpad or mouse, and input methods for other languages
 - Suspension in the background, the grace period and tmux resume on a real device
 - Keychain behaviour before the first unlock, and after deleting and reinstalling the app

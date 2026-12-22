@@ -9,19 +9,18 @@ struct RootView: View {
     @State private var window = WindowState()
     @SceneStorage("workspace") private var savedWorkspace = Data()
     @State private var restored = false
-    @State private var compactColumn = NavigationSplitViewColumn.detail
 
     var body: some View {
         @Bindable var window = window
         let theme = model.theme(for: window.workspace.focusedPane?.target, systemScheme: colorScheme)
         let chrome = model.theme(systemScheme: colorScheme)
-        NavigationSplitView(preferredCompactColumn: $compactColumn) {
-            HostListView(window: window) { compactColumn = .detail }
+        NavigationSplitView(columnVisibility: $window.columnVisibility, preferredCompactColumn: $window.compactColumn) {
+            HostListView(window: window) { window.compactColumn = .detail }
         } detail: {
             WorkspaceView(window: window)
         }
         .tint(Color(theme.accent))
-        .background(WindowStyle(style: windowStyle(theme)))
+        .background(WindowStyle(style: windowStyle(theme)) { [weak window] in window?.scene = $0 })
         .focusedSceneValue(\.windowState, window)
         .sheet(isPresented: $window.showingSettings) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
@@ -30,6 +29,15 @@ struct RootView: View {
                 HelpView().toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { window.showingHelp = false }
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $window.showingShortcuts) {
+            NavigationStack {
+                ShortcutsView().toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { window.showingShortcuts = false }.accessibilityIdentifier("shortcuts-done")
                     }
                 }
             }

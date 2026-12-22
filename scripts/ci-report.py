@@ -141,7 +141,12 @@ for bundle in sorted((work / "bundles").glob("*.xcresult")):
         result = outcome.get(identifier, "?")
         for attachment in test.get("attachments", []):
             source = export / attachment.get("exportedFileName", "")
-            if source.suffix.lower() != ".png" or not source.is_file():
+            if not source.is_file():
+                continue
+            if attachment.get("suggestedHumanReadableName", "").startswith("note-"):
+                summary.append(f"Note from {label}: " + redact(source.read_text(errors="replace")).strip())
+                continue
+            if source.suffix.lower() != ".png":
                 continue
             human = attachment.get("suggestedHumanReadableName", source.name)
             name = re.sub(r"(_\d+)?_[0-9A-Fa-f-]{36}(\.png)?$", "", pathlib.Path(human).name)

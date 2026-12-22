@@ -96,6 +96,18 @@ final class SSHTests: AppTestCase {
         expectShell("first")
         snapshot("ssh-session")
 
+        // With the kitty keyboard protocol on, Command shortcuts must still reach the app.
+        if !isPhone {
+            run("printf '\\033[>1u'; echo kitty-$((1+1))")
+            expectTerminal("kitty-2", timeout: 30)
+            app.typeKey("t", modifierFlags: .command)
+            XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 20))
+            app.typeKey("w", modifierFlags: [.command, .option])
+            terminal.tap()
+            run("printf '\\033[<u'; echo kitty-$((2+2))")
+            expectTerminal("kitty-4", timeout: 30)
+        }
+
         // Completion of files on the server.
         type("cat \(folder.path)/spin")
         expectGhost("ner\\ notes.txt")
