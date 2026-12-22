@@ -26,15 +26,15 @@ import Testing
     @Test func settingsDecodeFromAnOlderFile() throws {
         let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"fontSize": 20}"#.utf8))
         #expect(decoded.fontSize == 20)
-        #expect(decoded.themeID == "midnight-zone")
-        #expect(decoded.activeThemeID(systemIsDark: false) == "sunlit-zone")
+        #expect(decoded.themeID == "totominal-dusk")
+        #expect(decoded.activeThemeID(systemIsDark: false) == "totominal-dawn")
     }
 
     @Test func themesAreCompleteAndReadable() {
         #expect(Themes.all.count >= 20)
         #expect(Set(Themes.all.map(\.id)).count == Themes.all.count)
-        #expect(Themes.all.contains { $0.id == "midnight-zone" && $0.isDark })
-        #expect(Themes.all.contains { $0.id == "sunlit-zone" && !$0.isDark })
+        #expect(Themes.all.contains { $0.id == "totominal-dusk" && $0.isDark })
+        #expect(Themes.all.contains { $0.id == "totominal-dawn" && !$0.isDark })
         for theme in Themes.all {
             #expect(theme.ansi.count == 16)
             #expect(theme.text.contrast(with: theme.surface) >= 7, "\(theme.name) text")

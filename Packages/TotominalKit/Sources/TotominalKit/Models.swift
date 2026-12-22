@@ -130,9 +130,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     public init() {
         matchSystemAppearance = true
-        themeID = "midnight-zone"
-        lightThemeID = "sunlit-zone"
-        darkThemeID = "midnight-zone"
+        themeID = "totominal-dusk"
+        lightThemeID = "totominal-dawn"
+        darkThemeID = "totominal-dusk"
         fontSize = Self.defaultFontSize
         cursorShape = .bar
         ghostTextEnabled = true

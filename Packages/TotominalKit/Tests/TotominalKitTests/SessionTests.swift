@@ -47,11 +47,11 @@ struct Rig {
     @Test func connectsAndRunsCommands() async {
         let rig = await Rig()
         #expect(rig.session.state == .connected)
-        await rig.type("echo deep")
+        await rig.type("echo glow")
         await rig.enter()
         await rig.waitForPrompt()
-        #expect(rig.surface.text.contains("\ndeep\n"))
-        await eventually("history") { rig.commands == ["echo deep"] }
+        #expect(rig.surface.text.contains("\nglow\n"))
+        await eventually("history") { rig.commands == ["echo glow"] }
     }
 
     @Test func offersAndAcceptsACompletionWithoutRunningIt() async {
@@ -73,7 +73,7 @@ struct Rig {
 
     @Test func followsTheWorkingDirectory() async {
         let rig = await Rig()
-        await rig.type("cd projects/reef")
+        await rig.type("cd projects/lantern")
         await rig.enter()
         await rig.waitForPrompt()
         await rig.type("cat ma")
@@ -81,7 +81,7 @@ struct Rig {
         await rig.enter()
         await rig.waitForPrompt()
         await rig.type("git switch fea")
-        await eventually("branch") { rig.session.ghost == "ture/anglerfish" }
+        await eventually("branch") { rig.session.ghost == "ture/night-light" }
     }
 
     @Test func tappingAFuzzyChipReplacesTheWord() async {
@@ -106,12 +106,12 @@ struct Rig {
         await rig.type("password-demo")
         await rig.enter()
         await eventually("prompt") { rig.surface.text.contains("not shown") }
-        rig.session.send(Array("swordfish".utf8))
+        rig.session.send(Array("opensesame".utf8))
         try? await Task.sleep(for: .milliseconds(100))
         #expect(rig.session.completions == .empty)
         await rig.enter()
         await rig.waitForPrompt()
-        #expect(!rig.surface.text.contains("swordfish"))
+        #expect(!rig.surface.text.contains("opensesame"))
         #expect(rig.commands == ["password-demo"])
     }
 
@@ -148,7 +148,7 @@ struct Rig {
         await two.type("pwd")
         await two.enter()
         await two.waitForPrompt()
-        #expect(two.surface.text.contains("/home/diver\n"))
+        #expect(two.surface.text.contains("/home/guest\n"))
         #expect(!two.surface.text.contains("cd projects"))
     }
 

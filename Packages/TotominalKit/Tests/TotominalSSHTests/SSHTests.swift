@@ -103,8 +103,8 @@ struct OpenSSHTests {
     @Test func utf8SurvivesTheRoundTrip() async throws {
         let client = Client(try Servers.request())
         try await client.start()
-        client.run("printf '%s|%s\\n' 'deep 深海 🐟' 'é ñ ∑'")
-        await client.waitFor("deep 深海 🐟|é ñ ∑\r\n")
+        client.run("printf '%s|%s\\n' 'glow 蛍 ✨' 'é ñ ∑'")
+        await client.waitFor("glow 蛍 ✨|é ñ ∑\r\n")
         await client.transport.close()
     }
 
@@ -244,7 +244,7 @@ struct OpenSSHTests {
     @Test @MainActor func completesAgainstARealShell() async throws {
         let folder = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }
-        try Data("lure\n".utf8).write(to: folder.appendingPathComponent("anglerfish notes.txt"))
+        try Data("glow\n".utf8).write(to: folder.appendingPathComponent("spinner notes.txt"))
         let request = try Servers.request()
         let history = HistoryStore()
         let surface = HeadlessSurface()
@@ -278,15 +278,15 @@ struct OpenSSHTests {
 
         try await type("cd \(folder.path)")
         try await run()
-        try await type("cat angl")
-        await until("path suggestion") { session.ghost == "erfish\\ notes.txt" }
+        try await type("cat spin")
+        await until("path suggestion") { session.ghost == "ner\\ notes.txt" }
         #expect(session.acceptGhost())
-        await until("accepted") { surface.text.contains("cat anglerfish\\ notes.txt") }
+        await until("accepted") { surface.text.contains("cat firener\\ notes.txt") }
         try await run()
-        await until("file contents") { surface.text.contains("\nlure") }
-        await until("history") { history.entries(host: "ssh").contains { $0.command == "cat anglerfish\\ notes.txt" } }
+        await until("file contents") { surface.text.contains("\nglow") }
+        await until("history") { history.entries(host: "ssh").contains { $0.command == "cat firener\\ notes.txt" } }
 
-        try await type("cat an")
+        try await type("cat fi")
         #expect(session.completions.suggestions.first?.kind == .history)
         session.send([0x03])
         session.disconnect()
@@ -298,9 +298,9 @@ struct OpenSSHTests {
 @Suite(.enabled(if: Servers.nonePort != nil), .timeLimit(.minutes(2)))
 struct NoneAuthTests {
     @Test func signsInWithoutACredentialAndShowsBanners() async throws {
-        let client = Client(try Servers.request(credential: SSHCredential.none, port: Servers.nonePort, username: "diver"))
+        let client = Client(try Servers.request(credential: SSHCredential.none, port: Servers.nonePort, username: "guest"))
         try await client.start()
-        await client.waitFor("Hello user \"diver\", it worked.")
+        await client.waitFor("Hello user \"guest\", it worked.")
         #expect(client.banners.contains { $0.contains("doing none auth") })
         #expect(client.banners.contains { $0.contains("access granted") })
         let links = client.banners.flatMap { BannerLinks.find(in: $0) }

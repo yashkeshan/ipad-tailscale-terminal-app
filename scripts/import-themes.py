@@ -46,18 +46,18 @@ THEMES = [
 
 OWN = [
     {
-        "id": "midnight-zone", "name": "Midnight Zone",
-        "background": "#06141b", "foreground": "#d5e6ea", "cursor": "#ffb454",
-        "cursorText": "#06141b", "selectionBackground": "#1d4552", "selectionForeground": "#f2fbfc",
-        "ansi": ["#0d242d", "#ff6b6b", "#5fd39a", "#ffb454", "#5aa9ff", "#c792ea", "#3fd0d4", "#b9cdd2",
-                 "#4f6d77", "#ff8f8f", "#86e8b4", "#ffd08a", "#8cc4ff", "#dcb2f5", "#7ee8ea", "#eef8fa"],
+        "id": "totominal-dusk", "name": "Totominal Dusk",
+        "background": "#140c2b", "foreground": "#e9e3ff", "cursor": "#ffc43d",
+        "cursorText": "#140c2b", "selectionBackground": "#4a1f6e", "selectionForeground": "#fbf9ff",
+        "ansi": ["#2a1d4d", "#ff7a5c", "#7fd9a0", "#ffc43d", "#8fa8ff", "#d98ae8", "#72d5dd", "#c9bcff",
+                 "#6f5f9c", "#ff9a83", "#a0e8ba", "#ffd577", "#b0c1ff", "#e9aaf4", "#99e6ec", "#f6f3ff"],
     },
     {
-        "id": "sunlit-zone", "name": "Sunlit Zone",
-        "background": "#f6fbfb", "foreground": "#0f2e38", "cursor": "#b35c00",
-        "cursorText": "#ffffff", "selectionBackground": "#c3e4e8", "selectionForeground": "#0f2e38",
-        "ansi": ["#0f2e38", "#b3261e", "#1b7a45", "#8a5a00", "#1d5fb8", "#7b3fa8", "#0b6e75", "#5c747b",
-                 "#3c5861", "#d03a2f", "#238c52", "#a46a00", "#2a72d4", "#9150c2", "#11828a", "#0b222a"],
+        "id": "totominal-dawn", "name": "Totominal Dawn",
+        "background": "#fbf8ff", "foreground": "#24155c", "cursor": "#c98a00",
+        "cursorText": "#24155c", "selectionBackground": "#ded3ff", "selectionForeground": "#24155c",
+        "ansi": ["#24155c", "#c2412a", "#1f7a4a", "#8a5a00", "#3a49b8", "#8a2f6b", "#0b6e80", "#6b5f8c",
+                 "#4a1f6e", "#d9533a", "#268c57", "#a36c00", "#4e60d2", "#a53d82", "#10828f", "#1a0f45"],
     },
 ]
 

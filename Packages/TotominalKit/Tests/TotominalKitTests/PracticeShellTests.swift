@@ -23,7 +23,7 @@ import Testing
         run(surface, &shell, "ls\r")
         #expect(surface.text.contains("README.txt"))
         run(surface, &shell, "cat notes.md\r")
-        #expect(surface.text.contains("The lure is a cursor."))
+        #expect(surface.text.contains("A top stands up while it spins."))
     }
 
     @Test func editsTheLineInTheMiddle() {
@@ -53,9 +53,9 @@ import Testing
 
     @Test func splitMultibyteInputIsReassembled() {
         var (surface, shell) = start()
-        let bytes = Array("echo 深\r".utf8)
+        let bytes = Array("echo 蛍\r".utf8)
         for byte in bytes { surface.feed(shell.input([byte])) }
-        #expect(lines(surface).contains("深"))
+        #expect(lines(surface).contains("蛍"))
     }
 
     @Test func refusesToRemoveThingsAndExits() {
@@ -67,8 +67,8 @@ import Testing
     @Test func answersProbes() {
         let shell = PracticeShell()
         #expect(shell.probe(.listDirectory("~")).lines.contains("projects/"))
-        #expect(shell.probe(.listDirectory("~/projects/reef/")).lines.contains("main.py"))
-        #expect(shell.probe(.gitBranches(directory: "~/projects/reef")).lines.contains("main"))
+        #expect(shell.probe(.listDirectory("~/projects/lantern/")).lines.contains("main.py"))
+        #expect(shell.probe(.gitBranches(directory: "~/projects/lantern")).lines.contains("main"))
         #expect(shell.probe(.commandNames).lines.contains("ollama"))
     }
 }

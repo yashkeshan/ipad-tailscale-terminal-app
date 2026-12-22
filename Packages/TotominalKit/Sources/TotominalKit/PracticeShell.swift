@@ -4,10 +4,10 @@ import Foundation
 /// It is plain Swift acting on an in-memory file tree: nothing is executed, read from or
 /// written to the iPad.
 public struct PracticeShell: Sendable {
-    public static let user = "diver"
+    public static let user = "guest"
     public static let hostName = "practice"
-    static let home = "/home/diver"
-    static let repository = "/home/diver/projects/reef"
+    static let home = "/home/guest"
+    static let repository = "/home/guest/projects/lantern"
 
     public static let commandNames = [
         "cat", "cd", "clear", "colors", "date", "docker", "echo", "exit", "git", "help", "history",
@@ -30,7 +30,7 @@ public struct PracticeShell: Sendable {
     private var directory = PracticeShell.home
     private var directories: Set<String>
     private var files: [String: String]
-    private var branches = ["main", "feature/anglerfish", "fix/tide-table"]
+    private var branches = ["main", "feature/night-light", "fix/blink-rate"]
     private var branch = "main"
     private var history: [String] = []
     private var historyIndex: Int?
@@ -46,24 +46,24 @@ public struct PracticeShell: Sendable {
         ]
         files = [
             "\(Self.home)/README.txt": """
-            Welcome to the Totominal practice shell.
-            Everything here is simulated on your iPad. No server, no network.
-            Try: help, ls, cd projects/reef, git status, ollama list, colors, top
+            Welcome to the practice shell.
+            Everything here is simulated on this device. No server, no network.
+            Try: help, ls, cd projects/lantern, git status, ollama list, colors, top
             """,
-            "\(Self.home)/notes.md": "# Notes\n- The lure is a cursor.\n",
+            "\(Self.home)/notes.md": "# Notes\n- A top stands up while it spins.\n",
             "\(Self.home)/.profile": "export LANG=en_US.UTF-8\n",
-            "\(Self.repository)/README.md": "# reef\nA pretend project for trying git completion.\n",
-            "\(Self.repository)/main.py": "print(\"hello from the deep\")\n",
+            "\(Self.repository)/README.md": "# lantern\nA pretend project for trying git completion.\n",
+            "\(Self.repository)/main.py": "print(\"hello from the lantern\")\n",
             "\(Self.repository)/requirements.txt": "httpx\n",
-            "\(Self.repository)/src/lure.py": "GLOW = \"amber\"\n",
+            "\(Self.repository)/src/glow.py": "GLOW = \"amber\"\n",
             "\(Self.home)/models/Modelfile": "FROM llama3.2\n",
-            "\(Self.home)/Documents/dive log.txt": "Day 1: 3,000 m. Dark. Quiet.\n",
+            "\(Self.home)/Documents/night log.txt": "Night 1: warm, still, many lights.\n",
         ]
     }
 
     public mutating func start(columns: Int) -> [UInt8] {
         self.columns = max(10, columns)
-        var out = "\u{1b}[1;36mTotominal practice shell\u{1b}[0m  (simulated, offline)\r\n"
+        var out = "\u{1b}[1;36mPractice shell\u{1b}[0m  (simulated, offline)\r\n"
         out += "Type \u{1b}[1mhelp\u{1b}[0m to see what you can try.\r\n"
         out += prompt()
         return Array(out.utf8)
@@ -390,7 +390,7 @@ public struct PracticeShell: Sendable {
             print("""
             Simulated commands:
               ls  cd  pwd  cat  echo  mkdir  touch  seq  date  uname  whoami  hostname  history  clear  exit
-              git status | branch | log | switch     (inside ~/projects/reef)
+              git status | branch | log | switch     (inside ~/projects/lantern)
               ollama list | ps | run <model>         nvidia-smi        docker ps
               colors    unicode    top (q quits)     password-demo
             Suggestions appear as you type: tap a chip, or press Right Arrow to take the grey text.
@@ -486,14 +486,14 @@ public struct PracticeShell: Sendable {
                 out += "\u{1b}[\(code)mcolour \(code)\u{1b}[0m  \u{1b}[1;\(code)mbold\u{1b}[0m\r\n"
             }
             out += (0..<48).map { "\u{1b}[48;2;\(255 - $0 * 5);\($0 * 5);160m " }.joined() + "\u{1b}[0m\r\n"
-        case "unicode": print("Wide: 深海 あんこう   Emoji: 🐟 🔦 🌊   Box: ┌─┬─┐ │ └─┴─┘   Accents: é ñ ø")
+        case "unicode": print("Wide: 蛍 ほたる   Emoji: ✨ 🔦 🌙   Box: ┌─┬─┐ │ └─┴─┘   Accents: é ñ ø")
         case "password-demo":
             out += "Password (try typing: it is not shown, suggested or saved): "
             mode = .password
         case "top":
             mode = .fullScreen
             out += "\u{1b}[?1049h\u{1b}[?25l\u{1b}[H\u{1b}[2J\u{1b}[7m practice top, a full screen program. Press q to quit. \u{1b}[0m\r\n\r\n"
-            out += "  PID  CPU%  MEM%  COMMAND\r\n  101   3.1   8.4  ollama serve\r\n  214   0.7   1.2  sshd\r\n  377   0.1   0.3  anglerfish\r\n"
+            out += "  PID  CPU%  MEM%  COMMAND\r\n  101   3.1   8.4  ollama serve\r\n  214   0.7   1.2  sshd\r\n  377   0.1   0.3  spinner\r\n"
         case "rm", "mv", "cp", "sudo":
             print("\(name): the practice shell doesn't change or remove anything.")
         default:
@@ -506,7 +506,7 @@ public struct PracticeShell: Sendable {
             out += text.replacingOccurrences(of: "\n", with: "\r\n") + "\r\n"
         }
         guard isInRepository(directory) else {
-            print("fatal: not a git repository (try: cd ~/projects/reef)")
+            print("fatal: not a git repository (try: cd ~/projects/lantern)")
             return
         }
         let operands = args.filter { !$0.hasPrefix("-") }
@@ -515,7 +515,7 @@ public struct PracticeShell: Sendable {
         case "branch":
             print(branches.map { $0 == branch ? "* \u{1b}[32m\($0)\u{1b}[0m" : "  \($0)" }.joined(separator: "\n"))
         case "log":
-            print("\u{1b}[33m9f3c2ab\u{1b}[0m Light the lure\n\u{1b}[33m41d8e07\u{1b}[0m Chart the trench\n\u{1b}[33mc0a51f3\u{1b}[0m First dive")
+            print("\u{1b}[33m9f3c2ab\u{1b}[0m Light the lantern\n\u{1b}[33m41d8e07\u{1b}[0m Count the blinks\n\u{1b}[33mc0a51f3\u{1b}[0m First flight")
         case "switch", "checkout":
             if let target = operands.dropFirst().first, branches.contains(target) {
                 branch = target
