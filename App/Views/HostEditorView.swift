@@ -4,6 +4,7 @@ import SwiftUI
 struct HostEditorView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var theme
     @State private var host: HostProfile
     @State private var port: String
     @State private var password = ""
@@ -113,7 +114,7 @@ struct HostEditorView: View {
                 }
                 .themedRows()
                 if let problem, !host.hostname.isEmpty {
-                    Text(problem).accessibilityIdentifier("host-problem").themedRows()
+                    Text(problem).foregroundStyle(Color(theme.danger)).accessibilityIdentifier("host-problem").themedRows()
                 }
             }
             .themedPage()

@@ -19,6 +19,7 @@ struct KeysSheet: View {
 }
 
 struct KeyListView: View {
+    @Environment(\.appTheme) private var theme
     @Environment(AppModel.self) private var model
     @State private var name = ""
     @State private var problem = ""
@@ -66,7 +67,7 @@ struct KeyListView: View {
             }
             .themedRows()
             if !problem.isEmpty {
-                Text(problem).foregroundStyle(.red)
+                Text(problem).foregroundStyle(Color(theme.danger)).themedRows()
             }
         }
         .themedPage()
@@ -87,6 +88,7 @@ struct KeyListView: View {
 }
 
 private struct KeyImportView: View {
+    @Environment(\.appTheme) private var theme
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -112,7 +114,10 @@ private struct KeyImportView: View {
                 }
                 .themedRows()
                 if !problem.isEmpty {
-                    Text(problem).foregroundStyle(.red).accessibilityIdentifier("import-error")
+                    Text(problem)
+                        .foregroundStyle(Color(theme.danger))
+                        .accessibilityIdentifier("import-error")
+                        .themedRows()
                 }
             }
             .themedPage()

@@ -72,7 +72,7 @@ struct SettingsView: View {
             }
             .themedPage()
             .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings-form")
+            .accessibilityIdentifier("settings-form")
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
