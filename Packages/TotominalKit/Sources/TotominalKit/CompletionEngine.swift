@@ -63,6 +63,11 @@ public struct Completions: Equatable, Sendable {
 /// Turns the typed line into ranked suggestions. Pure: all facts come in as arguments.
 public struct CompletionEngine: Sendable {
     public static let limit = 24
+    /// Words ranked above their neighbours when nothing else distinguishes them.
+    static let commonWords: Set<String> = [
+        "add", "apply", "checkout", "commit", "get", "install", "list", "logs", "ps", "pull", "push",
+        "run", "status", "docker", "git", "kubectl", "ls", "cd", "cat", "python3", "ollama", "ssh",
+    ]
     public var catalogue: Catalogue
 
     public init(catalogue: Catalogue = .bundled) {
@@ -226,6 +231,7 @@ public struct CompletionEngine: Sendable {
     ) {
         guard ShellText.isSafeCandidate(word) else { return }
         let typed = current.value
+        let weight = weight + (Self.commonWords.contains(word) ? 1 : 0)
         if word.hasPrefix(typed) {
             guard word != typed else { return }
             let rest = String(word.unicodeScalars.dropFirst(typed.unicodeScalars.count))
