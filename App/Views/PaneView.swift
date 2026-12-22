@@ -12,7 +12,6 @@ struct PaneView: View {
     let showsFocusRing: Bool
     #if DEBUG
     @State private var transcript = ""
-    @State private var copied = ""
     @Environment(\.colorScheme) private var colorScheme
     #endif
 
@@ -79,10 +78,8 @@ struct PaneView: View {
                 probe(transcript, "transcript")
                 probe("ghost:" + session.controller.ghost, "ghost")
                 probe(colorScheme == .dark ? "scheme:dark" : "scheme:light", "scheme")
-                probe("clipboard:" + copied, "clipboard")
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
-                copied = AppPasteboard.current.string ?? ""
+                probe("clipboard:" + (TestLog.shared.clipboard ?? ""), "clipboard")
+                probe(TestLog.shared.summary, "keys")
             }
             .allowsHitTesting(false)
             if isFocused {

@@ -22,7 +22,7 @@ struct RootView: View {
         .tint(Color(theme.accent))
         // Over the whole window, so that a small split pane doesn't cut the list off.
         .overlay {
-            if window.focusedSession?.showsHeldShortcuts == true {
+            if showsHeldList {
                 HeldShortcuts().environment(\.appTheme, chrome)
             }
         }
@@ -97,6 +97,13 @@ struct RootView: View {
         let covered = window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
             || window.editingHost != nil || !model.settings.hasSeenOnboarding
         return Binding(get: { !covered && !model.notices.isEmpty }, set: { if !$0 { model.dismissNotice() } })
+    }
+
+    private var showsHeldList: Bool {
+        #if DEBUG
+        if UITestSupport.keepsHeldList { return true }
+        #endif
+        return window.focusedSession?.showsHeldShortcuts == true
     }
 
     private var onboarding: Binding<Bool> {

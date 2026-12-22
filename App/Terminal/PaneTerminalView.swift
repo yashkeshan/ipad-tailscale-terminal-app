@@ -54,6 +54,9 @@ final class PaneTerminalView: TerminalView {
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let onlyCommand = presses.count == 1 && (presses.first?.key?.keyCode == .keyboardLeftGUI
             || presses.first?.key?.keyCode == .keyboardRightGUI)
+        #if DEBUG
+        TestLog.shared.presses(presses, "down")
+        #endif
         onCommandHeld?(onlyCommand)
         // Command keys belong to the app. A program that turns on the kitty keyboard
         // protocol would otherwise receive them, so SwiftTerm is skipped then, and only then.
@@ -76,7 +79,11 @@ final class PaneTerminalView: TerminalView {
 
     // SwiftTerm's own copy and paste use the general clipboard directly.
     override func paste(_ sender: Any?) {
-        guard let text = AppPasteboard.current.string else { return }
+        let text = AppPasteboard.string
+        #if DEBUG
+        TestLog.shared.add("paste, clipboard \(text == nil ? "empty" : "has text")")
+        #endif
+        guard let text else { return }
         if confirmsRiskyPaste, ShellText.pasteNeedsConfirmation(text) {
             onRiskyPaste?(text)
         } else {
@@ -85,8 +92,18 @@ final class PaneTerminalView: TerminalView {
     }
 
     override func copy(_ sender: Any?) {
-        if let text = getSelection(), !text.isEmpty { AppPasteboard.current.string = text }
+        #if DEBUG
+        TestLog.shared.add("copy")
+        #endif
+        if let text = getSelection(), !text.isEmpty { AppPasteboard.string = text }
         clearSelection()
+    }
+
+    override func selectAll(_ sender: Any?) {
+        #if DEBUG
+        TestLog.shared.add("select all")
+        #endif
+        super.selectAll(sender)
     }
 
     func showGhost(_ text: String) {

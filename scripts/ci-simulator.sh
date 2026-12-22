@@ -75,6 +75,7 @@ run() {
 }
 
 # A Release build for a real device finds archive-only problems, and must hold no test hooks.
+# Each hook carries one of these strings; the key probe's is "totominal-ui-test-keys-probe".
 echo "=== release build"
 if xcodebuild build -project "$root/Totominal.xcodeproj" -scheme Totominal -configuration Release \
     -destination 'generic/platform=iOS' -skipPackagePluginValidation -derivedDataPath "$work/release" \

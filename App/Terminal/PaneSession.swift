@@ -244,12 +244,16 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     func commandKey(held: Bool) {
         holdTask?.cancel()
         holdTask = nil
-        if showsHeldShortcuts { showsHeldShortcuts = false }
+        showHeldList(false)
         guard held, ShortcutHold.showsOwnList else { return }
+        var delay = Duration.seconds(1)
+        #if DEBUG
+        delay = UITestSupport.heldListDelay ?? delay
+        #endif
         holdTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            self?.showsHeldShortcuts = true
+            self?.showHeldList(true)
             // The release normally arrives as a press event. The keyboard is also asked,
             // where it reports the key, and the list never stays for good.
             let keyboardSeesCommand = Self.isCommandDown
@@ -257,8 +261,16 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
                 try? await Task.sleep(for: .milliseconds(100))
                 if Task.isCancelled || (keyboardSeesCommand && !Self.isCommandDown) { break }
             }
-            if !Task.isCancelled { self?.showsHeldShortcuts = false }
+            if !Task.isCancelled { self?.showHeldList(false) }
         }
+    }
+
+    private func showHeldList(_ shown: Bool) {
+        guard showsHeldShortcuts != shown else { return }
+        showsHeldShortcuts = shown
+        #if DEBUG
+        TestLog.shared.heldList(shown: shown)
+        #endif
     }
 
     private static var isCommandDown: Bool {
@@ -339,7 +351,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func clipboardCopy(source: TerminalView, content: Data) {
         guard allowsRemoteClipboard, let text = String(data: content, encoding: .utf8) else { return }
-        AppPasteboard.current.string = text
+        AppPasteboard.string = text
     }
 
     func clipboardRead(source: TerminalView) -> Data? {

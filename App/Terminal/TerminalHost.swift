@@ -128,6 +128,9 @@ final class TerminalContainer: UIView {
     }
 
     private func noticeCommandRelease(_ presses: Set<UIPress>) {
+        #if DEBUG
+        TestLog.shared.presses(presses, "up")
+        #endif
         if presses.contains(where: { $0.key?.keyCode == .keyboardLeftGUI || $0.key?.keyCode == .keyboardRightGUI }) {
             onCommandReleased?()
         }

@@ -89,6 +89,9 @@ final class WindowState {
     /// Runs a command from the menu bar, a key or a button. Copy, Paste and Select All are
     /// handled by the terminal view itself.
     func perform(_ command: ShortcutCommand) {
+        #if DEBUG
+        TestLog.shared.add("shortcut \(command.rawValue)")
+        #endif
         let session = focusedSession
         switch command {
         case .settings: showingSettings = true
