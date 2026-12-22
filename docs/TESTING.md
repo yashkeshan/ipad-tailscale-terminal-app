@@ -1,0 +1,39 @@
+# What is tested
+
+Package tests (`Packages/TotominalKit/Tests`) run on Linux and on the iPad simulator. The SSH
+integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITests`) run on a
+13-inch iPad and an iPhone simulator, with a shorter pass on an iPad mini when one is there.
+
+| Feature | Package tests | Simulator UI tests |
+| --- | --- | --- |
+| Key sign-in | `SSHTests` (OpenSSH) | `SSHTests/testKeySignInParallelSessionsAndRemoteCompletion` |
+| Password sign-in | `PasswordTests` | `SSHTests/testPasswordSignIn` |
+| Tailscale SSH sign-in, banners, links | `NoneAuthTests`, `BannerLinks` | `SSHTests/testTailscaleStyleSignInShowsTheBannerLink` |
+| Unknown and changed host keys | `OpenSSHTests`, `KeyTests` | `SSHTests/testChangedHostKeyIsBlockedUntilReplaced` |
+| Connection errors | `OpenSSHTests` | `SSHTests/testRefusedConnectionExplainsItself` |
+| Resize, UTF-8, large output, clean close, lost server, 8 sessions | `OpenSSHTests` | resize in the key sign-in test |
+| Terminal emulation, full screen programs | `PracticeShellTests` | `PracticeShellTests` |
+| Theme background | `themesAreCompleteAndReadable` | `testTerminalBackgroundMatchesTheTheme`, `AppearanceTests` |
+| Find and scrollback | | `TerminalTests` |
+| Paste confirmation | `pasteConfirmation` | `TerminalTests/testRiskyPasteAsksFirst` (iPad) |
+| Extra key row | `keyRowBytes` | `TerminalTests/testKeyRowSendsControlAndArrows` |
+| Tabs, restore, reconnect | `WorkspaceTests`, `SessionTests` | `WorkspaceTests` |
+| Split panes and windows | `layoutTilesTheAreaWithoutOverlap` | `WorkspaceTests` (iPad only) |
+| Completion: ghost, chips, history, paths, branches | `CompletionEngineTests`, `TrackerTests`, `SessionTests` | `CompletionTests` |
+| Safety: secrets, destructive lines, passwords, hostile names | `SafetyTests`, `TrackerTests` | `testHistoryIsSuggestedAndPasswordsAreNot` |
+| Key generation and import | `KeyTests` | `SSHTests/testImportExplainsAnUnusableKey` and key sign-in |
+| Stored data that can't be read, fresh install | `StorageTests` | |
+| Onboarding, privacy, acknowledgements, about, large text | | `AppearanceTests` |
+| App Review walk-through | | `ReviewWalkthroughTests` |
+| Home Screen icon | | `HomeScreenTests` |
+
+## Not covered by any test
+
+These need real hardware or a real network, so treat them as untested:
+
+- Secure Enclave keys (the simulator has no enclave to prove it)
+- A real tailnet, Tailscale check mode in a browser, and network changes between Wi-Fi and mobile
+- A physical keyboard, trackpad or mouse, and input methods for other languages
+- Suspension in the background, the grace period and tmux resume on a real device
+- Keychain behaviour before the first unlock, and after deleting and reinstalling the app
+- Resizing windows freely with Stage Manager, VoiceOver and Full Keyboard Access

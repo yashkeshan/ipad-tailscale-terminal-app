@@ -1,8 +1,22 @@
 # Totominal
 
-An open source SSH terminal for iPad and iPhone. It reaches your own computers over the
-network the device is already on, including a VPN such as Tailscale. Totominal is not made
-by or affiliated with Tailscale.
+An open source SSH terminal for iPad and iPhone that helps you type less. It reaches your own
+computers over the network the device is already on, including a VPN such as Tailscale.
+Totominal is not made by or affiliated with Tailscale.
+
+## What it does
+
+- SSH with a password, an Ed25519 or ECDSA key made or imported on the device, a Secure
+  Enclave key, or Tailscale SSH (no credential, with sign-in banners and their links)
+- Tabs, split panes and several windows, each pane with its own live session
+- Suggestions as you type: history, common commands, files, command names and Git branches
+  on the connected computer. Accepting never presses Return
+- 28 colour themes, light and dark, with a per-host theme
+- Find, scrollback, mouse support, international text, an extra key row
+- An offline practice shell that simulates a computer, so everything can be tried without one
+
+**Not supported:** RSA keys, passphrase-protected key files, keyboard-interactive sign-in.
+Suggestions pause inside full screen programs, including tmux.
 
 ## Build and install with Xcode
 
@@ -18,13 +32,15 @@ You need Xcode 26 or later. Nothing has to be generated or installed first.
 From the command line, add `-skipPackagePluginValidation` to `xcodebuild`.
 
 To upload to App Store Connect, choose **Any iOS Device** as the destination, then
-**Product > Archive** and **Distribute App**.
+**Product > Archive** and **Distribute App**. See [docs/APP_STORE.md](docs/APP_STORE.md).
 
-## Tests
+## More
 
-On Linux, `scripts/test-linux.sh` runs the package tests, including SSH against throwaway
-servers that listen on `127.0.0.1` only. CI also runs the app's UI tests on iOS simulators.
+- [How it is built](docs/ARCHITECTURE.md)
+- [What is tested, and what isn't](docs/TESTING.md)
+- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+- [Privacy](docs/PRIVACY.md) and [support](docs/SUPPORT.md)
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. Third party notices are in `THIRD_PARTY_NOTICES`.
