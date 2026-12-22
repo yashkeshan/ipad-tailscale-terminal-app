@@ -14,7 +14,10 @@ final class ReviewWalkthroughTests: AppTestCase {
     func testTheReviewNotesCanBeFollowed() {
         // 1. Open the app and tap "Try the Practice Shell".
         launch(skipOnboarding: false)
-        tap(app.buttons["Try the Practice Shell"])
+        let start = app.buttons["onboarding-practice"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        XCTAssertEqual(start.label, "Try the Practice Shell")
+        start.tap()
         expectTerminal("guest@practice")
         terminal.tap()
 
@@ -56,7 +59,7 @@ final class ReviewWalkthroughTests: AppTestCase {
 
         // 4. A second tab, then a split. Each pane is its own session.
         tap(element("new-tab"))
-        tap(app.buttons["Practice Shell"].firstMatch)
+        tap(app.buttons["New Practice Shell"])
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
         expectNotInTerminal("Nothing was stored")
         if !isPhone {
@@ -69,7 +72,7 @@ final class ReviewWalkthroughTests: AppTestCase {
 
         // 5. In Settings, choose another theme.
         tap(app.buttons["more"])
-        tap(app.buttons["Settings"])
+        tap(app.buttons["App Settings"])
         tap(element("light-theme"))
         let dracula = app.buttons["theme-dracula"]
         for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }

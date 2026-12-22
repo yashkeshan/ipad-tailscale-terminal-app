@@ -57,7 +57,8 @@ export TEST_RUNNER_TOTOMINAL_PASSWORD_PORT="${TOTOMINAL_PASSWORD_PORT:-}"
 export TEST_RUNNER_TOTOMINAL_PASSWORD="${TOTOMINAL_PASSWORD:-}"
 
 status=0
-common=(-skipPackagePluginValidation -derivedDataPath "$work/derived")
+common=(-skipPackagePluginValidation -derivedDataPath "$work/derived"
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 600)
 
 run() {
     # run <label> <device name> <action> [extra xcodebuild arguments]

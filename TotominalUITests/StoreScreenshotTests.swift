@@ -17,7 +17,7 @@ final class StoreScreenshotTests: AppTestCase {
         run("git log")
         expectTerminal("First flight")
         tap(element("new-tab"))
-        tap(app.buttons["Practice Shell"].firstMatch)
+        tap(app.buttons["New Practice Shell"])
         terminal.tap()
         run("ollama list")
         expectTerminal("llama3.2")
@@ -48,7 +48,7 @@ final class StoreScreenshotTests: AppTestCase {
     func test3ThemePicker() {
         launchPractice()
         tap(app.buttons["more"])
-        tap(app.buttons["Settings"])
+        tap(app.buttons["App Settings"])
         tap(element("dark-theme"))
         XCTAssertTrue(app.buttons["theme-totominal-dusk"].waitForExistence(timeout: 10))
         snapshot("store-3-themes")

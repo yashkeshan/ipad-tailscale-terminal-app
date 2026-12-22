@@ -11,7 +11,7 @@ final class WorkspaceTests: AppTestCase {
         run("echo first-tab")
         expectTerminal("\nfirst-tab")
         tap(element("new-tab"))
-        tap(app.buttons["Practice Shell"].firstMatch)
+        tap(app.buttons["New Practice Shell"])
         expectTerminal("guest@practice:~$")
         expectNotInTerminal("first-tab")
         terminal.tap()
@@ -85,7 +85,7 @@ final class WorkspaceTests: AppTestCase {
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         launchPractice(environment: state)
         tap(element("new-tab"))
-        tap(app.buttons["Practice Shell"].firstMatch)
+        tap(app.buttons["New Practice Shell"])
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
         app.terminate()
         launch(environment: state)

@@ -6,6 +6,8 @@ class AppTestCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        // One hung test must not block the whole run.
+        executionTimeAllowance = 300
         // Landscape keeps the host list beside the terminal on a large iPad.
         XCUIDevice.shared.orientation = isPhone ? .portrait : .landscapeLeft
     }

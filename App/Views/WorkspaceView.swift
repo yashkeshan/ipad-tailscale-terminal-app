@@ -72,7 +72,7 @@ struct WorkspaceView: View {
                     Button("Disconnect", systemImage: "xmark.circle") { session?.controller.disconnect() }
                         .disabled(session?.controller.state.isActive != true)
                     Divider()
-                    Button("Settings", systemImage: "gearshape") { window.showingSettings = true }
+                    Button("App Settings", systemImage: "gearshape") { window.showingSettings = true }
                     Button("Help", systemImage: "questionmark.circle") { window.showingHelp = true }
                 }
                 .accessibilityIdentifier("more")

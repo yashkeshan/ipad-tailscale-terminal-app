@@ -5,21 +5,22 @@ final class HomeScreenTests: AppTestCase {
         launch()
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = springboard.icons["Totominal"]
-        // A new app can land on a later page. The icon isn't hittable while Home is
-        // still animating in, so wait before moving on.
+        // An iPad can show the icon twice, on a page and among the Dock's recent apps.
+        let icons = springboard.icons.matching(identifier: "Totominal")
         func appears() -> Bool {
-            let ready = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "exists == true AND hittable == true"), object: icon)
-            return XCTWaiter.wait(for: [ready], timeout: 8) == .completed
+            let deadline = Date().addingTimeInterval(8)
+            repeat {
+                if icons.allElementsBoundByIndex.contains(where: { $0.exists && $0.isHittable }) { return true }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            } while Date() < deadline
+            return false
         }
         var found = appears()
         for _ in 0..<4 where !found {
             springboard.swipeLeft()
             found = appears()
         }
-        XCTAssertTrue(icon.waitForExistence(timeout: 10))
-        XCTAssertTrue(icon.isHittable)
+        XCTAssertTrue(found, "no hittable icon; \(icons.count) matches")
         snapshot("home-screen-icon")
     }
 }

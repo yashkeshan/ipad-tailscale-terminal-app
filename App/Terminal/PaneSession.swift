@@ -128,7 +128,15 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     /// The visible text, for tests.
     var visibleText: String {
         guard let snapshot = view.terminalContentSnapshot(region: .viewport) else { return "" }
-        var lines = snapshot.rows.map(\.text)
+        // A wrapped row continues the line before it, so narrow screens read the same.
+        var lines: [String] = []
+        for row in snapshot.rows {
+            if row.isWrapped, !lines.isEmpty {
+                lines[lines.count - 1] += row.text
+            } else {
+                lines.append(row.text)
+            }
+        }
         while lines.last?.allSatisfy({ $0 == " " }) == true { lines.removeLast() }
         return lines.joined(separator: "\n")
     }

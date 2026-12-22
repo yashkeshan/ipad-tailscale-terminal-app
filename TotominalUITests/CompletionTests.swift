@@ -56,7 +56,7 @@ final class CompletionTests: AppTestCase {
     func testSuggestionsCanBeTurnedOff() {
         launchPractice()
         tap(app.buttons["more"])
-        tap(app.buttons["Settings"])
+        tap(app.buttons["App Settings"])
         tap(app.switches["ghost-toggle"].switches.firstMatch)
         tap(app.switches["bar-toggle"].switches.firstMatch)
         tap(app.buttons["settings-done"])

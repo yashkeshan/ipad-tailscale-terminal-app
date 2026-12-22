@@ -492,7 +492,7 @@ public struct PracticeShell: Sendable {
             mode = .password
         case "top":
             mode = .fullScreen
-            out += "\u{1b}[?1049h\u{1b}[?25l\u{1b}[H\u{1b}[2J\u{1b}[7m practice top, a full screen program. Press q to quit. \u{1b}[0m\r\n\r\n"
+            out += "\u{1b}[?1049h\u{1b}[?25l\u{1b}[H\u{1b}[2J\u{1b}[7m Full screen demo. Press q to quit. \u{1b}[0m\r\n\r\n"
             out += "  PID  CPU%  MEM%  COMMAND\r\n  101   3.1   8.4  ollama serve\r\n  214   0.7   1.2  sshd\r\n  377   0.1   0.3  spinner\r\n"
         case "rm", "mv", "cp", "sudo":
             print("\(name): the practice shell doesn't change or remove anything.")

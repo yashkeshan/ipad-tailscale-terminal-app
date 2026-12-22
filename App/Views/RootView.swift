@@ -20,7 +20,8 @@ struct RootView: View {
             WorkspaceView(window: window)
         }
         .tint(Color(theme.accent))
-        .preferredColorScheme(model.settings.matchSystemAppearance ? nil : (theme.isDark ? .dark : .light))
+        .background(WindowStyle(
+            style: model.settings.matchSystemAppearance ? .unspecified : (theme.isDark ? .dark : .light)))
         .focusedSceneValue(\.windowState, window)
         .sheet(isPresented: $window.showingSettings) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
@@ -68,7 +69,15 @@ struct RootView: View {
     private func restore() {
         guard !restored else { return }
         window.attach(model)
-        guard let workspace = model.restoredWorkspace(from: savedWorkspace) else { return }
+        var sceneData = savedWorkspace
+        #if DEBUG
+        if UITestSupport.isActive {
+            // Tests restore only the state they name, never a window left by an earlier test.
+            sceneData = Data()
+            UITestSupport.closeStaleWindows()
+        }
+        #endif
+        guard let workspace = model.restoredWorkspace(from: sceneData) else { return }
         restored = true
         guard window.workspace.tabs.isEmpty else { return }
         window.workspace = workspace

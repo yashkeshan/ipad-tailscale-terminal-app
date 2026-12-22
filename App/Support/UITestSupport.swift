@@ -20,6 +20,12 @@ enum UITestSupport {
         return folder
     }
 
+    static func closeStaleWindows() {
+        for session in UIApplication.shared.openSessions where session.scene == nil {
+            UIApplication.shared.requestSceneSessionDestruction(session, options: nil, errorHandler: nil)
+        }
+    }
+
     static func configure(_ model: AppModel) {
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }
         if arguments.contains("-ui-test-key-row") { model.settings.keyRow = .always }

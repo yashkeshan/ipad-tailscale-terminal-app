@@ -119,7 +119,7 @@ final class SSHTests: AppTestCase {
 
         // A second session to the same computer, at the same time.
         tap(element("new-tab"))
-        tap(app.buttons["box"].firstMatch)
+        tap(app.buttons["Connect to box"])
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 20))
         terminal.tap()
         expectShell("second")

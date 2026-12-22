@@ -3,7 +3,7 @@ import XCTest
 final class AppearanceTests: AppTestCase {
     private func openSettings() {
         tap(app.buttons["more"])
-        tap(app.buttons["Settings"])
+        tap(app.buttons["App Settings"])
     }
 
     override func tearDown() async throws {

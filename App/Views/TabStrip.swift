@@ -78,9 +78,9 @@ struct NewTabMenu: View {
     let window: WindowState
 
     var body: some View {
-        Button("Practice Shell", systemImage: "sparkles") { window.open(.practice) }
+        Button("New Practice Shell", systemImage: "sparkles") { window.open(.practice) }
         ForEach(model.hosts) { host in
-            Button(host.displayName, systemImage: "terminal") { window.open(.host(host.id)) }
+            Button("Connect to \(host.displayName)", systemImage: "terminal") { window.open(.host(host.id)) }
         }
     }
 }
