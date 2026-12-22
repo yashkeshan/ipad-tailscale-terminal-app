@@ -3,8 +3,8 @@ import TotominalKit
 import Observation
 import UIKit
 
-/// What the app saw, for a UI test that fails: the last key presses and commands. It also
-/// stands in for the clipboard. Text is never recorded.
+/// What the app saw, for a UI test that fails: the last key presses (codes and modifiers,
+/// which under test are the test's own) and commands. It also stands in for the clipboard.
 @MainActor
 @Observable
 final class TestLog {
@@ -30,7 +30,7 @@ final class TestLog {
     }
 
     func presses(_ presses: Set<UIPress>, _ phase: String) {
-        for key in presses.compactMap(\.key) {
+        for key in presses.compactMap({ $0.key }) {
             add("\(phase) key=\(key.keyCode.rawValue) modifiers=\(key.modifierFlags.rawValue)")
             if phase == "down", key.keyCode == .keyboardLeftShift || key.keyCode == .keyboardRightShift {
                 shiftPresses += 1

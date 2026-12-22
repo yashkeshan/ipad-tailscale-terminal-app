@@ -55,6 +55,7 @@ final class AppearanceTests: AppTestCase {
     func testTextSizeShortcutsWork() throws {
         try XCTSkipIf(isPhone, "uses the Command-plus shortcut")
         launchPractice()
+        primeHardwareKeyboard()
         for _ in 0..<8 { app.typeKey("+", modifierFlags: .command) }
         run("echo bigger")
         expectTerminal("\nbigger")
@@ -63,6 +64,7 @@ final class AppearanceTests: AppTestCase {
         XCTAssertTrue(app.staticTexts["Text size: 22"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
+        primeHardwareKeyboard()
         app.typeKey("0", modifierFlags: .command)
         openSettings()
         XCTAssertTrue(app.staticTexts["Text size: 14"].waitForExistence(timeout: 10))

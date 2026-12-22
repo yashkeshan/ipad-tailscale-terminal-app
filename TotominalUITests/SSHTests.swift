@@ -100,6 +100,7 @@ final class SSHTests: AppTestCase {
         if !isPhone {
             run("printf '\\033[>1u'; echo kitty-$((1+1))")
             expectTerminal("kitty-2", timeout: 30)
+            primeHardwareKeyboard()
             app.typeKey("t", modifierFlags: .command)
             XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 20))
             app.typeKey("w", modifierFlags: [.command, .option])

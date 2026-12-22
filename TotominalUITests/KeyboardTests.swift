@@ -26,6 +26,7 @@ final class KeyboardTests: AppTestCase {
 
     func testShortcutsPanelListsAppAndShellKeys() {
         launchPractice()
+        primeHardwareKeyboard()
         press("/")
         XCTAssertTrue(element("shortcuts-list").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "New Tab"))
@@ -43,19 +44,24 @@ final class KeyboardTests: AppTestCase {
     func testLineEditingAndInterruptKeys() {
         launchPractice()
         type("cho start")
+        primeHardwareKeyboard()
         press(.leftArrow)
         type("e")
+        primeHardwareKeyboard()
         press(.rightArrow)
         type("-end\n")
         expectTerminal("\nstart-end")
         type("thrown-away")
+        primeHardwareKeyboard()
         press(.delete)
         run("echo kept")
         expectTerminal("\nkept")
         type("half")
+        primeHardwareKeyboard()
         press(".")
         expectTerminal("$ half^C")
         type("more")
+        primeHardwareKeyboard()
         press("c", .control)
         expectTerminal("$ more^C")
     }
@@ -65,6 +71,7 @@ final class KeyboardTests: AppTestCase {
         run("echo top-marker")
         run("seq 300")
         expectTerminal("\n300")
+        primeHardwareKeyboard()
         press(.upArrow, [.command, .shift])
         expectTerminal("top-marker")
         press(.downArrow, [.command, .shift])
@@ -79,11 +86,13 @@ final class KeyboardTests: AppTestCase {
         launchPractice()
         run("echo pane-one")
         expectTerminal("\npane-one")
+        primeHardwareKeyboard()
         press("d")
         expectTerminal("guest@practice")
         XCTAssertEqual(unfocusedPanes.count, 1)
         run("echo pane-two")
         expectTerminal("\npane-two")
+        primeHardwareKeyboard()
         press(.leftArrow, [.command, .option])
         expectTerminal("\npane-one")
         press(.rightArrow, [.command, .option])
@@ -101,12 +110,13 @@ final class KeyboardTests: AppTestCase {
         expectTerminal("guest@practice")
         run("echo second-tab")
         expectTerminal("\nsecond-tab")
+        primeHardwareKeyboard()
         press(.tab, .control)
-        expectNotInTerminal("second-tab")
+        wait(for: transcript, "NOT (label CONTAINS %@)", "second-tab")
         press(.tab, [.control, .shift])
         expectTerminal("\nsecond-tab")
         press("[", [.command, .shift])
-        expectNotInTerminal("second-tab")
+        wait(for: transcript, "NOT (label CONTAINS %@)", "second-tab")
         press("9")
         expectTerminal("\nsecond-tab")
         press("w", [.command, .option])
@@ -117,6 +127,7 @@ final class KeyboardTests: AppTestCase {
         launchPractice()
         run("echo copy-me")
         expectTerminal("\ncopy-me")
+        primeHardwareKeyboard()
         press("a")
         press("c")
         wait(for: app.staticTexts.matching(identifier: "clipboard").firstMatch, "label CONTAINS %@", "copy-me")
@@ -126,8 +137,10 @@ final class KeyboardTests: AppTestCase {
         launchPractice()
         run("echo needle")
         expectTerminal("\nneedle")
+        primeHardwareKeyboard()
         press("f")
         fill("find-field", with: "needle")
+        // Not primed: the terminal can't report it from here, and iPadOS leaves ⌘G to apps.
         let summary = element("find-summary")
         wait(for: summary, "label ENDSWITH %@", "of 2")
         let first = summary.label
@@ -138,29 +151,35 @@ final class KeyboardTests: AppTestCase {
         tap(app.buttons["find-done"])
         // The same keys with the terminal focused.
         terminal.tap()
+        primeHardwareKeyboard()
         press("g")
         XCTAssertTrue(element("find-field").waitForExistence(timeout: 10))
     }
 
     func testAppKeys() {
         launchPractice()
+        primeHardwareKeyboard()
         openSettingsByKey()
         tap(app.buttons["settings-done"])
         terminal.tap()
+        primeHardwareKeyboard()
         press("n", [.command, .shift])
         XCTAssertTrue(element("host-address").waitForExistence(timeout: 10))
         tap(app.buttons["Cancel"])
         terminal.tap()
+        primeHardwareKeyboard()
         press("/", [.command, .option])
         XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 10))
         tap(app.buttons["Done"])
         terminal.tap()
+        primeHardwareKeyboard()
         press("=")
         press("+")
         openSettingsByKey()
         XCTAssertTrue(app.staticTexts["Text size: 16"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
+        primeHardwareKeyboard()
         press("-")
         press("0")
         openSettingsByKey()
@@ -168,6 +187,7 @@ final class KeyboardTests: AppTestCase {
         tap(app.buttons["settings-done"])
         terminal.tap()
         XCTAssertTrue(element("host-list").exists)
+        primeHardwareKeyboard()
         press("s", [.command, .control])
         wait(for: element("host-list"), "exists == %@", "0")
         press("s", [.command, .control])
@@ -178,28 +198,39 @@ final class KeyboardTests: AppTestCase {
         launchPractice()
         run("echo original-window")
         expectTerminal("\noriginal-window")
+        primeHardwareKeyboard()
         press("n")
         XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 20))
         press("w", [.command, .shift])
         XCTAssertFalse(app.buttons["open-practice"].waitForExistence(timeout: 5))
     }
 
-    /// Holding Command shows the app's list; letting go removes it.
+    /// Holding Command shows the app's list; letting go removes it, and a shortcut typed
+    /// quickly never shows it. The wait before it shows is cut to 0.2 s here, because a
+    /// synthesized Command is let go after half a second.
     func testHoldingCommand() {
-        launchPractice()
-        let list = element("held-shortcuts")
+        launchPractice(["-ui-test-fast-hold"])
+        primeHardwareKeyboard()
         press("t")
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
-        XCTAssertFalse(list.waitForExistence(timeout: 3), "a quick shortcut must not show the list")
-        XCUIElement.perform(withKeyModifiers: .command) {
-            XCTAssertTrue(list.waitForExistence(timeout: 10), "no list while Command is held")
-            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "New Tab"))
-                .firstMatch.exists)
-            snapshot("command-held")
-        }
-        wait(for: list, "exists == %@", "0")
+        expectTerminal("guest@practice")
+        XCTAssertEqual(keyCount("shown"), 0, "a quick shortcut must not show the list")
+
+        XCUIElement.perform(withKeyModifiers: .command) {}
+        wait(for: keyLog, "label CONTAINS %@", "shown=1 hidden=1")
+        XCTAssertFalse(element("held-shortcuts").exists)
         terminal.tap()
         run("echo released")
         expectTerminal("\nreleased")
+    }
+
+    /// For looking at the list only: it is held open by a launch argument, so this is no
+    /// evidence that any key shows it.
+    func testHeldListPicture() {
+        launchPractice(["-ui-test-keep-held-list"])
+        XCTAssertTrue(element("held-shortcuts").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "New Tab"))
+            .firstMatch.exists)
+        snapshot("command-held")
     }
 }

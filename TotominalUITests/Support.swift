@@ -19,6 +19,45 @@ class AppTestCase: XCTestCase {
         app.launch()
     }
 
+    override func tearDown() async throws {
+        if testRun?.hasSucceeded == false, app != nil, keyLog.exists {
+            let attachment = XCTAttachment(string: keyLog.label)
+            attachment.name = "keys-seen-by-the-app"
+            add(attachment)
+        }
+        try await super.tearDown()
+    }
+
+    /// The last key presses and commands the app saw, with counters in its first line.
+    var keyLog: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "keys")).firstMatch
+    }
+
+    func keyCount(_ name: String) -> Int {
+        guard keyLog.exists, let line = keyLog.label.split(separator: "\n").first else { return 0 }
+        let field = line.split(separator: " ").first { $0.hasPrefix(name + "=") }
+        return field.flatMap { Int($0.dropFirst(name.count + 1)) } ?? 0
+    }
+
+    /// `typeKey` attaches a hardware keyboard, and after the on-screen keyboard has been used
+    /// iPadOS may give the first key to itself while focus moves. This presses Shift, which
+    /// does nothing, until the app reports it, so that the key under test is not that first
+    /// one. Call it with a terminal focused, before a shortcut that follows typing or a tap
+    /// on the terminal. The shortcut itself is never retried.
+    func primeHardwareKeyboard(file: StaticString = #filePath, line: UInt = #line) {
+        guard !isPhone else { return }
+        let before = keyCount("shift")
+        for _ in 0..<4 {
+            XCUIElement.perform(withKeyModifiers: .shift) {}
+            let deadline = Date().addingTimeInterval(3)
+            repeat {
+                if keyCount("shift") > before { return }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            } while Date() < deadline
+        }
+        XCTFail("the app never saw the hardware keyboard", file: file, line: line)
+    }
+
     var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     var terminal: XCUIElement {
@@ -136,20 +175,28 @@ class AppTestCase: XCTestCase {
         expectColour(hex, of: terminal, at: { ($0.width - 24, $0.height - 24) }, file: file, line: line)
     }
 
-    /// The page around the rows of a list or form. Where the rows reach the edge, only the
-    /// gaps between them show the page, so a strip down the edge is searched for it.
+    /// The page beside the rows of a list or form. The element's frame starts where its
+    /// rows do, so the strip just outside it is page. Where the frame reaches the screen's
+    /// edge, a strip just inside it is used.
     func expectPageBackground(
         _ hex: Int, of identifier: String, file: StaticString = #filePath, line: UInt = #line
     ) {
-        let page = element(identifier)
-        XCTAssertTrue(page.waitForExistence(timeout: 20), "missing \(page)", file: file, line: line)
+        let rows = element(identifier)
+        XCTAssertTrue(rows.waitForExistence(timeout: 20), "missing \(rows)", file: file, line: line)
         let wanted = (hex >> 16, (hex >> 8) & 0xFF, hex & 0xFF)
         var seen: [(r: Int, g: Int, b: Int)] = []
         let deadline = Date().addingTimeInterval(10)
         repeat {
-            if let image = page.screenshot().image.cgImage {
+            let shot = app.screenshot().image
+            // Redrawn so that the pixels are the right way up.
+            let upright = UIGraphicsImageRenderer(size: shot.size).image { _ in shot.draw(at: .zero) }
+            if let image = upright.cgImage {
+                let scale = Double(image.width) / app.frame.width
+                let frame = rows.frame
+                let x = frame.minX >= 16 ? frame.minX - 8 : frame.minX + 8
                 seen = stride(from: 0.04, to: 1.0, by: 0.02).map { fraction in
-                    colour(in: image, x: 8, y: Int(Double(image.height) * fraction))
+                    let y = frame.minY + frame.height * fraction
+                    return colour(in: image, x: Int(x * scale), y: min(Int(y * scale), image.height - 1))
                 }
             }
             if seen.contains(where: {
@@ -157,7 +204,7 @@ class AppTestCase: XCTestCase {
             }) { return }
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         } while Date() < deadline
-        XCTFail("no \(wanted) down the edge of \(identifier), saw \(seen)", file: file, line: line)
+        XCTFail("no \(wanted) beside the rows of \(identifier), saw \(seen)", file: file, line: line)
     }
 
     /// Hides the on-screen keyboard, so that a screenshot shows the whole app.

@@ -40,7 +40,10 @@ These need real hardware or a real network, so treat them as untested:
 
 - Secure Enclave keys (the simulator has no enclave to prove it)
 - A real tailnet, Tailscale check mode in a browser, and network changes between Wi-Fi and mobile
-- Holding Command on a real keyboard (`testHoldingCommand` uses a synthesized one)
+- Holding Command on a real keyboard. `testHoldingCommand` uses a synthesized press with the
+  wait cut to 0.2 s, and the list's picture is taken with it held open by a launch argument
+- The system clipboard: under UI tests the app keeps copied text in memory instead
+- Animations, which are switched off under UI tests
 - A physical keyboard, trackpad or mouse, and input methods for other languages
 - Suspension in the background, the grace period and tmux resume on a real device
 - Keychain behaviour before the first unlock, and after deleting and reinstalling the app
