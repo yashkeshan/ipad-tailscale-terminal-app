@@ -104,7 +104,7 @@ private struct StartView: View {
                         .buttonStyle(.glass)
                         .accessibilityIdentifier("start-host-\(host.displayName)")
                 }
-                Button("Open Practice Shell") { window.open(.practice) }
+                Button("Try the Practice Shell") { window.open(.practice) }
                     .buttonStyle(.glassProminent)
                     .accessibilityIdentifier("open-practice")
                 Button("Add Host") { window.editingHost = .empty }

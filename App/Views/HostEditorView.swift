@@ -11,6 +11,7 @@ struct HostEditorView: View {
     @State private var keyID: UUID?
     @State private var usesTmux: Bool
     @State private var tmuxName: String
+    @State private var saveProblem: String?
 
     private enum Method: Hashable {
         case password, key, none
@@ -111,6 +112,11 @@ struct HostEditorView: View {
                     Text(problem).foregroundStyle(.red).accessibilityIdentifier("host-problem")
                 }
             }
+            .alert("Not saved", isPresented: Binding(get: { saveProblem != nil }, set: { if !$0 { saveProblem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveProblem ?? "")
+            }
             .navigationTitle(model.host(host.id) == nil ? "New Host" : "Edit Host")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -119,8 +125,11 @@ struct HostEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        model.save(result, password: password)
-                        dismiss()
+                        if let failure = model.save(result, password: password) {
+                            saveProblem = failure
+                        } else {
+                            dismiss()
+                        }
                     }
                     .disabled(problem != nil)
                     .accessibilityIdentifier("save-host")

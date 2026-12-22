@@ -47,6 +47,8 @@ trap '"$root/scripts/test-servers.sh" stop "$servers"' EXIT
 # shellcheck disable=SC1091
 . "$servers/env"
 # The test runner inside the simulator sees variables with this prefix, without it.
+# A missing server must fail here, never skip.
+export TEST_RUNNER_TOTOMINAL_REQUIRE_SERVERS=1
 export TEST_RUNNER_TOTOMINAL_SSHD_PORT="$TOTOMINAL_SSHD_PORT"
 export TEST_RUNNER_TOTOMINAL_SSHD_DIR="$TOTOMINAL_SSHD_DIR"
 export TEST_RUNNER_TOTOMINAL_SSHD_USER="$TOTOMINAL_SSHD_USER"
@@ -84,7 +86,13 @@ if xcodebuild build -project "$root/Totominal.xcodeproj" -scheme Totominal -conf
         echo "release exit 1: a test hook is in the release binary" | tee -a "$results/exit-codes.txt"
         status=1
     else
-        echo "release exit 0, no test hooks in the binary" | tee -a "$results/exit-codes.txt"
+        if python3 -I "$root/scripts/check-privacy.py" "$app/Totominal" "$app/PrivacyInfo.xcprivacy" \
+            > "$results/privacy-apis.txt" 2>&1; then
+            echo "release exit 0, no test hooks, required-reason APIs declared" | tee -a "$results/exit-codes.txt"
+        else
+            echo "release exit 1: privacy manifest check failed" | tee -a "$results/exit-codes.txt"
+            status=1
+        fi
     fi
 else
     echo "release exit 1" | tee -a "$results/exit-codes.txt"
@@ -94,13 +102,7 @@ fi
 if run build "$ipad" build-for-testing; then
     run ipad-13 "$ipad" test-without-building -resultBundlePath "$work/bundles/ipad-13.xcresult"
     if [ -n "$iphone" ]; then
-        run iphone "$iphone" test-without-building -resultBundlePath "$work/bundles/iphone.xcresult" \
-            -only-testing:TotominalUITests/PracticeShellTests \
-            -only-testing:TotominalUITests/CompletionTests/testTappingChipsCompletesPathsAndBranches \
-            -only-testing:TotominalUITests/WorkspaceTests/testTabsKeepIndependentSessions \
-            -only-testing:TotominalUITests/AppearanceTests/testChoosingAThemeRecoloursTheTerminal \
-            -only-testing:TotominalUITests/SSHTests/testKeySignInParallelSessionsAndRemoteCompletion \
-            -only-testing:TotominalUITests/StoreScreenshotTests
+        run iphone "$iphone" test-without-building -resultBundlePath "$work/bundles/iphone.xcresult"
     else
         echo "no iPhone simulator for iOS $os" | tee -a "$results/exit-codes.txt"
         status=1

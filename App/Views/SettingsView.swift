@@ -62,7 +62,7 @@ struct SettingsView: View {
                     NavigationLink("Help") { HelpView() }.accessibilityIdentifier("help-link")
                     NavigationLink("Privacy") { PrivacyView() }.accessibilityIdentifier("privacy-link")
                     NavigationLink("About \(AppInfo.name)") { AboutView() }.accessibilityIdentifier("about-link")
-                    NavigationLink("Acknowledgements") { AcknowledgementsView() }
+                    NavigationLink("Acknowledgements") { AcknowledgementsView() }.accessibilityIdentifier("acknowledgements-link")
                 }
             }
             .navigationTitle("Settings")

@@ -16,6 +16,8 @@ public enum HostKeyVerdict: Equatable, Sendable {
     case unknown(fingerprint: String)
     /// Differs from the saved key. The connection must be blocked.
     case changed(oldFingerprint: String, newFingerprint: String)
+    /// The saved keys can't be read yet, so nothing can be checked. Block, don't ask.
+    case unavailable
 }
 
 /// Saved host keys, keyed by host and port. Safe to use from any thread.
@@ -37,8 +39,10 @@ public final class KnownHosts: @unchecked Sendable {
     public func verdict(host: String, port: Int, publicKey: String) -> HostKeyVerdict {
         let offered = Self.canonical(publicKey)
         let fingerprint = sshFingerprint(ofPublicKeyLine: offered) ?? "unreadable"
+        reloadIfUnreadable()
         lock.lock()
         defer { lock.unlock() }
+        if file?.isUnreadable == true { return .unavailable }
         guard let saved = entries[Self.key(host: host, port: port)] else {
             return .unknown(fingerprint: fingerprint)
         }
@@ -54,6 +58,16 @@ public final class KnownHosts: @unchecked Sendable {
 
     public func forget(host: String, port: Int) {
         update { $0[Self.key(host: host, port: port)] = nil }
+    }
+
+    /// Loads again after a failed load, keeping anything added since.
+    public func reloadIfUnreadable() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let file, file.isUnreadable else { return }
+        if let saved = file.load() {
+            entries = saved.merging(entries) { old, _ in old }
+        }
     }
 
     public var all: [(hostAndPort: String, fingerprint: String)] {

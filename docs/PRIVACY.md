@@ -1,0 +1,46 @@
+# Totominal privacy policy
+
+Effective 22 December 2026
+
+Totominal is an SSH terminal for iPad and iPhone. It has no accounts, analytics, advertising
+or tracking. **The developer collects no data from the app.**
+
+## What stays on your device
+
+- **Hosts, settings, open tabs, trusted host keys and command history** are stored in the
+  app's private storage. They are included in your device backups.
+- **Private keys, and passwords you choose to save,** are kept in the system Keychain. They
+  can be read only on this device while it is unlocked, and are not synced to iCloud.
+- **Command history** helps the app suggest commands. Lines that look like they contain a
+  password, token or other secret are left out, as are destructive commands. No filter is
+  perfect, so you can clear the history at any time in Settings.
+
+## What leaves your device
+
+Only the SSH connections you make to the computers you add. To suggest file names, commands
+and Git branches, the app lists them on that computer over the same connection. The results
+are not sent anywhere else.
+
+If a computer shows a web link and you tap it, the link opens in your browser.
+
+Your network or VPN provider, and the computers you connect to, have their own policies.
+
+## Removing your data
+
+Delete hosts and keys in the app, and clear history in Settings. If you delete the app, the
+system may keep its Keychain items. Totominal erases any left over if you install it again.
+
+## Apple
+
+If you have chosen to share analytics with app developers in your device settings, Apple may
+give the developer crash reports and usage statistics. Apple's privacy policy covers these.
+
+## Children
+
+The app is a general-purpose tool and collects no data from anyone, including children.
+
+## Changes and questions
+
+Changes to this policy are published on this page, and its history is public in this
+repository. For questions, [open an issue](https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues).
+Issues are public, so please don't include passwords, keys or private addresses.

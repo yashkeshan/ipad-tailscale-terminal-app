@@ -5,8 +5,13 @@ import XCTest
 final class SSHTests: AppTestCase {
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
 
+    /// CI sets `TOTOMINAL_REQUIRE_SERVERS=1`, so there a missing server is a failure.
     private func setting(_ name: String) throws -> String {
-        try XCTUnwrap(environment[name].flatMap { $0.isEmpty ? nil : $0 }, "\(name) is not set")
+        let value = environment[name].flatMap { $0.isEmpty ? nil : $0 }
+        if value == nil && environment["TOTOMINAL_REQUIRE_SERVERS"] != "1" {
+            throw XCTSkip("SSH test servers aren't running: \(name) is not set")
+        }
+        return try XCTUnwrap(value, "\(name) is not set")
     }
 
     private func openHostForm() {

@@ -9,7 +9,9 @@ struct PaneView: View {
     let theme: AppTheme
     let isFocused: Bool
     let showsFocusRing: Bool
+    #if DEBUG
     @State private var transcript = ""
+    #endif
 
     private var isModalOpen: Bool {
         window.showingSettings || window.showingHelp || window.showingKeys || window.showingFind
@@ -36,7 +38,10 @@ struct PaneView: View {
                 }
             }
             .onChange(of: session.controller.outputRevision, initial: true) {
-                transcript = session.visibleText
+                #if DEBUG
+                // Only the UI tests read this copy of the screen.
+                if UITestSupport.isActive { transcript = session.visibleText }
+                #endif
                 session.updateGhost()
             }
             .onChange(of: session.controller.ghost) { session.updateGhost() }

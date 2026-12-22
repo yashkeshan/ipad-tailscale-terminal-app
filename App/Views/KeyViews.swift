@@ -196,7 +196,7 @@ private struct KeyDetailView: View {
     }
 
     private func copy(_ text: String, _ message: String) {
-        UIPasteboard.general.string = text
+        AppPasteboard.current.string = text
         copied = message
     }
 }

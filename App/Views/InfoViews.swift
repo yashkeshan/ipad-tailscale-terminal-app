@@ -4,6 +4,7 @@ import SwiftUI
 private struct TextPage: View {
     let title: String
     let sections: [(String, String)]
+    var link: (title: String, url: URL)?
 
     var body: some View {
         ScrollView {
@@ -14,6 +15,10 @@ private struct TextPage: View {
                         Text(text).textSelection(.enabled)
                     }
                     .accessibilityElement(children: .combine)
+                }
+                if let link {
+                    Link(link.title, destination: link.url)
+                        .accessibilityIdentifier("page-link")
                 }
             }
             .padding()
@@ -40,14 +45,18 @@ struct HelpView: View {
     }
 }
 
+/// The same text as docs/PRIVACY.md.
 struct PrivacyView: View {
     var body: some View {
         TextPage(title: "Privacy", sections: [
-            ("No data collected", "This app has no accounts, analytics, advertising or tracking, and its developer receives nothing from it."),
-            ("What stays on your device", "Hosts, settings, trusted host keys and command history are stored on this device. Passwords (only if you choose to save them) and private keys are kept in the Keychain, readable only on this device while it is unlocked."),
-            ("What leaves your device", "Only the SSH connections to the computers you add. To suggest file names, commands and branches, the app lists them on that computer over the same connection."),
-            ("Removing your data", "Delete hosts and keys in the app, clear history in Settings, or delete the app."),
-        ])
+            ("No data collected", "Totominal is an SSH terminal for iPad and iPhone. It has no accounts, analytics, advertising or tracking. The developer collects no data from the app."),
+            ("What stays on your device", "Hosts, settings, open tabs, trusted host keys and command history are stored in the app's private storage. They are included in your device backups.\n\nPrivate keys, and passwords you choose to save, are kept in the system Keychain. They can be read only on this device while it is unlocked, and are not synced to iCloud.\n\nCommand history helps the app suggest commands. Lines that look like they contain a password, token or other secret are left out, as are destructive commands. No filter is perfect, so you can clear the history at any time in Settings."),
+            ("What leaves your device", "Only the SSH connections you make to the computers you add. To suggest file names, commands and Git branches, the app lists them on that computer over the same connection. The results are not sent anywhere else.\n\nIf a computer shows a web link and you tap it, the link opens in your browser.\n\nYour network or VPN provider, and the computers you connect to, have their own policies."),
+            ("Removing your data", "Delete hosts and keys in the app, and clear history in Settings. If you delete the app, the system may keep its Keychain items. Totominal erases any left over if you install it again."),
+            ("Apple", "If you have chosen to share analytics with app developers in your device settings, Apple may give the developer crash reports and usage statistics. Apple's privacy policy covers these."),
+            ("Children", "The app is a general-purpose tool and collects no data from anyone, including children."),
+            ("Changes and questions", "Changes to this policy are published with the source code, where its history is public. For questions, open an issue. Issues are public, so please don't include passwords, keys or private addresses."),
+        ], link: ("Questions", URL(string: "https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues")!))
     }
 }
 
@@ -68,13 +77,30 @@ struct AboutView: View {
     }
 }
 
+/// The licence texts of the code and themes built into the app.
 struct AcknowledgementsView: View {
+    @State private var paragraphs: [String] = []
+
     var body: some View {
-        TextPage(title: "Acknowledgements", sections: [
-            ("SwiftTerm", "Terminal emulation by Miguel de Icaza and contributors. MIT License."),
-            ("SwiftNIO, SwiftNIO SSH, Transport Services, Swift Crypto", "Apple Inc. and the SwiftNIO project authors. Apache License 2.0."),
-            ("Colour themes", "From the iTerm2-Color-Schemes collection by Mark Badolato and the theme authors. MIT License."),
-        ])
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                    Text(paragraph)
+                        .font(.footnote)
+                        .textSelection(.enabled)
+                }
+            }
+            .padding()
+            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Acknowledgements")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard let url = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt"),
+                  let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+            paragraphs = text.components(separatedBy: "\n\n")
+        }
     }
 }
 

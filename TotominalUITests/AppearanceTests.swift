@@ -68,6 +68,12 @@ final class AppearanceTests: AppTestCase {
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("privacy")
         app.navigationBars.buttons.firstMatch.tap()
+        let acknowledgements = element("acknowledgements-link")
+        for _ in 0..<5 where !(acknowledgements.exists && acknowledgements.isHittable) { app.swipeUp() }
+        tap(acknowledgements)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Miguel de Icaza"))
+            .firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
         tap(element("about-link"))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Version 1.0"))
             .firstMatch.waitForExistence(timeout: 10))

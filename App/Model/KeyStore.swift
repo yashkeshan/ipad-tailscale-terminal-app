@@ -81,8 +81,13 @@ final class KeyStore {
         guard keychain.set(try JSONEncoder().encode(stored), account: account(id)) else {
             throw KeyStoreError.couldNotSave
         }
+        do {
+            try file.save(keys + [key])
+        } catch {
+            keychain.remove(account: account(id))
+            throw error
+        }
         keys.append(key)
-        try file.save(keys)
         return key
     }
 
@@ -104,9 +109,16 @@ final class KeyStore {
     }
 
     func delete(_ id: UUID) {
+        let remaining = keys.filter { $0.id != id }
+        guard (try? file.save(remaining)) != nil else { return }
+        keys = remaining
         keychain.remove(account: account(id))
-        keys.removeAll { $0.id == id }
-        try? file.save(keys)
+    }
+
+    var isUnreadable: Bool { file.isUnreadable }
+
+    func reloadIfUnreadable() {
+        if file.isUnreadable, let saved = file.load() { keys = saved }
     }
 
     private func account(_ id: UUID) -> String { "key.\(id.uuidString)" }

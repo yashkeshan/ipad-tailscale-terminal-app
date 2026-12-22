@@ -13,6 +13,8 @@ public enum DisconnectReason: Error, Equatable, Sendable {
     case unsupportedAlgorithms
     case keyUnavailable
     case hostKeyRejected
+    /// The saved host keys can't be read, so the server can't be checked.
+    case knownHostsUnavailable
     case hostKeyChanged(oldFingerprint: String, newFingerprint: String)
     case connectionLost
     case failed(String)
@@ -31,6 +33,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
         case .unsupportedAlgorithms: "This server offers no encryption method Totominal supports."
         case .keyUnavailable: "The SSH key for this host is missing on this iPad."
         case .hostKeyRejected: "You didn't trust the server's key, so nothing was sent."
+        case .knownHostsUnavailable: "The saved server keys can't be read yet, so nothing was sent."
         case .hostKeyChanged: "The server's key has changed. The connection was blocked."
         case .connectionLost: "The connection was lost."
         case .failed(let detail): "The connection failed: \(detail)"
@@ -55,6 +58,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
             "Totominal needs an Ed25519 or ECDSA host key and AES-GCM. RSA-only servers aren't supported."
         case .keyUnavailable: "Edit the host and pick another key."
         case .hostKeyRejected: "Reconnect and compare the fingerprint with the one on your server."
+        case .knownHostsUnavailable: "Unlock this device, then reconnect."
         case .hostKeyChanged:
             "This can mean the server was reinstalled, or that someone is intercepting the connection. Replace the saved key only if you know why it changed."
         case .connectionLost: "Reconnect. Turn on “Resume with tmux” to keep your work running across drops."

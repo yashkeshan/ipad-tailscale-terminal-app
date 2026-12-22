@@ -26,7 +26,7 @@ enum UITestSupport {
         if arguments.contains("-ui-test-sample-hosts") {
             // Made-up computers for screenshots.
             for (name, address) in [("studio", "studio.tail0000.ts.net"), ("spark", "100.64.0.10"), ("homelab", "homelab.local")] {
-                model.save(HostProfile(name: name, hostname: address, username: "me", auth: .none), password: "")
+                _ = model.save(HostProfile(name: name, hostname: address, username: "me", auth: .none), password: "")
             }
         }
         if let port = environment["TOTOMINAL_TEST_STALE_HOST_PORT"].flatMap(Int.init),
@@ -35,7 +35,7 @@ enum UITestSupport {
             model.knownHosts.trust(host: "127.0.0.1", port: port, publicKey: other)
         }
         if let text = environment["TOTOMINAL_TEST_PASTEBOARD"] {
-            UIPasteboard.general.string = text
+            AppPasteboard.current.string = text
         }
     }
 }

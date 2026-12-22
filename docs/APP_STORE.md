@@ -1,0 +1,134 @@
+# App Store submission
+
+Text to paste into App Store Connect, and the steps only the account holder can do.
+Check every claim here against the build you upload.
+
+## Listing
+
+| Field | Value |
+| --- | --- |
+| Name | Totominal |
+| Subtitle | SSH terminal with suggestions |
+| Bundle ID | `io.github.yashkeshan.totominal` |
+| SKU | `totominal-ios` |
+| Primary category | Developer Tools |
+| Secondary category | Utilities |
+| Price | Free, no in-app purchases |
+| Support URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/SUPPORT.md |
+| Privacy policy URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/PRIVACY.md |
+
+### Keywords
+
+```
+shell,tmux,remote,server,linux,console,command line,autocomplete,devops,homelab,split,tabs,cli
+```
+
+### Promotional text
+
+```
+Work with the computers you own from your iPad or iPhone. Totominal suggests commands, files and branches as you type, and you can try it offline.
+```
+
+### Description
+
+```
+Totominal is an SSH terminal for iPad and iPhone that helps you type less.
+
+As you work, it suggests the rest of your command: from what you ran before, from a built-in list of common tools, and from the files, commands and Git branches on the computer you are connected to. Take a suggestion with one key or one tap. Totominal never presses Return for you.
+
+WORK IN PARALLEL
+• Tabs, split panes and several windows, each with its own live session
+• Familiar shortcuts: ⌘T, ⌘D, ⌘W, ⌘F and more
+• Optional tmux resume, so work keeps running when your iPad sleeps
+
+MADE FOR A REAL TERMINAL
+• True colour, mouse support, international text and emoji
+• Find in scrollback, tappable links, adjustable text size
+• Extra key row for when you have no keyboard attached
+
+28 COLOUR THEMES
+• Catppuccin, Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized and more
+• A theme colours the whole app, and can follow light and dark mode
+• Give each computer its own theme, so you always know where you are
+
+YOUR NETWORK, YOUR KEYS
+• Connect over your home network or the VPN you already use
+• Sign in with a password, a key made on your device, or Tailscale SSH
+• New computers ask before you trust them, and a changed server key is blocked
+• Private keys are kept in the Keychain on your device
+
+TRY IT WITHOUT A COMPUTER
+The built-in practice shell is simulated and works offline, so you can explore every feature first.
+
+PRIVATE AND OPEN SOURCE
+No accounts, ads, analytics or tracking. The source code is public.
+
+You need a computer that runs an SSH server. RSA keys, passphrase-protected key files and one-time-code sign-in are not supported. Totominal is not made by or affiliated with Tailscale.
+```
+
+### Review notes
+
+```
+Totominal is an SSH terminal. It connects only to computers the user owns and adds. It needs no account.
+
+HOW TO REVIEW WITHOUT A SERVER
+1. Open the app and tap "Try the Practice Shell". It is simulated on the device, works offline and executes nothing.
+2. Type "git " or "ls ". Suggestions appear in the bar and as grey text at the cursor. Tap one, or press Right Arrow on a keyboard. Accepting one never presses Return.
+3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
+4. Open a second tab, then split it. Each pane is a separate session.
+5. In Settings, choose another theme. The whole app changes colour.
+
+ABOUT THE APP
+- It does not provide or configure a VPN and uses no Network Extension. Users may reach their computers over a VPN they already have.
+- "Tailscale SSH" in the host form is the SSH "none" sign-in method that Tailscale's SSH server uses. The app contains no Tailscale code and is not affiliated with Tailscale.
+- It downloads and runs no code on the device. Commands run on the user's own computer.
+- The local network permission is used only to reach computers the user adds.
+- To suggest file names, commands and Git branches, the app runs three fixed, read-only listing commands on the connected computer.
+- It has no background modes. The system suspends connections in the background.
+- It collects no data.
+```
+
+## Questions App Store Connect asks
+
+| Question | Answer |
+| --- | --- |
+| App privacy | "No, we do not collect data from this app" |
+| Age rating | Answer "None" or "No" to every content question. The app has no built-in browser, chat between users, or user content |
+| Third-party content | The colour themes and libraries are open source. See Acknowledgements in the app |
+| Encryption | The app uses encryption. **You must answer this yourself.** See below |
+| EU trader status | **You must decide this yourself.** Apple asks every developer |
+
+**Encryption.** The app uses standard algorithms for SSH. The protocol comes from Apple's
+open-source SwiftNIO SSH. On iOS the cryptography comes from Apple's CryptoKit, through Swift
+Crypto. The app has no proprietary encryption. `ITSAppUsesNonExemptEncryption` is left unset
+on purpose, so App Store Connect asks you for each build. The answer is a legal declaration by
+the account holder. Read Apple's
+[export compliance overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance),
+which also covers France, and get advice if you are unsure.
+
+## Screenshots
+
+Apple accepts 1 to 10 per device size, with no transparency.
+
+| Device | Size in pixels |
+| --- | --- |
+| iPad 13-inch (required) | 2064 × 2752 or 2752 × 2064 |
+| iPhone, medium display (required) | 1206 × 2622 |
+
+Use only practice-shell content or made-up hosts.
+
+## Owner checklist
+
+1. Join the paid Apple Developer Program. A free "Personal Team" can't publish.
+2. Accept the latest agreement in App Store Connect.
+3. Register the bundle ID, then create the app record. This is also what claims the name.
+4. Check trademarks. A US filing for "Totominal Studio" (serial 90461385, branding services)
+   exists; it was found by a web search and its record has not been read.
+5. Add contact details, such as an email address, to `docs/SUPPORT.md`. Apple says the support
+   page must lead to actual contact information, and public issues alone may not be enough.
+6. Fill in the copyright line with your legal name, and your contact details for App Review.
+7. In Xcode, choose your team under Signing & Capabilities.
+8. Choose Any iOS Device, then Product > Archive, then Distribute App.
+9. Install the build through TestFlight and test it on a real iPad, on your own network. The
+   simulator can't check the Secure Enclave, a real VPN or a physical keyboard.
+10. Paste the text above, add the screenshots, answer the questions, and submit.

@@ -43,7 +43,7 @@ jobs:
   simulator:
     name: App and tests on iOS simulators
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 150
     permissions:
       contents: write
     steps:

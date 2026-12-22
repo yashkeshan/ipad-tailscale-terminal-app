@@ -96,6 +96,9 @@ final class HostKeyDelegate: NIOSSHClientServerAuthenticationDelegate, @unchecke
         switch knownHosts.verdict(host: host, port: port, publicKey: line) {
         case .trusted:
             validationCompletePromise.succeed(())
+        case .unavailable:
+            rejected(.knownHostsUnavailable)
+            validationCompletePromise.fail(DisconnectReason.knownHostsUnavailable)
         case .changed(let old, let new):
             let reason = DisconnectReason.hostKeyChanged(oldFingerprint: old, newFingerprint: new)
             rejected(reason)

@@ -14,13 +14,25 @@ struct Keychain: Sendable {
         ]
     }
 
-    @discardableResult
+    /// Replaces the value in place, so a failure leaves the old one.
     func set(_ data: Data, account: String) -> Bool {
-        SecItemDelete(query(account) as CFDictionary)
-        var item = query(account)
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        let values: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
+        var status = SecItemUpdate(query(account) as CFDictionary, values as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query(account).merging(values) { _, new in new } as CFDictionary, nil)
+        }
+        return status == errSecSuccess
+    }
+
+    /// Deletes everything this app stored, for a fresh install.
+    func removeAll() {
+        SecItemDelete([
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+        ] as CFDictionary)
     }
 
     func data(account: String) -> Data? {

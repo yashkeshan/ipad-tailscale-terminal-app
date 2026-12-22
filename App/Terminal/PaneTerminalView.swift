@@ -28,12 +28,19 @@ final class PaneTerminalView: TerminalView {
         super.pressesBegan(presses, with: event)
     }
 
+    // SwiftTerm's own copy and paste use the general clipboard directly.
     override func paste(_ sender: Any?) {
-        guard confirmsRiskyPaste, let text = UIPasteboard.general.string, ShellText.pasteNeedsConfirmation(text) else {
-            super.paste(sender)
-            return
+        guard let text = AppPasteboard.current.string else { return }
+        if confirmsRiskyPaste, ShellText.pasteNeedsConfirmation(text) {
+            onRiskyPaste?(text)
+        } else {
+            pasteText(text)
         }
-        onRiskyPaste?(text)
+    }
+
+    override func copy(_ sender: Any?) {
+        if let text = getSelection(), !text.isEmpty { AppPasteboard.current.string = text }
+        clearSelection()
     }
 
     func showGhost(_ text: String) {

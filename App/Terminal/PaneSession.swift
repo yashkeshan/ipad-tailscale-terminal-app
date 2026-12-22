@@ -34,7 +34,8 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         target = pane.target
         self.model = model
         title = model.title(of: pane.target)
-        view = PaneTerminalView(frame: CGRect(x: 0, y: 0, width: 640, height: 400))
+        view = PaneTerminalView(
+            frame: CGRect(x: 0, y: 0, width: 640, height: 400), font: nil, options: TerminalDefaults.options)
         let historyKey: String
         switch pane.target {
         case .practice: historyKey = "practice"
@@ -259,7 +260,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func clipboardCopy(source: TerminalView, content: Data) {
         guard allowsRemoteClipboard, let text = String(data: content, encoding: .utf8) else { return }
-        UIPasteboard.general.string = text
+        AppPasteboard.current.string = text
     }
 
     func clipboardRead(source: TerminalView) -> Data? {

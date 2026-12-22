@@ -64,6 +64,22 @@ public final class HistoryStore: @unchecked Sendable {
         try? file?.save(hosts)
     }
 
+    /// Loads again after a failed load, keeping what was run since.
+    public func reloadIfUnreadable() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let file, file.isUnreadable, let saved = file.load() else { return }
+        for (host, recent) in hosts {
+            var entries = saved[host] ?? []
+            entries.removeAll { old in recent.contains { $0.command == old.command } }
+            hosts[host] = entries + recent
+        }
+        for (host, entries) in saved where hosts[host] == nil {
+            hosts[host] = entries
+        }
+        try? file.save(hosts)
+    }
+
     public func entries(host: String) -> [HistoryEntry] {
         lock.lock()
         defer { lock.unlock() }

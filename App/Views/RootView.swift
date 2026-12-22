@@ -1,5 +1,6 @@
 import TotominalKit
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -40,13 +41,23 @@ struct RootView: View {
             .interactiveDismissDisabled()
         }
         .onAppear(perform: restore)
+        .onChange(of: model.storageReady) { restore() }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.protectedDataDidBecomeAvailableNotification)
+        ) { _ in
+            model.reloadUnreadableStorage()
+        }
         .onChange(of: window.workspace) { _, workspace in
+            guard restored else { return }
             savedWorkspace = (try? JSONEncoder().encode(workspace)) ?? Data()
             model.remember(workspace)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { model.enteredBackground() }
-            if phase == .active { model.enteredForeground() }
+            if phase == .active {
+                model.enteredForeground()
+                model.reloadUnreadableStorage()
+            }
         }
     }
 
@@ -56,9 +67,11 @@ struct RootView: View {
 
     private func restore() {
         guard !restored else { return }
-        restored = true
         window.attach(model)
-        window.workspace = model.restoredWorkspace(from: savedWorkspace)
+        guard let workspace = model.restoredWorkspace(from: savedWorkspace) else { return }
+        restored = true
+        guard window.workspace.tabs.isEmpty else { return }
+        window.workspace = workspace
         // The practice shell starts itself. Real computers wait to be asked.
         for pane in window.workspace.allPanes where pane.target == .practice {
             model.session(for: pane).connect()

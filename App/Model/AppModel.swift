@@ -20,6 +20,8 @@ final class AppModel {
     }
 
     private(set) var hosts: [HostProfile]
+    /// False while saved data exists but can't be read, as before the first unlock.
+    private(set) var storageReady = true
     let keys: KeyStore
     @ObservationIgnored let history: HistoryStore
     @ObservationIgnored let knownHosts: KnownHosts
@@ -39,6 +41,11 @@ final class AppModel {
         if UITestSupport.isActive { service += ".uitest.\(folder.lastPathComponent)" }
         #endif
         keychain = Keychain(service: service)
+        // iOS keeps Keychain items after an app is deleted, so clear any that are left over.
+        if InstallMarker.claimFreshInstall(
+            folder: folder, dataFiles: ["settings.json", "hosts.json", "keys.json", "known_hosts.json"]) {
+            keychain.removeAll()
+        }
         settingsFile = JSONFile(url: folder.appendingPathComponent("settings.json"))
         hostsFile = JSONFile(url: folder.appendingPathComponent("hosts.json"))
         workspaceFile = JSONFile(url: folder.appendingPathComponent("workspace.json"))
@@ -47,6 +54,8 @@ final class AppModel {
         history = HistoryStore(url: folder.appendingPathComponent("history.json"))
         knownHosts = KnownHosts(url: folder.appendingPathComponent("known_hosts.json"))
         keys = KeyStore(folder: folder, keychain: keychain)
+        _ = workspaceFile.load()
+        storageReady = canReadEverything
         #if DEBUG
         if UITestSupport.isActive { UITestSupport.configure(self) }
         #endif
@@ -68,26 +77,49 @@ final class AppModel {
     }
 
     /// - Parameter password: a new password to remember, when the profile asks to save one.
-    func save(_ host: HostProfile, password: String) {
-        if let index = hosts.firstIndex(where: { $0.id == host.id }) {
-            hosts[index] = host
-        } else {
-            hosts.append(host)
+    /// - Returns: what went wrong, or nil.
+    func save(_ host: HostProfile, password: String) -> String? {
+        var updated = hosts.filter { $0.id != host.id }
+        updated.append(host)
+        updated.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        do {
+            try hostsFile.save(updated)
+        } catch {
+            return error.localizedDescription
         }
-        hosts.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
-        try? hostsFile.save(hosts)
+        hosts = updated
         if host.auth != .password || !host.savePassword {
             keychain.remove(account: passwordAccount(host.id))
-        } else if !password.isEmpty {
-            keychain.set(Data(password.utf8), account: passwordAccount(host.id))
+        } else if !password.isEmpty, !keychain.set(Data(password.utf8), account: passwordAccount(host.id)) {
+            return "The host was saved, but the password couldn't be stored in the Keychain. Any earlier password is unchanged."
         }
+        return nil
     }
 
     func delete(_ host: HostProfile) {
+        let remaining = hosts.filter { $0.id != host.id }
+        guard (try? hostsFile.save(remaining)) != nil else { return }
+        hosts = remaining
         keychain.remove(account: passwordAccount(host.id))
         history.clear(host: host.id.uuidString)
-        hosts.removeAll { $0.id == host.id }
-        try? hostsFile.save(hosts)
+    }
+
+    // MARK: Storage that couldn't be read
+
+    private var canReadEverything: Bool {
+        !settingsFile.isUnreadable && !hostsFile.isUnreadable && !workspaceFile.isUnreadable && !keys.isUnreadable
+    }
+
+    /// Called once the device is unlocked, and when the app becomes active.
+    func reloadUnreadableStorage() {
+        knownHosts.reloadIfUnreadable()
+        history.reloadIfUnreadable()
+        guard !storageReady else { return }
+        if settingsFile.isUnreadable, let saved = settingsFile.load() { settings = saved }
+        if hostsFile.isUnreadable, let saved = hostsFile.load() { hosts = saved }
+        keys.reloadIfUnreadable()
+        if workspaceFile.isUnreadable { _ = workspaceFile.load() }
+        storageReady = canReadEverything
     }
 
     func savedPassword(_ host: UUID) -> String? {
@@ -168,7 +200,9 @@ final class AppModel {
 
     // MARK: Restoring and suspension
 
-    func restoredWorkspace(from data: Data) -> Workspace {
+    /// Nil until the hosts can be read, so tabs for them aren't thrown away.
+    func restoredWorkspace(from data: Data) -> Workspace? {
+        guard storageReady else { return nil }
         var workspace = (try? JSONDecoder().decode(Workspace.self, from: data)) ?? Workspace()
         if workspace.tabs.isEmpty, !lastWorkspaceTaken {
             workspace = workspaceFile.load() ?? Workspace()
@@ -179,6 +213,7 @@ final class AppModel {
     }
 
     func remember(_ workspace: Workspace) {
+        guard storageReady else { return }
         try? workspaceFile.save(workspace)
     }
 
