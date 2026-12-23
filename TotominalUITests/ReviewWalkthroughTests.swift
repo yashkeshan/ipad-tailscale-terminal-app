@@ -16,21 +16,18 @@ final class ReviewWalkthroughTests: AppTestCase {
         expectTerminal("guest@practice")
         terminal.tap()
 
-        // 2. Type "git " or "ls ": chips and grey text appear; accepting never runs.
+        // 2. Type "git ", then "git stat": the bar and grey text appear; accepting never runs.
         type("git ")
         XCTAssertTrue(app.buttons["suggestion-status"].waitForExistence(timeout: 20))
-        wait(for: ghost, "label != %@", "ghost:")
         tap(app.buttons["suggestion-status"])
         expectTerminal("$ git status")
         expectNotInTerminal("not a git repository")
         type("\n")
         expectTerminal("not a git repository")
-        type("ls ")
-        XCTAssertTrue(app.buttons["suggestion-projects/"].waitForExistence(timeout: 20))
-        wait(for: ghost, "label != %@", "ghost:")
-        let grey = String(ghost.label.dropFirst("ghost:".count))
+        type("git stat")
+        wait(for: ghost, "label == %@", "ghost:us")
         app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
-        expectTerminal("$ ls " + grey)
+        wait(for: ghost, "label == %@", "ghost:")
         type("\n")
 
         // 3. help, colors, unicode, top and password-demo.
