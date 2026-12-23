@@ -71,7 +71,7 @@ final class AssistantTests: AppTestCase {
         tap(app.buttons["more"])
         tap(app.buttons["App Settings"])
         let link = element("pinned-link")
-        for _ in 0..<6 where !(link.exists && link.isHittable) { app.swipeUp() }
+        scrollTo(link)
         tap(link)
         XCTAssertTrue(app.staticTexts["echo from-the-assistant"].waitForExistence(timeout: 10))
     }

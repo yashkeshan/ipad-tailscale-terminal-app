@@ -126,8 +126,10 @@ enum UITestSupport {
     static func configure(_ model: AppModel) {
         // XCTest counts UIKit's animations and sometimes misses the end of one. It then waits a
         // minute at every step for an app that is doing nothing. An iPhone's menus don't work
-        // without animations, and it has few such waits.
-        if UIDevice.current.userInterfaceIdiom == .pad { UIView.setAnimationsEnabled(false) }
+        // without animations, so there only the tests that need no menu ask for this.
+        if UIDevice.current.userInterfaceIdiom == .pad || arguments.contains("-ui-test-still") {
+            UIView.setAnimationsEnabled(false)
+        }
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }
         if arguments.contains("-ui-test-key-row") { model.settings.keyRow = .always }
         // Colours stay the same at any time of day, unless a test asks for warmth.

@@ -67,7 +67,7 @@ final class ReviewWalkthroughTests: AppTestCase {
         tap(app.buttons["App Settings"])
         tap(element("light-theme"))
         let dracula = app.buttons["theme-dracula"]
-        for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
+        scrollTo(dracula)
         tap(dracula)
         app.navigationBars.buttons.firstMatch.tap()
         tap(app.buttons["settings-done"])

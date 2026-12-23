@@ -150,7 +150,7 @@ final class SSHTests: AppTestCase {
     }
 
     func testPasswordSignIn() throws {
-        launch()
+        launch(["-ui-test-still"])
         openHostForm()
         fillHost(name: "pw", port: try setting("TOTOMINAL_PASSWORD_PORT"), user: "tester")
         saveAndOpen("pw")
@@ -169,7 +169,7 @@ final class SSHTests: AppTestCase {
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         let port = try setting("TOTOMINAL_PASSWORD_PORT")
         let password = try setting("TOTOMINAL_PASSWORD")
-        launch(environment: state)
+        launch(["-ui-test-still"], environment: state)
         openHostForm()
         fillHost(name: "keeper", port: port, user: "tester")
         saveAndOpen("keeper")

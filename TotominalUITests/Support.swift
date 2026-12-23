@@ -44,11 +44,19 @@ class AppTestCase: XCTestCase {
     /// debug builds under test listen for, until the app counts it, so that the key under test
     /// is not that first one. Call it with a terminal focused, before a shortcut that follows
     /// typing or a tap on the terminal. The shortcut itself is never retried.
+    ///
+    /// The on-screen keyboard leaves only after a second key. Keys can get lost meanwhile, and
+    /// the terminal's new size ends a selection, so this first sends keys until it is gone.
     func primeHardwareKeyboard(file: StaticString = #filePath, line: UInt = #line) {
         guard !isPhone else { return }
         guard keyLog.waitForExistence(timeout: 10) else {
             XCTFail("priming: no key log to read; is a terminal focused?", file: file, line: line)
             return
+        }
+        let screenKeyboard = app.keyboards.firstMatch
+        for _ in 0..<4 where screenKeyboard.exists {
+            app.typeKey("p", modifierFlags: [.control, .option, .command])
+            _ = screenKeyboard.waitForNonExistence(timeout: 2)
         }
         let before = keyCount("prime")
         for _ in 0..<4 {
@@ -109,9 +117,11 @@ class AppTestCase: XCTestCase {
         terminal.tap()
     }
 
+    /// Down the page, then back up for something passed while the page was still moving.
     func scrollTo(_ element: XCUIElement) {
-        for _ in 0..<5 where !(element.exists && element.isHittable) {
-            app.swipeUp()
+        for turn in 0..<10 where !(element.exists && element.isHittable) {
+            if turn < 6 { app.swipeUp() } else { app.swipeDown(velocity: .slow) }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
     }
 

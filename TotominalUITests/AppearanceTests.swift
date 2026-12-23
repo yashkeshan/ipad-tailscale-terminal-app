@@ -13,7 +13,7 @@ final class AppearanceTests: AppTestCase {
         tap(element("theme"))
         snapshot("theme-gallery")
         let dracula = app.buttons["theme-dracula"]
-        for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
+        scrollTo(dracula)
         tap(dracula)
         XCTAssertTrue(dracula.isSelected)
         app.navigationBars.buttons.firstMatch.tap()
@@ -31,7 +31,7 @@ final class AppearanceTests: AppTestCase {
         tap(app.switches["match-system"].switches.firstMatch)
         tap(element("theme"))
         let dracula = app.buttons["theme-dracula"]
-        for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
+        scrollTo(dracula)
         tap(dracula)
         app.navigationBars.buttons.firstMatch.tap()
         expectPageColour(0x282A36, not: 0xFBF4E7, of: "settings-form", share: 0.1)
@@ -91,14 +91,14 @@ final class AppearanceTests: AppTestCase {
         expectTerminal("guest@practice")
         openSettings()
         let privacy = element("privacy-link")
-        for _ in 0..<5 where !(privacy.exists && privacy.isHittable) { app.swipeUp() }
+        scrollTo(privacy)
         tap(privacy)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "No data collected"))
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("privacy")
         app.navigationBars.buttons.firstMatch.tap()
         let acknowledgements = element("acknowledgements-link")
-        for _ in 0..<5 where !(acknowledgements.exists && acknowledgements.isHittable) { app.swipeUp() }
+        scrollTo(acknowledgements)
         tap(acknowledgements)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Miguel de Icaza"))
             .firstMatch.waitForExistence(timeout: 10))
