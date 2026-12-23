@@ -10,7 +10,7 @@ import UIKit
 final class TestLog {
     static let shared = TestLog()
     private(set) var events: [String] = []
-    private(set) var shiftPresses = 0
+    private(set) var primes = 0
     private(set) var heldListShown = 0
     private(set) var heldListHidden = 0
     var clipboard: String?
@@ -18,7 +18,7 @@ final class TestLog {
 
     /// What the "keys" probe shows. The long name lets CI find these hooks in a binary.
     var summary: String {
-        "totominal-ui-test-keys-probe shift=\(shiftPresses) shown=\(heldListShown) hidden=\(heldListHidden)\n"
+        "totominal-ui-test-keys-probe prime=\(primes) shown=\(heldListShown) hidden=\(heldListHidden)\n"
             + events.joined(separator: "\n")
     }
 
@@ -32,10 +32,13 @@ final class TestLog {
     func presses(_ presses: Set<UIPress>, _ phase: String) {
         for key in presses.compactMap({ $0.key }) {
             add("\(phase) key=\(key.keyCode.rawValue) modifiers=\(key.modifierFlags.rawValue)")
-            if phase == "down", key.keyCode == .keyboardLeftShift || key.keyCode == .keyboardRightShift {
-                shiftPresses += 1
-            }
         }
+    }
+
+    /// The tests' own ⌃⌥⌘P arrived, so the hardware keyboard reaches the app.
+    func prime() {
+        primes += 1
+        add("prime")
     }
 
     func heldList(shown: Bool) {

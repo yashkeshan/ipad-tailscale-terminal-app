@@ -34,12 +34,12 @@ final class AppearanceTests: AppTestCase {
         for _ in 0..<6 where !(dracula.exists && dracula.isHittable) { app.swipeUp() }
         tap(dracula)
         app.navigationBars.buttons.firstMatch.tap()
-        expectPageBackground(0x282A36, of: "settings-form")
+        expectPageColour(0x282A36, not: 0xFBF8FF, of: "settings-form", share: 0.1)
         snapshot("theme-settings")
         tap(app.buttons["settings-done"])
         // On a phone the host list is behind the back button.
         if isPhone { tap(app.navigationBars.buttons.firstMatch) }
-        expectPageBackground(0x282A36, of: "host-list")
+        expectPageColour(0x282A36, not: 0xFBF8FF, of: "host-list", share: 0.15)
         snapshot("theme-host-list")
     }
 

@@ -49,6 +49,25 @@ final class TerminalContainer: UIView {
         }
 
     override var keyCommands: [UIKeyCommand]? {
+        #if DEBUG
+        if UITestSupport.isActive {
+            // For the UI tests only: a key nothing else uses, to see that keys arrive.
+            let prime = UIKeyCommand(
+                action: #selector(primed), input: "p", modifierFlags: [.control, .alternate, .command])
+            prime.wantsPriorityOverSystemBehavior = true
+            return tableKeyCommands + [prime]
+        }
+        #endif
+        return tableKeyCommands
+    }
+
+    #if DEBUG
+    @objc private func primed() {
+        TestLog.shared.prime()
+    }
+    #endif
+
+    private var tableKeyCommands: [UIKeyCommand] {
         Self.shortcuts.map { command, keys -> UIKeyCommand in
             let input: String = switch keys.key {
             case .character(let character): String(character)

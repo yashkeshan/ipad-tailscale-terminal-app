@@ -89,7 +89,7 @@ final class KeyboardTests: AppTestCase {
         primeHardwareKeyboard()
         press("d")
         expectTerminal("guest@practice")
-        XCTAssertEqual(unfocusedPanes.count, 1)
+        expectCount(1, of: unfocusedPanes)
         run("echo pane-two")
         expectTerminal("\npane-two")
         primeHardwareKeyboard()
@@ -101,9 +101,9 @@ final class KeyboardTests: AppTestCase {
         expectTerminal("\npane-one")
         press("d", [.command, .shift])
         expectTerminal("guest@practice")
-        XCTAssertEqual(unfocusedPanes.count, 2)
+        expectCount(2, of: unfocusedPanes)
         press("w")
-        XCTAssertEqual(unfocusedPanes.count, 1)
+        expectCount(1, of: unfocusedPanes)
 
         press("t")
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
@@ -112,15 +112,15 @@ final class KeyboardTests: AppTestCase {
         expectTerminal("\nsecond-tab")
         primeHardwareKeyboard()
         press(.tab, .control)
-        wait(for: transcript, "NOT (label CONTAINS %@)", "second-tab")
+        expectGone("second-tab")
         press(.tab, [.control, .shift])
         expectTerminal("\nsecond-tab")
         press("[", [.command, .shift])
-        wait(for: transcript, "NOT (label CONTAINS %@)", "second-tab")
+        expectGone("second-tab")
         press("9")
         expectTerminal("\nsecond-tab")
         press("w", [.command, .option])
-        XCTAssertFalse(app.buttons["tab-1"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["tab-1"].waitForNonExistence(timeout: 10))
     }
 
     func testClipboardKeys() {
@@ -186,12 +186,14 @@ final class KeyboardTests: AppTestCase {
         XCTAssertTrue(app.staticTexts["Text size: 14"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
-        XCTAssertTrue(element("host-list").exists)
+        // A hidden sidebar stays in the tree, off screen.
+        let row = app.buttons["sidebar-practice"]
+        expectHittable(true, row)
         primeHardwareKeyboard()
         press("s", [.command, .control])
-        wait(for: element("host-list"), "exists == %@", "0")
+        expectHittable(false, row)
         press("s", [.command, .control])
-        XCTAssertTrue(element("host-list").waitForExistence(timeout: 10))
+        expectHittable(true, row)
     }
 
     func testWindowKeys() {
@@ -202,7 +204,7 @@ final class KeyboardTests: AppTestCase {
         press("n")
         XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 20))
         press("w", [.command, .shift])
-        XCTAssertFalse(app.buttons["open-practice"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["open-practice"].waitForNonExistence(timeout: 10))
     }
 
     /// Holding Command shows the app's list; letting go removes it, and a shortcut typed
@@ -216,6 +218,8 @@ final class KeyboardTests: AppTestCase {
         expectTerminal("guest@practice")
         XCTAssertEqual(keyCount("shown"), 0, "a quick shortcut must not show the list")
 
+        // Command reaches the app only while it has the hardware keyboard, as it does right
+        // after ⌘T: don't tap or type in between.
         XCUIElement.perform(withKeyModifiers: .command) {}
         wait(for: keyLog, "label CONTAINS %@", "shown=1 hidden=1")
         XCTAssertFalse(element("held-shortcuts").exists)
