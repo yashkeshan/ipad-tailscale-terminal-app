@@ -39,8 +39,7 @@ final class StoreScreenshotTests: AppTestCase {
 
     func test3ThemePicker() {
         launchPractice(["-ui-test-dark"])
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
+        openSettings("appearance-link")
         tap(element("dark-theme"))
         XCTAssertTrue(app.buttons["theme-totominal-dusk"].waitForExistence(timeout: 10))
         snapshot("store-3-themes")
@@ -62,13 +61,10 @@ final class StoreScreenshotTests: AppTestCase {
 
     func test5Keys() {
         launch(["-ui-test-dark"])
-        tap(app.buttons["start-add-host"])
+        openComputerForm()
         tap(app.buttons["Key"])
         tap(element("manage-keys"))
-        fill("key-name", with: "my-ipad")
-        tap(app.buttons["generate-key"])
-        tap(element("key-row-my-ipad"))
-        XCTAssertTrue(element("public-key").waitForExistence(timeout: 10))
+        createAndOpenKey("my-ipad")
         snapshot("store-5-keys")
     }
 }

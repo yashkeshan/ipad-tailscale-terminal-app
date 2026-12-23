@@ -1,7 +1,8 @@
 import TotominalKit
 import SwiftUI
 
-/// The sidebar: what is open, the saved computers, and the practice shell, keys and settings.
+/// The sidebar: what is open, the saved computers and the practice shell, with keys, help and
+/// settings at the foot.
 struct HostListView: View {
     @Environment(AppModel.self) private var model
     let window: WindowState
@@ -13,21 +14,27 @@ struct HostListView: View {
         let open = window.workspace.allPanes
         List {
             if !open.isEmpty {
-                Section("Open") {
+                Section {
                     ForEach(Array(open.enumerated()), id: \.element.id) { index, pane in
                         openRow(pane, index: index)
                     }
+                } header: {
+                    GroupTitle("Open")
                 }
             }
-            Section("Computers") {
+            Section {
                 ForEach(model.hosts) { host in
                     hostRow(host)
                 }
-                if model.hosts.isEmpty {
-                    Text("No computers yet.")
-                        .foregroundStyle(Color(theme.secondaryText))
-                }
-                addButtons
+                addRow
+            } header: {
+                GroupTitle("Computers")
+            }
+            .modifier(SidebarRow())
+            Section {
+                practiceRow
+            } header: {
+                GroupTitle("Try things out")
             }
             .modifier(SidebarRow())
         }
@@ -122,51 +129,70 @@ struct HostListView: View {
         .contentShape(Rectangle())
     }
 
-    /// With nothing saved yet, adding a computer is the one thing to do here.
-    @ViewBuilder private var addButtons: some View {
-        if model.hosts.isEmpty {
-            Button {
-                window.editingHost = .empty
-            } label: {
-                ProminentLabel("Add a computer").frame(maxWidth: .infinity, minHeight: 32)
+    /// The same guide as everywhere else. Its first page also offers the plain form.
+    private var addRow: some View {
+        Button {
+            window.showingSetup = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .bold))
+                    .frame(width: 28, height: 28)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color(theme.accent), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading) {
+                    Text("Add a computer")
+                    if model.hosts.isEmpty {
+                        Text("Your Mac, PC or server, step by step")
+                            .font(.caption)
+                            .foregroundStyle(Color(theme.secondaryText))
+                    }
+                }
             }
-            .buttonStyle(.glassProminent)
-            .accessibilityIdentifier("add-host")
-        } else {
-            Button("Add a computer", systemImage: "plus") { window.editingHost = .empty }
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("add-host")
+            .accentText()
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        Button("Guided setup", systemImage: "questionmark.circle") { window.showingSetup = true }
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("guided-setup")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("add-host")
+    }
+
+    private var practiceRow: some View {
+        Button {
+            window.open(.practice)
+            showDetail()
+        } label: {
+            row(target: .practice, title: "Practice shell", detail: "Runs on this device, nothing is real", failed: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("sidebar-practice")
     }
 
     private var bottomBar: some View {
-        HStack(spacing: 8) {
-            Button {
-                window.open(.practice)
-                showDetail()
-            } label: {
-                Label("Practice", systemImage: "graduationcap")
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityIdentifier("sidebar-practice")
-            Spacer()
+        HStack(spacing: 0) {
             barButton("Keys", "key", id: "keys") { window.showingKeys = true }
+            barButton("Help", "questionmark.circle", id: "sidebar-help") { window.showingHelp = true }
             barButton("Settings", "gearshape", id: "settings") { window.showingSettings = true }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 8)
         .padding(.vertical, 4)
     }
 
+    /// Named, because a symbol alone leaves people guessing.
     private func barButton(_ title: String, _ symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 18))
+                Text(title).font(.caption2.weight(.medium))
+            }
+            .accentText()
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }

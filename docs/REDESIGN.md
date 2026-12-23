@@ -286,3 +286,24 @@ already in place on this branch.
 Package tests pass on Linux; the app builds without warnings; every UI test passes on iPad and
 iPhone simulators; screenshots are checked by eye in light and dark at two text sizes; store
 text, screenshots, help, support page and iPad checklist match the new design.
+
+## 11. Every page, second pass
+
+What was wrong: Settings was one long form, and two different buttons led to adding a computer.
+Links and buttons looked like body text, instructions were paragraphs, and the legal pages were
+walls of words.
+
+- **One way in.** "Add a computer" is the same guide everywhere: start page, sidebar, Settings,
+  Help, the More menu and ⇧⌘N. Its first page also offers "Enter details myself".
+- **Turning on SSH is a step of its own,** numbered, with commands that can be copied.
+- **Settings is a short list of topics.** Each has an icon and shows its current value, and each
+  opens a page about one thing. Notes say what a setting does, not how it works.
+- **What can be tapped looks like it.** Accent colour for actions, an arrow for web links with
+  the site's name under them, a chevron for pages, red only for deleting.
+- **Help is a list of topics,** each a page with steps, key caps and commands to copy.
+- **Privacy and Terms** begin with what matters in a card, then short sections. The words are
+  the same as on the website.
+- **Acknowledgements** list each project, with its licence on a page of its own.
+- **Icons** are plain symbols on tiles in the theme's own colours, so they suit all 32 themes.
+  The contrast of symbol and tile is tested.
+- **Done is on every page of a sheet,** so nobody has to go back first.

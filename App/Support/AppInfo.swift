@@ -6,6 +6,8 @@ enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Terminal"
     }
 
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+
     static let identifier = Bundle.main.bundleIdentifier ?? "terminal"
 
     static let website = URL(string: "https://www.yashkeshan.com/products/totominal")!

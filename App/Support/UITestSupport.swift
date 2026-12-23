@@ -65,7 +65,7 @@ struct FakeCommandModel: CommandModel {
         mode == .unavailable ? .unavailable("Apple Intelligence is turned off.") : .available
     }
 
-    func answers(to question: String, folder: String?, system: String?) async throws
+    func answers(to question: String, folder: String?, system: String?, tools: [String]) async throws
         -> [(command: String, explanation: String)]
     {
         if mode == .fails { throw Failure() }

@@ -8,6 +8,8 @@ public struct Followups: Sendable {
         var next: [String]
         /// "repository" when `X` is a clone address and the folder is named after it.
         var name: String?
+        /// The next steps are tools that a computer may not have.
+        var found: Bool?
     }
 
     var rules: [Rule]
@@ -22,10 +24,19 @@ public struct Followups: Sendable {
 
     /// The usual next lines after a command, most likely first.
     public func next(after command: String) -> [String] {
+        next(after: command, tools: false)
+    }
+
+    /// Tools that are often started after a command, to offer where they are installed.
+    public func tools(after command: String) -> [String] {
+        next(after: command, tools: true)
+    }
+
+    private func next(after command: String, tools: Bool) -> [String] {
         // In `a && b` the last one is what the next step follows.
         guard let words = CommandLexer.commands(in: command).last else { return [] }
         var result: [String] = []
-        for rule in rules {
+        for rule in rules where (rule.found ?? false) == tools {
             var pattern = rule.after.split(separator: " ").map(String.init)
             let takesArgument = pattern.last == "X"
             if takesArgument { pattern.removeLast() }

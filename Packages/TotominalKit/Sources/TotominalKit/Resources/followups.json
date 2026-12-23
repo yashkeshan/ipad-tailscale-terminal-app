@@ -18,5 +18,15 @@
  {"after": "apt update", "next": ["apt upgrade"]},
  {"after": "apt-get update", "next": ["apt-get upgrade"]},
  {"after": "brew update", "next": ["brew upgrade"]},
- {"after": "tailscale up", "next": ["tailscale status"]}
+ {"after": "tailscale up", "next": ["tailscale status"]},
+ {"after": "cd", "next": ["claude", "codex", "hermes", "gemini", "opencode", "aider", "goose"], "found": true},
+ {"after": "npm install -g @anthropic-ai/claude-code", "next": ["claude"]},
+ {"after": "npm install -g @openai/codex", "next": ["codex"]},
+ {"after": "npm install -g @google/gemini-cli", "next": ["gemini"]},
+ {"after": "npm install -g @github/copilot", "next": ["copilot"]},
+ {"after": "claude update", "next": ["claude --continue"]},
+ {"after": "codex update", "next": ["codex resume --last"]},
+ {"after": "hermes setup", "next": ["hermes"]},
+ {"after": "hermes update", "next": ["hermes --continue"]},
+ {"after": "ollama list", "next": ["ollama ps"]}
 ]

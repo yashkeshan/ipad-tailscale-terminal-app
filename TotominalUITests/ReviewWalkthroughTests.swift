@@ -63,13 +63,11 @@ final class ReviewWalkthroughTests: AppTestCase {
         }
 
         // 5. In Settings, choose another theme.
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
+        openSettings("appearance-link")
         tap(element("light-theme"))
         let dracula = app.buttons["theme-dracula"]
         scrollTo(dracula)
         tap(dracula)
-        app.navigationBars.buttons.firstMatch.tap()
         tap(app.buttons["settings-done"])
         expectBackground(0x282A36)
         snapshot("review-walkthrough")

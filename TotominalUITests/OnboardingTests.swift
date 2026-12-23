@@ -38,7 +38,7 @@ final class OnboardingTests: AppTestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "start-host-")).count, 0)
     }
 
-    func testAMacIsSetUpInFourSteps() {
+    func testAMacIsSetUpStepByStep() {
         firstRun()
         tap(app.buttons["onboarding-setup"])
         let next = app.buttons["setup-continue"]
@@ -47,6 +47,12 @@ final class OnboardingTests: AppTestCase {
         tap(app.buttons["setup-mac"])
         snapshot("setup-what")
         tap(next)
+        // The instructions have a step to themselves, so nobody can miss them.
+        XCTAssertTrue(app.staticTexts["Turn on SSH"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Turn on Remote Login."].isHittable)
+        snapshot("setup-turn-on")
+        tap(app.buttons["setup-continue"])
+        XCTAssertTrue(element("setup-address").waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["setup-continue"].isEnabled)
         fill("setup-address", with: "studio.invalid")
         fill("setup-user", with: "me")
@@ -65,6 +71,7 @@ final class OnboardingTests: AppTestCase {
         firstRun()
         tap(app.buttons["onboarding-setup"])
         tap(app.buttons["setup-workstation"])
+        tap(app.buttons["setup-continue"])
         let copy = app.buttons.matching(identifier: "setup-copy").firstMatch
         tap(copy)
         wait(for: copy, "label == %@", "Copied")
@@ -83,17 +90,38 @@ final class OnboardingTests: AppTestCase {
         XCTAssertTrue(element("setup-address").waitForExistence(timeout: 10))
     }
 
-    func testSetupCanBeRepeatedFromTheSidebarAndHelp() {
+    func testTheDetailsCanBeEnteredWithoutTheGuide() {
+        firstRun()
+        tap(app.buttons["onboarding-setup"])
+        tap(app.buttons["setup-manual"])
+        XCTAssertTrue(element("host-address").waitForExistence(timeout: 10))
+        tap(app.buttons["Cancel"])
+        XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 20))
+    }
+
+    func testAComputerCanBeAddedFromEverywhere() {
         launch()
-        XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 30))
+        // The start page, then the sidebar, Settings and Help.
+        tap(app.buttons["start-add-host"])
+        XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["setup-back"].exists, "there is no welcome to go back to")
+        tap(app.buttons["onboarding-done"])
+        openSettings()
+        tap(app.buttons["settings-guided-setup"])
+        XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
+        tap(app.buttons["onboarding-done"])
         showSidebarOnAPhone()
-        tap(app.buttons["guided-setup"])
+        tap(app.buttons["add-host"])
         XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
         tap(app.buttons["onboarding-done"])
         tap(app.buttons["sidebar-practice"])
         expectTerminal("guest@practice")
-        tap(app.buttons["more"])
-        tap(app.buttons["Help"])
+        if isPhone {
+            tap(app.buttons["more"])
+            tap(app.buttons["Help"])
+        } else {
+            tap(app.buttons["sidebar-help"])
+        }
         tap(app.buttons["help-guided-setup"])
         XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
     }

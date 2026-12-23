@@ -1,4 +1,29 @@
 {
+ "aider": {
+  "a": "path",
+  "d": "aider, pair programming with a model",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--architect": "Plan first, then edit",
+   "--file": "A file to edit",
+   "--message": "Do one thing, then exit",
+   "--model": "Choose the model",
+   "--read": "A file to read only",
+   "--restore-chat-history": "Bring back the last chat",
+   "--watch-files": "Follow comments in your files"
+  },
+  "u": [
+   {
+    "d": "Bring back the last chat",
+    "t": "--restore-chat-history"
+   },
+   {
+    "d": "Plan first, then edit",
+    "t": "--architect"
+   }
+  ]
+ },
  "apt": {
   "d": "Debian packages",
   "s": {
@@ -145,12 +170,150 @@
    "+x": "Make executable"
   }
  },
+ "claude": {
+  "a": "none",
+  "d": "Claude Code, a coding agent",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--add-dir": "Allow another folder",
+   "--continue": "Carry on the last chat here",
+   "--model": "Choose the model",
+   "--name": "Name the session",
+   "--permission-mode": "What it may do unasked",
+   "--print": "Answer once, then exit",
+   "--resume": "Pick a past chat",
+   "--version": "Show version",
+   "--worktree": "Work in a separate copy"
+  },
+  "s": {
+   "agents": {
+    "a": "none",
+    "d": "Background sessions"
+   },
+   "attach": {
+    "a": "none",
+    "d": "Open a background session"
+   },
+   "auth": {
+    "a": "none",
+    "d": "Sign in or out"
+   },
+   "doctor": {
+    "a": "none",
+    "d": "Check the installation"
+   },
+   "logs": {
+    "a": "none",
+    "d": "Output of a background session"
+   },
+   "mcp": {
+    "a": "none",
+    "d": "Connect tools"
+   },
+   "plugin": {
+    "a": "none",
+    "d": "Manage plugins"
+   },
+   "update": {
+    "a": "none",
+    "d": "Update Claude Code"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on the last chat here",
+    "t": "--continue"
+   },
+   {
+    "d": "Pick a past chat",
+    "t": "--resume"
+   },
+   {
+    "d": "Answer once, then exit",
+    "t": "--print"
+   }
+  ]
+ },
  "clear": {
   "a": "none",
   "d": "Clear the screen"
  },
  "code": {
   "d": "Open in VS Code"
+ },
+ "codex": {
+  "a": "none",
+  "d": "Codex, a coding agent by OpenAI",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--add-dir": "Allow another folder",
+   "--ask-for-approval": "When it asks first",
+   "--cd": "Folder to work in",
+   "--image": "Attach a picture",
+   "--model": "Choose the model",
+   "--no-alt-screen": "Keep the scrollback",
+   "--oss": "Use a local model",
+   "--profile": "Use a saved profile",
+   "--sandbox": "What commands may touch",
+   "--search": "Allow web search"
+  },
+  "s": {
+   "agents": {
+    "a": "none",
+    "d": "Browse and switch sessions"
+   },
+   "doctor": {
+    "a": "none",
+    "d": "Check the installation"
+   },
+   "exec": {
+    "a": "none",
+    "d": "Run once, without a chat"
+   },
+   "fork": {
+    "a": "none",
+    "d": "Copy a past session"
+   },
+   "login": {
+    "a": "none",
+    "d": "Sign in"
+   },
+   "mcp": {
+    "a": "none",
+    "d": "Connect tools"
+   },
+   "resume": {
+    "a": "none",
+    "d": "Pick a past session",
+    "o": {
+     "--last": "The most recent one"
+    }
+   },
+   "review": {
+    "a": "none",
+    "d": "Review code changes"
+   },
+   "update": {
+    "a": "none",
+    "d": "Update Codex"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on the last session",
+    "t": "resume --last"
+   },
+   {
+    "d": "Pick a past session",
+    "t": "resume"
+   },
+   {
+    "d": "Review code changes",
+    "t": "review"
+   }
+  ]
  },
  "conda": {
   "d": "Environment manager",
@@ -198,6 +361,12 @@
    }
   }
  },
+ "copilot": {
+  "a": "none",
+  "d": "GitHub Copilot in the shell",
+  "f": true,
+  "k": "ai"
+ },
  "cp": {
   "d": "Copy files",
   "o": {
@@ -205,6 +374,18 @@
    "-p": "Keep attributes",
    "-r": "Recurse",
    "-v": "Show what is copied"
+  }
+ },
+ "crush": {
+  "a": "none",
+  "d": "Crush, a coding agent",
+  "f": true,
+  "k": "ai",
+  "s": {
+   "login": {
+    "a": "none",
+    "d": "Sign in"
+   }
   }
  },
  "curl": {
@@ -221,6 +402,12 @@
    "-o": "Write to file",
    "-s": "Silent"
   }
+ },
+ "cursor-agent": {
+  "a": "none",
+  "d": "Cursor's coding agent",
+  "f": true,
+  "k": "ai"
  },
  "df": {
   "a": "none",
@@ -414,6 +601,46 @@
   "o": {
    "-h": "Readable sizes"
   }
+ },
+ "gemini": {
+  "a": "none",
+  "d": "Gemini CLI, a coding agent by Google",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--include-directories": "Allow another folder",
+   "--list-sessions": "Past sessions here",
+   "--model": "Choose the model",
+   "--prompt": "Answer once, then exit",
+   "--prompt-interactive": "Start with a question",
+   "--resume": "Carry on a session",
+   "--sandbox": "Run in a sandbox",
+   "--version": "Show version"
+  },
+  "s": {
+   "extensions": {
+    "a": "none",
+    "d": "Manage extensions"
+   },
+   "mcp": {
+    "a": "none",
+    "d": "Connect tools"
+   },
+   "update": {
+    "a": "none",
+    "d": "Update Gemini CLI"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on the last session",
+    "t": "--resume latest"
+   },
+   {
+    "d": "Past sessions here",
+    "t": "--list-sessions"
+   }
+  ]
  },
  "gh": {
   "d": "GitHub command line",
@@ -734,6 +961,71 @@
    }
   }
  },
+ "goose": {
+  "a": "none",
+  "d": "goose, an open source agent",
+  "f": true,
+  "k": "ai",
+  "s": {
+   "configure": {
+    "a": "none",
+    "d": "Set it up"
+   },
+   "info": {
+    "a": "none",
+    "d": "Where its files are"
+   },
+   "recipe": {
+    "d": "Recipes",
+    "s": {
+     "list": {
+      "a": "none",
+      "d": "Saved recipes"
+     }
+    }
+   },
+   "run": {
+    "a": "path",
+    "d": "Run once",
+    "o": {
+     "--instructions": "Read them from a file",
+     "--recipe": "Run a recipe"
+    }
+   },
+   "schedule": {
+    "a": "none",
+    "d": "Scheduled recipes"
+   },
+   "session": {
+    "a": "none",
+    "d": "Start a session",
+    "o": {
+     "--name": "Name the session",
+     "--resume": "Carry on a session"
+    },
+    "s": {
+     "list": {
+      "a": "none",
+      "d": "Past sessions"
+     }
+    }
+   },
+   "update": {
+    "a": "none",
+    "d": "Update goose"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on a past session",
+    "t": "session --resume"
+   },
+   {
+    "d": "Start a session",
+    "t": "session"
+   }
+  ]
+ },
  "grep": {
   "d": "Search text",
   "o": {
@@ -753,6 +1045,114 @@
    "-c": "Number of bytes",
    "-n": "Number of lines"
   }
+ },
+ "hermes": {
+  "a": "none",
+  "d": "Hermes Agent, by Nous Research",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--continue": "Carry on the last chat",
+   "--in": "Folder to work in",
+   "--profile": "Which agent to use",
+   "--resume": "A past chat by name",
+   "--tui": "Full screen view",
+   "--version": "Show version",
+   "--worktree": "Work in a separate copy"
+  },
+  "s": {
+   "chat": {
+    "a": "none",
+    "d": "Start a chat",
+    "o": {
+     "--model": "Choose the model",
+     "--query": "Start with a question"
+    }
+   },
+   "config": {
+    "d": "Settings",
+    "s": {
+     "get": {
+      "a": "none",
+      "d": "Show one setting"
+     },
+     "set": {
+      "a": "none",
+      "d": "Change one setting"
+     }
+    }
+   },
+   "cron": {
+    "a": "none",
+    "d": "Scheduled jobs"
+   },
+   "doctor": {
+    "a": "none",
+    "d": "Check the installation"
+   },
+   "gateway": {
+    "a": "none",
+    "d": "Messaging gateway"
+   },
+   "logs": {
+    "a": "none",
+    "d": "Show logs"
+   },
+   "mcp": {
+    "a": "none",
+    "d": "Connect tools"
+   },
+   "memory": {
+    "a": "none",
+    "d": "Memory provider"
+   },
+   "model": {
+    "a": "none",
+    "d": "Choose the model"
+   },
+   "sessions": {
+    "a": "none",
+    "d": "Pick a past chat"
+   },
+   "setup": {
+    "a": "none",
+    "d": "Set everything up"
+   },
+   "skills": {
+    "a": "none",
+    "d": "Manage skills"
+   },
+   "status": {
+    "a": "none",
+    "d": "Show status"
+   },
+   "tools": {
+    "a": "none",
+    "d": "Choose its tools"
+   },
+   "update": {
+    "a": "none",
+    "d": "Update Hermes"
+   },
+   "usage": {
+    "a": "none",
+    "d": "Rate limits"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on the last chat",
+    "t": "--continue"
+   },
+   {
+    "d": "Pick a past chat",
+    "t": "sessions"
+   },
+   {
+    "d": "Choose the model",
+    "t": "model"
+   }
+  ]
  },
  "hf": {
   "d": "Hugging Face Hub",
@@ -1000,8 +1400,37 @@
    "-t": "Threads"
   }
  },
+ "llm": {
+  "a": "none",
+  "d": "Ask models from the shell",
+  "f": true,
+  "k": "ai",
+  "s": {
+   "chat": {
+    "a": "none",
+    "d": "Start a chat"
+   },
+   "logs": {
+    "a": "none",
+    "d": "Past answers"
+   },
+   "models": {
+    "a": "none",
+    "d": "Available models"
+   },
+   "plugins": {
+    "a": "none",
+    "d": "Installed plugins"
+   },
+   "templates": {
+    "a": "none",
+    "d": "Saved prompts"
+   }
+  }
+ },
  "lms": {
   "d": "LM Studio",
+  "k": "ai",
   "s": {
    "chat": {
     "d": "Chat"
@@ -1195,6 +1624,7 @@
  },
  "ollama": {
   "d": "Run local models",
+  "k": "ai",
   "o": {
    "--version": "Show version"
   },
@@ -1209,6 +1639,10 @@
     "o": {
      "-f": "Modelfile"
     }
+   },
+   "launch": {
+    "a": "none",
+    "d": "Open a tool with a model"
    },
    "list": {
     "a": "none",
@@ -1242,7 +1676,129 @@
     "a": "none",
     "d": "Unload a model"
    }
+  },
+  "u": [
+   {
+    "d": "Downloaded models",
+    "t": "list"
+   },
+   {
+    "d": "Chat with a model",
+    "t": "run"
+   },
+   {
+    "d": "Loaded models",
+    "t": "ps"
+   }
+  ]
+ },
+ "openclaw": {
+  "a": "none",
+  "d": "OpenClaw, a personal agent",
+  "f": true,
+  "k": "ai",
+  "s": {
+   "dashboard": {
+    "a": "none",
+    "d": "Open the dashboard"
+   },
+   "gateway": {
+    "d": "Gateway",
+    "s": {
+     "status": {
+      "a": "none",
+      "d": "Status"
+     }
+    }
+   },
+   "onboard": {
+    "a": "none",
+    "d": "Set it up"
+   }
   }
+ },
+ "opencode": {
+  "a": "none",
+  "d": "OpenCode, a coding agent",
+  "f": true,
+  "k": "ai",
+  "o": {
+   "--agent": "Choose the agent",
+   "--continue": "Carry on the last session",
+   "--model": "Choose the model",
+   "--prompt": "Start with a question",
+   "--session": "A past session by ID"
+  },
+  "s": {
+   "agent": {
+    "a": "none",
+    "d": "Manage agents"
+   },
+   "auth": {
+    "d": "Sign in to providers",
+    "s": {
+     "list": {
+      "a": "none",
+      "d": "Signed in"
+     },
+     "login": {
+      "a": "none",
+      "d": "Sign in"
+     }
+    }
+   },
+   "mcp": {
+    "a": "none",
+    "d": "Connect tools"
+   },
+   "models": {
+    "a": "none",
+    "d": "Available models"
+   },
+   "run": {
+    "a": "none",
+    "d": "Answer once, then exit"
+   },
+   "serve": {
+    "a": "none",
+    "d": "Start a server"
+   },
+   "session": {
+    "d": "Sessions",
+    "s": {
+     "list": {
+      "a": "none",
+      "d": "Past sessions"
+     }
+    }
+   },
+   "stats": {
+    "a": "none",
+    "d": "Usage and cost"
+   },
+   "upgrade": {
+    "a": "none",
+    "d": "Update OpenCode"
+   },
+   "web": {
+    "a": "none",
+    "d": "Open in a browser"
+   }
+  },
+  "u": [
+   {
+    "d": "Carry on the last session",
+    "t": "--continue"
+   },
+   {
+    "d": "Available models",
+    "t": "models"
+   },
+   {
+    "d": "Answer once, then exit",
+    "t": "run"
+   }
+  ]
  },
  "ping": {
   "a": "none",
@@ -1456,6 +2012,31 @@
    "-c": "Run code",
    "-i": "Stay interactive",
    "-m": "Run a module"
+  }
+ },
+ "qwen": {
+  "a": "none",
+  "d": "Qwen Code, a coding agent",
+  "f": true,
+  "k": "ai",
+  "s": {
+   "daemon": {
+    "d": "Run in the background",
+    "s": {
+     "start": {
+      "a": "none",
+      "d": "Start"
+     },
+     "status": {
+      "a": "none",
+      "d": "Status"
+     }
+    }
+   },
+   "serve": {
+    "a": "none",
+    "d": "Open to other devices"
+   }
   }
  },
  "rg": {

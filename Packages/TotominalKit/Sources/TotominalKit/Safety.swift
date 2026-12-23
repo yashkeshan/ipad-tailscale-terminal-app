@@ -55,6 +55,10 @@ public enum DestructiveClassifier {
             return ["rm", "rmi", "kill", "stop"].contains(sub) || has("prune", "rm", "down")
         case "kubectl": return ["delete", "drain", "replace"].contains(sub)
         case "ollama", "lms": return sub == "rm"
+        case "claude": return ["rm", "purge"].contains(sub)
+        case "codex": return sub == "delete"
+        case "hermes", "opencode": return sub == "uninstall" || (sub.hasPrefix("session") && has("delete", "prune"))
+        case "goose": return sub == "session" && has("remove")
         case "conda", "mamba": return has("remove", "uninstall")
         case "apt", "apt-get", "dnf", "yum": return ["remove", "purge", "autoremove", "erase"].contains(sub)
         case "brew": return ["uninstall", "remove", "rm", "cleanup"].contains(sub)

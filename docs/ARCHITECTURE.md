@@ -56,6 +56,36 @@ second exec channel and are a closed list (`ReadOnlyProbe`); there is no way to 
 command beside the shell. Unknown host keys are asked about, changed ones block, and if the
 saved keys can't be read the connection is refused.
 
+## Tools on the computer
+
+`ReadOnlyProbe.commandNames` lists the usual install folders and then the `PATH`, because a
+command run beside the shell doesn't get the shell's own `PATH`. `RemoteContext.has` answers
+yes, no or unknown, and nothing is hidden while it is unknown. `SessionController` lists again
+after a command that installs something. The assistant's model is told only about the tools in
+`Catalogue.tellingTools`, never the whole list.
+
+## Pages
+
+`App/Support/Rows.swift` holds the parts every page is made of: `RowLabel`, `WebLinkRow`,
+`ActionRow`, `ToggleRow`, `NumberedSteps`, `CopyableCommand`, `KeyCaps`, `GroupTitle` and
+`GroupNote`. `ThemedPage` colours all text alike, so what can be tapped must ask for the accent
+colour itself; these parts do. Every way to add a computer opens the same guide.
+
+## Code from others
+
+| Part | Made by | Why not our own |
+| --- | --- | --- |
+| SwiftNIO with its SSH and Transport Services parts, Swift Crypto, Collections, Atomics, System and ASN.1 | Apple | Security code that Apple maintains |
+| SwiftTerm | Miguel de Icaza and contributors | Apple offers no terminal emulator. This one has years of fixes, thousands of tests and fuzzing; ours would start with none |
+
+SwiftTerm depends largely on one person, so its version is pinned and it is used in few places.
+What a server may ask of it is limited in `TerminalDefaults`: no local files, no reading the
+clipboard, and writing to it only with the user's permission. `StorageTests` checks this.
+
+1.99.6 is a preview of 2.0. Move to 2.0 when it is released, because only the latest release
+gets security fixes. After any update, look for new options that let a server reach the device,
+run every package test and look at the pages in the practice shell.
+
 ## Data
 
 JSON files in Application Support; keys and saved passwords in the Keychain, this device only.

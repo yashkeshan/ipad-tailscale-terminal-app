@@ -42,13 +42,14 @@ final class PersistenceTests: AppTestCase {
     func testHostsSurviveRelaunchEditAndDelete() {
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         launch(environment: state)
-        tap(app.buttons["start-add-host"])
+        openComputerForm()
         fill("host-name", with: "kept")
         fill("host-address", with: "kept.invalid")
         fill("host-port", with: "2222")
         fill("host-user", with: "tester")
         scrollTo(app.switches["tmux-toggle"])
         flip("tmux-toggle")
+        scrollTo(element("tmux-name"))
         fill("tmux-name", with: "work")
         scrollTo(element("host-theme"))
         tap(element("host-theme"))
@@ -63,11 +64,11 @@ final class PersistenceTests: AppTestCase {
         shows("host-address", "kept.invalid")
         shows("host-port", "2222")
         shows("host-user", "tester")
+        // While it is on screen; the rest is further down.
+        replace("host-user", with: "edited")
         shows("tmux-name", "work")
         shows("host-theme", "Dracula")
         snapshot("host-after-relaunch")
-        if !element("host-user").isHittable { app.swipeDown() }
-        replace("host-user", with: "edited")
         // With changes to lose, a swipe doesn't close the form.
         app.navigationBars["Edit Computer"].swipeDown()
         tap(app.buttons["save-host"])
@@ -87,16 +88,10 @@ final class PersistenceTests: AppTestCase {
         XCTAssertFalse(app.buttons["start-host-kept"].exists)
     }
 
-    private func openSettings() {
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
-        XCTAssertTrue(element("settings-form").waitForExistence(timeout: 10))
-    }
-
     func testSettingsSurviveRelaunch() {
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         launch(environment: state)
-        openSettings()
+        openSettings("appearance-link")
         flip("match-system")
         tap(element("theme"))
         tap(element("theme-dracula"))
@@ -104,20 +99,26 @@ final class PersistenceTests: AppTestCase {
         let larger = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "Increment")).firstMatch
         scrollTo(larger)
         tap(larger)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Cursor")).firstMatch)
+        scrollTo(app.buttons["Block"])
         tap(app.buttons["Block"])
+        goBack()
+        scrollTo(element("safety-link"))
+        tap(element("safety-link"))
         flip("paste-toggle")
         tap(app.buttons["settings-done"])
 
         app.terminate()
         launch(environment: state)
-        openSettings()
+        openSettings("appearance-link")
         XCTAssertEqual(app.switches["match-system"].value as? String, "0")
         shows("theme", "Dracula")
         XCTAssertTrue(app.staticTexts["Text size: 15"].exists)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Block", "Block")).firstMatch.exists)
+        scrollTo(app.buttons["Block"])
+        XCTAssertTrue(app.buttons["Block"].isSelected)
         snapshot("settings-after-relaunch")
-        scrollTo(app.switches["paste-toggle"])
+        goBack()
+        scrollTo(element("safety-link"))
+        tap(element("safety-link"))
         XCTAssertEqual(app.switches["paste-toggle"].value as? String, "0")
     }
 

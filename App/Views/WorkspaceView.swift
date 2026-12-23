@@ -109,7 +109,7 @@ struct WorkspaceView: View {
 
     private func moreMenu(session: PaneSession?) -> some View {
         Menu("More", systemImage: "ellipsis") {
-            Menu("New Tab") { NewTabMenu(window: window) }
+            Menu("New Tab", systemImage: "plus.square.on.square") { NewTabMenu(window: window) }
             if !isPhone {
                 Button("New Window", systemImage: "macwindow.badge.plus") { openWindow(id: "main") }
             }
@@ -117,21 +117,21 @@ struct WorkspaceView: View {
                 window.perform(.reopenClosedTab)
             }
             .disabled(!window.workspace.canReopenClosedTab)
+            Divider()
             if (window.workspace.selected?.root.panes.count ?? 0) > 1 {
-                Button("Next Pane") {
+                Button("Next Pane", systemImage: "arrow.right.square") {
                     window.workspace.cyclePane(by: 1)
                     window.refocus()
                 }
                 if !isPhone && sizeClass == .regular {
-                    Button(window.workspace.selected?.zoomedPane == nil ? "Enlarge Pane" : "Show All Panes") {
+                    Button(
+                        window.workspace.selected?.zoomedPane == nil ? "Enlarge Pane" : "Show All Panes",
+                        systemImage: "arrow.up.left.and.arrow.down.right"
+                    ) {
                         window.perform(.enlargePane)
                     }
                 }
             }
-            Button("Close Pane") { window.closeFocusedPane() }
-                .disabled(session == nil)
-            Button("Close Tab") { window.closeSelectedTab() }
-                .disabled(session == nil)
             Button("Clear", systemImage: "eraser") {
                 session?.clear()
                 window.refocus()
@@ -147,7 +147,12 @@ struct WorkspaceView: View {
                 window.refocus()
             }
             .disabled(session?.controller.state.isActive != true)
+            Button("Close Pane", systemImage: "xmark") { window.closeFocusedPane() }
+                .disabled(session == nil)
+            Button("Close Tab", systemImage: "xmark.square") { window.closeSelectedTab() }
+                .disabled(session == nil)
             Divider()
+            Button("Add a Computer…", systemImage: "desktopcomputer") { window.showingSetup = true }
             Button("App Settings", systemImage: "gearshape") { window.showingSettings = true }
             Button("Help", systemImage: "questionmark.circle") { window.showingHelp = true }
             Button("Keyboard Shortcuts", systemImage: "keyboard") { window.showingShortcuts = true }
@@ -165,7 +170,7 @@ private struct StartView: View {
     @Environment(AppModel.self) private var model
     let window: WindowState
     let theme: AppTheme
-    @ScaledMetric private var badgeSize = 24.0
+    @ScaledMetric private var badgeSize = 28.0
 
     /// The computers last used here first, then the rest.
     private var computers: [HostProfile] {
@@ -177,17 +182,17 @@ private struct StartView: View {
         let computers = self.computers
         ScrollView {
             VStack(spacing: 16) {
-                Image(systemName: "terminal")
-                    .font(.system(size: 56))
-                    .foregroundStyle(Color(theme.secondaryText))
-                    .accessibilityHidden(true)
-                Text(computers.isEmpty ? "No computers yet" : "No open sessions")
-                    .font(.title2.bold())
-                Text(computers.isEmpty
-                     ? "Add a computer to connect to, or try the practice shell, which works offline."
-                     : "Pick a computer to connect to.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(theme.secondaryText))
+                AppMark(size: 80)
+                VStack(spacing: 6) {
+                    Text(computers.isEmpty ? "Connect your first computer" : "Where to?")
+                        .font(.title2.bold())
+                    Text(computers.isEmpty
+                         ? "Add your Mac, PC or server step by step, or try the practice shell, which works offline."
+                         : "Pick a computer to connect to.")
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Color(theme.secondaryText))
+                }
+                .padding(.bottom, 8)
                 // One main action: the last computer, or adding the first.
                 if let main = computers.first {
                     computerButton(main)
@@ -196,21 +201,23 @@ private struct StartView: View {
                         computerButton(host)
                             .buttonStyle(.glass)
                     }
-                    Button("Add a Computer") { window.editingHost = .empty }
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("start-add-host")
+                    wide(Button { window.showingSetup = true } label: {
+                        Label("Add a computer", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 32)
+                    })
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("start-add-host")
                 } else {
-                    Button {
-                        window.editingHost = .empty
-                    } label: {
-                        ProminentLabel("Add a Computer")
-                    }
+                    wide(Button { window.showingSetup = true } label: {
+                        ProminentLabel("Add a computer").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 32)
+                    })
                     .buttonStyle(.glassProminent)
                     .accessibilityIdentifier("start-add-host")
                 }
-                Button("Try the Practice Shell") { window.open(.practice) }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier("open-practice")
+                wide(Button { window.open(.practice) } label: {
+                    Label("Try the practice shell", systemImage: "graduationcap").frame(maxWidth: .infinity, minHeight: 32)
+                })
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("open-practice")
             }
             .padding(24)
             .frame(maxWidth: 520)
@@ -221,17 +228,32 @@ private struct StartView: View {
         .environment(\.appTheme, theme)
     }
 
+    /// The buttons are one column of the same width.
+    private func wide(_ button: some View) -> some View {
+        button.frame(maxWidth: 360)
+    }
+
     private func computerButton(_ host: HostProfile) -> some View {
         let isMain = host.id == computers.first?.id
-        return Button {
+        let ink = Color(isMain ? theme.onAccent : theme.text)
+        return wide(Button {
             window.open(.host(host.id))
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 HostBadge(target: .host(host.id), title: host.displayName, size: badgeSize)
-                Text(host.displayName)
-                    .foregroundStyle(Color(isMain ? theme.onAccent : theme.text))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(host.displayName).fontWeight(.semibold)
+                    if host.address != host.displayName {
+                        Text(host.address).font(.caption)
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "arrow.forward").font(.footnote.bold()).accessibilityHidden(true)
             }
-        }
+            .foregroundStyle(ink)
+            .frame(minHeight: 40)
+        })
         .accessibilityIdentifier("start-host-\(host.displayName)")
     }
 }

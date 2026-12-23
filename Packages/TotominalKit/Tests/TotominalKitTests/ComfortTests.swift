@@ -290,6 +290,10 @@ private let manyDays = [(3, 8), (3, 29), (4, 5), (6, 21), (9, 27), (10, 25), (11
 
             // The roles derived for the chrome, as ModelTests checks them.
             #expect(warm.text.contrast(with: warm.surface) >= 7, "\(name) chrome text")
+            for colour in 2...6 {
+                let tile = warm.tile(colour)
+                #expect(tile.ink.contrast(with: tile.fill) >= 4.5, "\(name) icon \(colour)")
+            }
             for (role, colour) in [("secondary", warm.secondaryText), ("accent", warm.accent),
                                    ("warning", warm.warning), ("danger", warm.danger), ("success", warm.success)] {
                 #expect(colour.contrast(with: warm.surface) >= 4.5, "\(name) \(role)")

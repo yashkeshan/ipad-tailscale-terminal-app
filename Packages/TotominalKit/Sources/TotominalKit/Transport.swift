@@ -128,6 +128,14 @@ public enum ReadOnlyProbe: Hashable, Sendable {
     case gitBranches(directory: String)
 
     public static let timeoutSeconds = 2
+    /// Where tools put themselves when they are installed for one person. A shell adds these
+    /// to its PATH as it starts, but a command run beside the shell doesn't get that PATH.
+    static let personalFolders = [
+        "\"$HOME/.local/bin\"", "\"$HOME/bin\"", "\"$HOME/.npm-global/bin\"", "\"$HOME\"/.nvm/versions/node/*/bin",
+        "\"$HOME/.volta/bin\"", "\"$HOME/.bun/bin\"", "\"$HOME/.cargo/bin\"", "\"$HOME/go/bin\"", "\"$HOME/.opencode/bin\"",
+        "\"$HOME/.lmstudio/bin\"", "\"$HOME/.pyenv/shims\"", "\"$HOME/.asdf/shims\"", "\"$HOME/.local/share/mise/shims\"",
+        "/opt/homebrew/bin", "/home/linuxbrew/.linuxbrew/bin", "/usr/local/bin", "/snap/bin",
+    ]
     public static let outputLimit = 128 * 1024
 
     /// Nil when the argument contains control characters.
@@ -137,7 +145,10 @@ public enum ReadOnlyProbe: Hashable, Sendable {
             guard let quoted = Self.quotedPath(path) else { return nil }
             return "ls -1Ap -- \(quoted) 2>/dev/null | head -n 1000"
         case .commandNames:
-            return "sh -c 'IFS=:; for d in $PATH; do ls -1 \"$d\" 2>/dev/null; done' | head -n 6000"
+            // The personal folders come first, so that a long PATH can't push them out.
+            let personal = Self.personalFolders.joined(separator: " ")
+            return "sh -c 'for d in \(personal); do ls -1 \"$d\" 2>/dev/null; done; "
+                + "IFS=:; for d in $PATH; do ls -1 \"$d\" 2>/dev/null; done' | head -n 6000"
         case .gitBranches(let directory):
             guard let quoted = Self.quotedPath(directory) else { return nil }
             return "git -C \(quoted) for-each-ref --count=200 --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null"

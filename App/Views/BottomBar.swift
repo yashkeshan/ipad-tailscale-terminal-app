@@ -143,8 +143,8 @@ private struct SuggestionBar: View {
         }
         .buttonStyle(SlotStyle { pressed in held = pressed ? shown : nil })
         .contextMenu {
-            // Only the user's own lines can be forgotten.
-            if suggestion.kind == .history {
+            // Whole lines can be turned down: the user's own, and ideas for an empty line.
+            if suggestion.kind == .history || suggestion.kind == .next || suggestion.insertion == suggestion.title {
                 Button("Don't suggest this", systemImage: "nosign", role: .destructive) {
                     held = nil
                     session.controller.block(suggestion)

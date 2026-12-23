@@ -12,6 +12,8 @@ Totominal is not made by or affiliated with Tailscale.
   arranged, enlarged and moved, and closing asks first if something is running
 - Suggestions as you type: your history, likely next commands, typing slips, common commands,
   files and Git branches on the connected computer. Accepting never presses Return
+- Knows which tools each computer has. AI tools such as Claude Code, Codex, Hermes Agent,
+  Gemini CLI, OpenCode, aider, goose and Ollama are suggested only where they are installed
 - A command assistant that searches your commands or turns a description into one with Apple
   Intelligence, on the device only. Nothing it offers is run for you
 - Siri, Spotlight and Shortcuts: connect to a computer, or type a pinned command

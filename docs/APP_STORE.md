@@ -88,7 +88,7 @@ HOW TO REVIEW WITHOUT A SERVER
 2. Type "git " and tap a suggestion in the bar. Type "git stat" and grey text appears at the cursor: press Right Arrow on a keyboard to take it. Accepting never presses Return.
 3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
 4. Open a second tab, then choose Split > Split Right at the top. Each pane is a separate session with its own close button.
-5. In Settings, choose another theme. The whole app changes colour.
+5. In Settings, open Appearance and choose another theme. The whole app changes colour.
 6. With a keyboard, press ⌘/ for all shortcuts.
 7. Tap the sparkles button and describe a task. On a device with Apple Intelligence it suggests commands. Without it, the same screen searches common commands.
 
@@ -97,7 +97,7 @@ ABOUT THE APP
 - "Tailscale SSH" in the host form is the SSH "none" sign-in method that Tailscale's SSH server uses. The app contains no Tailscale code and is not affiliated with Tailscale.
 - It downloads and runs no code on the device. Commands run on the user's own computer.
 - The local network permission is used only to reach computers the user adds.
-- To suggest file names, commands and Git branches, the app runs three fixed, read-only listing commands on the connected computer.
+- To suggest file names, installed commands and Git branches, the app runs three fixed, read-only listing commands on the connected computer.
 - The command assistant uses Apple's Foundation Models framework on the device only. Its answers are labelled, are only typed at the prompt when the user taps Use, and are never run by the app. Risky commands can only be copied.
 - Siri and Shortcuts can open a connection or type a command the user has pinned. They never run one.
 - It has no background modes. The system suspends connections in the background.

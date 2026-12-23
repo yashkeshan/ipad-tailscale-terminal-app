@@ -262,7 +262,7 @@ final class WindowState {
         case .settings: showingSettings = true
         case .newTab: open(workspace.focusedPane?.target ?? .practice)
         case .newWindow, .copy, .paste, .selectAll: break
-        case .addHost: editingHost = .empty
+        case .addHost: showingSetup = true
         case .closePane:
             if workspace.focusedPane == nil { closeWindow() } else { closeFocusedPane() }
         case .closeTab: closeSelectedTab()

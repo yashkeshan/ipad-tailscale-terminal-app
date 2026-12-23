@@ -4,11 +4,23 @@ import SwiftUI
 extension EnvironmentValues {
     /// The theme of everything around the terminal. A host's own theme only affects its tabs.
     @Entry var appTheme: AppTheme = Themes.theme(id: "totominal-dusk")
+    /// Set for a sheet of several pages, so that each of them can close it.
+    @Entry var closeSheet: CloseSheet?
+}
+
+/// Closes a sheet. Equal for the same sheet, so that its pages aren't redrawn for nothing.
+struct CloseSheet: Equatable {
+    /// The identifier of the button.
+    let id: String
+    let action: @MainActor () -> Void
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
 }
 
 /// Colours a scrolling page with the theme. Bars keep the system glass.
 struct ThemedPage: ViewModifier {
     @Environment(\.appTheme) private var theme
+    @Environment(\.closeSheet) private var closeSheet
 
     func body(content: Content) -> some View {
         content
@@ -17,6 +29,13 @@ struct ThemedPage: ViewModifier {
             .foregroundStyle(Color(theme.text))
             // Sheets don't inherit the tint of the view that shows them.
             .tint(Color(theme.accent))
+            .toolbar {
+                if let closeSheet {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: closeSheet.action).accessibilityIdentifier(closeSheet.id)
+                    }
+                }
+            }
     }
 }
 

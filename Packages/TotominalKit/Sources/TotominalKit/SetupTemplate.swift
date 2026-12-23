@@ -151,7 +151,11 @@ public struct SetupTemplate: Identifiable, Hashable, Sendable {
             suggestedUsername: "", usernameHint: "Your account name on the Mac. Run whoami in Terminal to see it.",
             suggestedPort: 22, suggestedRoute: .localNetwork, suggestedSignIn: .password,
             suggestedTmuxSession: nil, suggestedThemeID: nil,
-            steps: [SetupStep("On the Mac, open System Settings > General > Sharing and turn on Remote Login.")]),
+            steps: [
+                SetupStep("On the Mac, open System Settings > General > Sharing."),
+                SetupStep("Turn on Remote Login."),
+                SetupStep("Click the info button beside it to see who may sign in. Your account should be listed."),
+            ]),
         SetupTemplate(
             kind: .workstation, title: "AI workstation", summary: "A Linux computer, with or without a GPU",
             symbol: "cpu", suggestedUsername: "", usernameHint: "The name you sign in with on that computer.",

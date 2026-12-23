@@ -20,7 +20,7 @@ import Testing
         #expect(commands(.homeServer) == ["sudo raspi-config"] + linux)
         #expect(commands(.mac).isEmpty)
         #expect(SetupTemplate.of(.mac).steps[0].text.contains("System Settings > General > Sharing"))
-        #expect(SetupTemplate.of(.mac).steps[0].text.contains("Remote Login"))
+        #expect(SetupTemplate.of(.mac).steps[1].text.contains("Remote Login"))
         #expect(SetupTemplate.of(.homeServer).steps[0].text.contains("Interface Options > SSH"))
     }
 

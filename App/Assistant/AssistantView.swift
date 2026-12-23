@@ -43,11 +43,14 @@ struct AssistantView: View {
         case .host(let id): history = model.history.entries(host: id.uuidString)
         case nil: break
         }
-        var found = AssistantMatches.find(query, pinned: model.pinned.map(\.command), history: history)
+        var found = AssistantMatches.find(
+            query, pinned: model.pinned.map(\.command), history: history,
+            context: session?.controller.context ?? RemoteContext())
         // What the model already offered isn't listed twice.
         let offered = Set(answers.map(\.command))
         found.pinned.removeAll { offered.contains($0.command) }
         found.history.removeAll { offered.contains($0.command) }
+        found.tools.removeAll { offered.contains($0.command) }
         found.catalogue.removeAll { offered.contains($0.command) }
         return found
     }
@@ -56,27 +59,52 @@ struct AssistantView: View {
         let found = matches
         let reason = used ? nil : copyOnlyReason
         // One filled button: the first command on screen, when it can be used.
-        let first = (answers + found.pinned + found.history + found.catalogue).first
+        let first = (answers + found.pinned + found.history + found.tools + found.catalogue).first
         let filled = reason == nil && first?.warning == nil ? first?.command : nil
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("What do you want to do?").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Close", systemImage: "xmark") { window.showingAssistant = false }
-                    .labelStyle(.iconOnly)
-                    .frame(minWidth: 44, minHeight: 44)
+                Button { window.showingAssistant = false } label: {
+                    Image(systemName: "xmark")
+                        .font(.footnote.bold())
+                        .foregroundStyle(Color(theme.secondaryText))
+                        .frame(width: 30, height: 30)
+                        .background(Color(theme.surface), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("assistant-close")
             }
             .padding(.horizontal, 16)
-            TextField("Describe it, or type part of a command", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($typing)
-                .submitLabel(.search)
-                .onSubmit(ask)
-                .accessibilityIdentifier("assistant-field")
-                .padding(12)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").accentText().accessibilityHidden(true)
+                TextField(
+                    "Describe it, or type part of a command", text: $query,
+                    prompt: Text("Describe it, or type part of a command").foregroundStyle(Color(theme.secondaryText)))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($typing)
+                    .submitLabel(.search)
+                    .onSubmit(ask)
+                    .accessibilityIdentifier("assistant-field")
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color(theme.secondaryText))
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
+                    .accessibilityIdentifier("assistant-clear")
+                }
+            }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
                 .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(theme.accent), lineWidth: 1))
                 .padding(.horizontal, 16)
@@ -87,11 +115,12 @@ struct AssistantView: View {
                 intelligence(reason: reason, filled: filled)
                 section("Pinned", found.pinned, reason: reason, filled: filled)
                 section("From your history", found.history, reason: reason, filled: filled)
+                section("AI tools on this computer", found.tools, reason: reason, filled: filled)
                 section("Commands", found.catalogue, reason: reason, filled: filled)
-                if found.isEmpty && answers.isEmpty {
-                    Text(query.isEmpty
-                        ? "Your pinned and most used commands appear here."
-                        : "Nothing you've used matches.")
+                if query.isEmpty {
+                    examples
+                } else if found.isEmpty && answers.isEmpty {
+                    Text("Nothing you've used matches.")
                         .foregroundStyle(Color(theme.secondaryText))
                         .themedRows()
                 }
@@ -116,12 +145,36 @@ struct AssistantView: View {
         .onAppear {
             query = window.assistantQuery
             typing = true
+            session?.controller.lookUpCommands()
             PracticeTips.used(AssistantTip())
         }
         // Siri can hand over new words while the sheet is open.
         .onChange(of: window.assistantQuery) { _, words in query = words }
         .onChange(of: query) { forget() }
         .onDisappear { request?.cancel() }
+    }
+
+    /// What can be asked, for someone who has never asked before.
+    private var examples: some View {
+        Section {
+            ForEach(["Find the largest files here", "See what uses the most memory", "Follow a log file"], id: \.self) { words in
+                Button { query = words } label: {
+                    HStack(spacing: 12) {
+                        Text(words).accentText().frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "arrow.up.left")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color(theme.secondaryText))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            GroupTitle("Try asking")
+        }
+        .themedRows()
     }
 
     // MARK: Apple Intelligence
@@ -152,15 +205,14 @@ struct AssistantView: View {
                 Section {
                     ForEach(answers) { row($0, reason: reason, filled: filled) }
                 } header: {
-                    Text("Made by Apple Intelligence. Check before you run it.")
+                    GroupTitle("Made by Apple Intelligence. Check before you run it.")
                         .accessibilityIdentifier("assistant-label")
                 }
             } else if answered {
                 Text("No command came back. Try saying it another way.").themedRows()
             } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                Button("Ask Apple Intelligence", systemImage: "sparkles", action: ask)
+                ActionRow(title: "Ask Apple Intelligence", symbol: "sparkles", id: "assistant-ask", action: ask)
                     .frame(minHeight: 44)
-                    .accessibilityIdentifier("assistant-ask")
                     .themedRows()
             }
         }
@@ -180,14 +232,17 @@ struct AssistantView: View {
         guard !question.isEmpty, commandModel.availability == .available else { return }
         forget()
         asking = true
-        // Only the question, the folder's name and the kind of system are given to the model.
+        // Only the question, the folder's name, the kind of system and which well-known tools
+        // are installed are given to the model.
         let path = session?.controller.workingDirectory
         let folder = RemoteFolder.promptName(path)
         let system = RemoteFolder.systemFamily(path)
+        let tools = session.map { Catalogue.bundled.tellingTools(in: $0.controller.context) } ?? []
         let commandModel = commandModel
         request = Task {
             do {
-                let found = try await commandModel.answers(to: question, folder: folder, system: system)
+                let found = try await commandModel.answers(
+                    to: question, folder: folder, system: system, tools: tools)
                 guard !Task.isCancelled else { return }
                 // A path the user typed is theirs, not the model's guess.
                 let guessable = folder.flatMap { question.contains("/" + $0) ? nil : $0 }
@@ -207,8 +262,10 @@ struct AssistantView: View {
         _ title: String, _ items: [OfferedCommand], reason: String?, filled: String?
     ) -> some View {
         if !items.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(items) { row($0, reason: reason, filled: filled) }
+            } header: {
+                GroupTitle(title)
             }
         }
     }
@@ -236,10 +293,10 @@ struct AssistantView: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
                 if pinned || PinnedStore.problem(with: item.command) == nil {
-                    Button(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.fill" : "pin") {
-                        togglePin(item.command, pinned: pinned)
+                    Button { togglePin(item.command, pinned: pinned) } label: {
+                        Image(systemName: pinned ? "pin.fill" : "pin").accentText()
                     }
-                    .labelStyle(.iconOnly)
+                    .accessibilityLabel(pinned ? "Unpin" : "Pin")
                     .frame(minWidth: 44, minHeight: 44)
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("assistant-pin-\(item.command)")

@@ -68,11 +68,8 @@ final class AssistantTests: AppTestCase {
         tap(app.buttons["assistant-ask"])
         tap(app.buttons["assistant-pin-echo from-the-assistant"])
         tap(app.buttons["assistant-close"])
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
-        let link = element("pinned-link")
-        scrollTo(link)
-        tap(link)
+        openSettings("assistant-link")
+        tap(element("pinned-link"))
         XCTAssertTrue(app.staticTexts["echo from-the-assistant"].waitForExistence(timeout: 10))
     }
 }

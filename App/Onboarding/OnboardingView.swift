@@ -12,16 +12,20 @@ struct GuidedSetupAction: Equatable {
 }
 
 extension EnvironmentValues {
-    /// Set by the window, so that Help can start the guided setup again.
+    /// Set by the window, so that Settings and Help can start the guided setup again.
     @Entry var guidedSetup: GuidedSetupAction?
 }
 
-/// Guided setup in four short steps. It saves through the same checks as the computer form,
-/// and nothing is added until Connect.
+/// Adding a computer in short steps: what it is, turning on SSH there, where it is, and how to
+/// sign in. It saves through the same checks as the computer form, and nothing is added until
+/// Connect.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.appTheme) private var theme
+    private let firstRun: Bool
     let openPractice: @MainActor () -> Void
+    /// Opens the plain form instead.
+    let enterDetails: @MainActor () -> Void
     /// Connects to the computer just saved, with the password typed here if there is one.
     let connect: @MainActor (HostProfile, String) -> Void
     let finish: @MainActor () -> Void
@@ -40,14 +44,17 @@ struct OnboardingView: View {
     }
 
     private enum Step: Int, CaseIterable {
-        case welcome, what, address, signIn
+        case welcome, what, turnOn, address, signIn
     }
 
     init(
         firstRun: Bool, openPractice: @escaping @MainActor () -> Void,
+        enterDetails: @escaping @MainActor () -> Void,
         connect: @escaping @MainActor (HostProfile, String) -> Void, finish: @escaping @MainActor () -> Void
     ) {
+        self.firstRun = firstRun
         self.openPractice = openPractice
+        self.enterDetails = enterDetails
         self.connect = connect
         self.finish = finish
         // Someone who asked for setup again doesn't need welcoming.
@@ -62,6 +69,7 @@ struct OnboardingView: View {
                     switch step {
                     case .welcome: welcome
                     case .what: what
+                    case .turnOn: turnOn
                     case .address: address
                     case .signIn: signIn
                     }
@@ -72,6 +80,8 @@ struct OnboardingView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(step == .welcome ? .center : .top, for: .alignment)
+            // A new step starts at its top.
+            .id(step)
             footer.padding(.horizontal, 24).padding(.vertical, 16)
         }
         .themedPage()
@@ -89,32 +99,43 @@ struct OnboardingView: View {
 
     // MARK: Frame
 
+    /// Without the welcome for someone who has been here before.
+    private var steps: [Step] { firstRun ? Step.allCases : Array(Step.allCases.dropFirst()) }
+
     private var header: some View {
-        HStack {
-            Button("Back") {
-                if let earlier = Step(rawValue: step.rawValue - 1) { step = earlier }
+        let place = steps.firstIndex(of: step) ?? 0
+        return HStack {
+            if place > 0 {
+                Button { step = steps[place - 1] } label: {
+                    Label("Back", systemImage: "chevron.backward").labelStyle(.titleAndIcon).accentText()
+                        .frame(minWidth: 72, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("setup-back")
+            } else {
+                // Keeps the dots in the middle.
+                Color.clear.frame(width: 72, height: 44)
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .opacity(step == .welcome ? 0 : 1)
-            .disabled(step == .welcome)
-            .accessibilityHidden(step == .welcome)
-            .accessibilityIdentifier("setup-back")
             Spacer()
             HStack(spacing: 8) {
-                ForEach(Step.allCases, id: \.self) { each in
+                ForEach(steps, id: \.self) { each in
                     Capsule()
                         .fill(Color(theme.accent).opacity(each.rawValue <= step.rawValue ? 1 : 0.3))
                         .frame(width: each == step ? 24 : 8, height: 8)
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
+            .accessibilityLabel("Step \(place + 1) of \(steps.count)")
             Spacer()
-            Button("Skip", action: finish)
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityIdentifier("onboarding-done")
+            Button(action: finish) {
+                Text(firstRun ? "Skip" : "Cancel").accentText()
+                    .frame(minWidth: 72, minHeight: 44, alignment: .trailing)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("onboarding-done")
         }
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
         .padding(.top, 8)
     }
 
@@ -122,7 +143,7 @@ struct OnboardingView: View {
         switch step {
         case .welcome:
             VStack(spacing: 12) {
-                mainButton("Set up a computer", id: "onboarding-setup", enabled: true) { step = .what }
+                mainButton("Add a computer", id: "onboarding-setup", enabled: true) { step = .what }
                 Button {
                     openPractice()
                     finish()
@@ -162,7 +183,16 @@ struct OnboardingView: View {
                 }
             }
         case .what:
-            mainButton("Continue", id: "setup-continue", enabled: draft != nil) { step = .address }
+            VStack(spacing: 4) {
+                mainButton("Continue", id: "setup-continue", enabled: draft != nil) { step = .turnOn }
+                Button(action: enterDetails) {
+                    Text("Enter details myself").accentText().frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("setup-manual")
+            }
+        case .turnOn:
+            mainButton("Continue", id: "setup-continue", enabled: true) { step = .address }
         case .address:
             mainButton("Continue", id: "setup-continue", enabled: draft != nil && draft?.addressProblem == nil) {
                 chooseKeyIfOnlyOne()
@@ -193,18 +223,15 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 16) {
-            Image(systemName: "terminal")
-                .font(.system(size: 56))
-                .foregroundStyle(Color(theme.accent))
-                .accessibilityHidden(true)
+            AppMark(size: 88)
             Text("Welcome to \(AppInfo.name)").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             Text("Reach your own computers from this device, over your home network or your VPN.")
                 .foregroundStyle(Color(theme.secondaryText))
             VStack(alignment: .leading, spacing: 20) {
-                point("text.cursor", "Suggestions as you type", "From your own history and the folder you are in.")
-                point("rectangle.on.rectangle", "Many sessions at once", UIDevice.current.userInterfaceIdiom == .phone
+                point("text.cursor", .green, "Suggestions as you type", "From your own history, the folder you are in and the tools you have there.")
+                point("rectangle.on.rectangle", .blue, "Many sessions at once", UIDevice.current.userInterfaceIdiom == .phone
                       ? "Keep several computers open in tabs." : "In tabs, side by side, or stacked.")
-                point("lock", "Yours alone", "No account and no tracking. Passwords and keys stay on this device.")
+                point("lock.fill", .yellow, "Yours alone", "No account and no tracking. Passwords and keys stay on this device.")
             }
             .multilineTextAlignment(.leading)
             .padding(.top, 16)
@@ -213,13 +240,9 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func point(_ symbol: String, _ title: String, _ detail: String) -> some View {
+    private func point(_ symbol: String, _ tone: Tone, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 16) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(Color(theme.accent))
-                .frame(width: 32)
-                .accessibilityHidden(true)
+            IconTile(symbol: symbol, tone: tone, size: 36)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
@@ -230,20 +253,19 @@ struct OnboardingView: View {
 
     @ViewBuilder private var what: some View {
         heading("What do you want to reach?", "We'll fill in the usual settings. You can change them later.")
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+        VStack(spacing: 12) {
             ForEach(SetupTemplate.all) { template in
                 card(template)
             }
         }
+    }
+
+    @ViewBuilder private var turnOn: some View {
         if let template = draft?.template {
-            Divider()
-            Text("First, turn on SSH on that computer").font(.headline)
-            ForEach(template.steps, id: \.self) { step in
-                Text(step.text)
-                if let command = step.command {
-                    CopyableCommand(command: command)
-                }
-            }
+            heading(
+                template.kind == .cloud ? "Check that SSH is on" : "Turn on SSH",
+                "SSH lets this device sign in to the computer. Do this there once. If it's on already, just continue.")
+            Card { NumberedSteps(steps: template.steps) }
         }
     }
 
@@ -255,24 +277,37 @@ struct OnboardingView: View {
                 password = ""
             }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: template.symbol).font(.title2).foregroundStyle(Color(theme.accent))
-                    .padding(.bottom, 8)
+            HStack(spacing: 16) {
+                IconTile(symbol: template.symbol, tone: tone(of: template.kind), size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(template.title).font(.headline)
+                    Text(template.summary).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(Color(selected ? theme.accent : theme.separator))
                     .accessibilityHidden(true)
-                Text(template.title).font(.headline)
-                Text(template.summary).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
             }
             .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: 16))
             .overlay(
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(selected ? Color(theme.accent) : Color.secondary.opacity(0.3), lineWidth: selected ? 2 : 1))
+                    .strokeBorder(Color(selected ? theme.accent : theme.separator), lineWidth: selected ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("setup-\(template.kind.rawValue)")
+    }
+
+    private func tone(of kind: SetupTemplate.Kind) -> Tone {
+        switch kind {
+        case .mac: .blue
+        case .workstation: .magenta
+        case .homeServer: .green
+        case .cloud: .cyan
+        }
     }
 
     @ViewBuilder private var address: some View {
@@ -284,7 +319,7 @@ struct OnboardingView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("setup-route")
-            Text(draft.route.detail).font(.footnote)
+            GroupNote(draft.route.detail)
             field(
                 "Address", prompt: "Such as \(draft.template.routeExample(draft.route))", text: binding.address,
                 id: "setup-address")
@@ -294,25 +329,25 @@ struct OnboardingView: View {
             }
             field("User name", prompt: "The account you use there", text: binding.username, id: "setup-user")
                 .textContentType(.username)
-            Text(draft.template.usernameHint).font(.footnote).foregroundStyle(Color(theme.secondaryText))
+            GroupNote(draft.template.usernameHint)
             field(
                 "Name in \(AppInfo.name)", prompt: draft.suggestedName.isEmpty ? "Optional" : draft.suggestedName,
                 text: binding.name, id: "setup-name")
-            DisclosureGroup("Advanced", isExpanded: $showsAdvanced) {
-                VStack(alignment: .leading, spacing: 12) {
+            DisclosureGroup(isExpanded: $showsAdvanced) {
+                VStack(alignment: .leading, spacing: 16) {
                     field("Port", prompt: "22", text: binding.port, id: "setup-port")
                         .keyboardType(.numbersAndPunctuation)
                     Toggle("Resume with tmux", isOn: binding.usesTmux)
-                    Text("Keeps work running if this device sleeps. tmux must be installed there, and suggestions pause inside it.")
-                        .font(.footnote)
-                        .foregroundStyle(Color(theme.secondaryText))
+                    GroupNote("Keeps work running if this device sleeps. tmux must be installed there, and suggestions pause inside it.")
                     Picker("Theme for this computer", selection: binding.themeID) {
                         Text("Same as app").tag(String?.none)
                         ForEach(Themes.all) { Text($0.name).tag(String?.some($0.id)) }
                     }
                     .themedMenu()
                 }
-                .padding(.top, 8)
+                .padding(.top, 12)
+            } label: {
+                Text("Advanced").fontWeight(.medium).accentText()
             }
             .accessibilityIdentifier("setup-advanced")
             if !draft.address.isEmpty, !draft.username.isEmpty, let problem = draft.addressProblem {
@@ -336,14 +371,18 @@ struct OnboardingView: View {
             switch draft.signIn {
             case .password:
                 SecureField("Password", text: $password)
-                    .textFieldStyle(.roundedBorder)
+                    .themedField()
                     .accessibilityIdentifier("setup-password")
                 Toggle("Save password on this device", isOn: binding.savePassword)
             case .key:
                 keyChoice(binding.keyID, kind: draft.template.kind)
             case .tailscale:
-                Text("No password or key is sent. On the computer, turn on Tailscale SSH:")
-                CopyableCommand(command: "sudo tailscale set --ssh")
+                Text("No password or key is sent.")
+                Card {
+                    NumberedSteps(steps: [
+                        SetupStep("On the computer, turn on Tailscale SSH:", command: "sudo tailscale set --ssh")
+                    ])
+                }
             }
         }
     }
@@ -359,19 +398,25 @@ struct OnboardingView: View {
             .themedMenu()
         }
         if let key = model.keys.keys.first(where: { $0.id == selection.wrappedValue }) {
-            Text("Run this once on the computer, before you connect:")
-            CopyableCommand(command: SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey))
-            if kind == .cloud {
-                Text("Or add the public key in your provider's settings:")
-                CopyableCommand(command: key.publicKey)
+            Card {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Run this once on the computer, before you connect:")
+                    CopyableCommand(command: SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey))
+                    if kind == .cloud {
+                        Text("Or add the public key in your provider's settings:")
+                        CopyableCommand(command: key.publicKey)
+                    }
+                }
             }
         } else {
-            Button("Create a key") {
+            Button {
                 do {
                     selection.wrappedValue = try model.keys.generate(name: "\(UIDevice.current.model) key").id
                 } catch {
                     problem = error.localizedDescription
                 }
+            } label: {
+                Label("Create a key", systemImage: "key.fill").accentText().frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier("setup-create-key")
@@ -390,10 +435,10 @@ struct OnboardingView: View {
 
     /// The label stays in view once something is typed.
     private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.subheadline.weight(.medium)).accessibilityHidden(true)
-            TextField(label, text: text, prompt: Text(prompt))
-                .textFieldStyle(.roundedBorder)
+            TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Color(theme.secondaryText).opacity(0.8)))
+                .themedField()
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier(id)
@@ -418,33 +463,5 @@ struct OnboardingView: View {
         }
         finish()
         connect(profile, secret)
-    }
-}
-
-/// A command to run on the other computer, with a button that copies it.
-struct CopyableCommand: View {
-    @Environment(\.appTheme) private var theme
-    let command: String
-    @State private var copied = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(command)
-                .font(.callout.monospaced())
-                .textSelection(.enabled)
-                .lineLimit(4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(copied ? "Copied" : "Copy") {
-                AppPasteboard.string = command
-                copied = true
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .accessibilityLabel(copied ? "Copied" : "Copy \(command.prefix(40))")
-            .accessibilityIdentifier("setup-copy")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: 12))
-        .onChange(of: command) { copied = false }
     }
 }

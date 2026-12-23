@@ -7,14 +7,8 @@ struct KeysSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            KeyListView()
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }.accessibilityIdentifier("keys-done")
-                    }
-                }
-        }
+        NavigationStack { KeyListView() }
+            .environment(\.closeSheet, CloseSheet(id: "keys-done") { dismiss() })
     }
 }
 
@@ -24,46 +18,66 @@ struct KeyListView: View {
     @State private var name = ""
     @State private var problem = ""
     @State private var importing = false
+    @FocusState private var naming: Bool
 
     var body: some View {
         Form {
-            Section("Keys on this device") {
-                if model.keys.keys.isEmpty {
-                    Text("No keys yet.").foregroundStyle(.secondary)
+            if model.keys.keys.isEmpty {
+                Section {
+                    EmptyPage(
+                        title: "Sign in without a password", symbol: "key",
+                        detail: "A key has two halves. The private one never leaves this device. The public one goes on your computer, which then lets this device in.")
+                        .listRowBackground(Color.clear)
                 }
-                ForEach(model.keys.keys) { key in
-                    NavigationLink {
-                        KeyDetailView(key: key)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(key.name)
-                            Text(key.inSecureEnclave ? "Secure Enclave · \(key.type.rawValue)" : key.type.rawValue)
-                                .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Section {
+                    ForEach(model.keys.keys) { key in
+                        NavigationLink {
+                            KeyDetailView(key: key)
+                        } label: {
+                            RowLabel(
+                                title: key.name, symbol: key.inSecureEnclave ? "cpu.fill" : "key.fill",
+                                tone: key.inSecureEnclave ? .cyan : .yellow,
+                                detail: key.inSecureEnclave ? "Secure Enclave · \(key.type.rawValue)" : key.type.rawValue)
                         }
+                        .accessibilityIdentifier("key-row-\(key.name)")
                     }
-                    .accessibilityIdentifier("key-row-\(key.name)")
+                } header: {
+                    GroupTitle("On this device")
                 }
+                .themedRows()
+            }
+            Section {
+                TextField(
+                    "Key name", text: $name,
+                    prompt: Text("Name, such as \(UIDevice.current.model)").foregroundStyle(Color(theme.secondaryText)))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($naming)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("key-name")
+                choice(
+                    "Create a key", "Works with almost every computer (Ed25519)", "key.fill", .yellow, id: "generate-key"
+                ) {
+                    perform { _ = try model.keys.generate(name: name) }
+                }
+                if model.keys.enclaveAvailable {
+                    choice(
+                        "Create in the Secure Enclave", "Kept in this device's security chip, so it can never be copied (P-256)",
+                        "cpu.fill", .cyan, id: "generate-enclave-key"
+                    ) {
+                        perform { _ = try model.keys.generateInSecureEnclave(name: name) }
+                    }
+                }
+            } header: {
+                GroupTitle("New key")
             }
             .themedRows()
             Section {
-                TextField("Key name", text: $name)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("key-name")
-                Button("Generate Ed25519 Key") {
-                    perform { _ = try model.keys.generate(name: name) }
-                }
-                .accessibilityIdentifier("generate-key")
-                if model.keys.enclaveAvailable {
-                    Button("Generate in Secure Enclave (P-256)") {
-                        perform { _ = try model.keys.generateInSecureEnclave(name: name) }
-                    }
-                    .accessibilityIdentifier("generate-enclave-key")
-                }
-                Button("Import a Private Key…") { importing = true }
-                    .accessibilityIdentifier("show-import")
-            } footer: {
-                Text("A Secure Enclave key can never be read or copied off this device.")
+                choice(
+                    "Import a key…", "Paste one you already use, or choose its file", "square.and.arrow.down.fill", .blue,
+                    id: "show-import"
+                ) { importing = true }
             }
             .themedRows()
             if !problem.isEmpty {
@@ -73,7 +87,18 @@ struct KeyListView: View {
         .themedPage()
         .navigationTitle("SSH Keys")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $importing) { KeyImportView() }
+        // It has its own buttons.
+        .sheet(isPresented: $importing) { KeyImportView().environment(\.closeSheet, nil) }
+    }
+
+    private func choice(
+        _ title: String, _ detail: String, _ symbol: String, _ tone: Tone, id: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            RowLabel(title: title, symbol: symbol, tone: tone, detail: detail).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     private func perform(_ work: () throws -> Void) {
@@ -81,6 +106,8 @@ struct KeyListView: View {
             try work()
             name = ""
             problem = ""
+            // The new key is above, behind nothing.
+            naming = false
         } catch {
             problem = error.localizedDescription
         }
@@ -99,18 +126,39 @@ private struct KeyImportView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Key name", text: $name)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("import-name")
-                    .themedRows()
-                Section("Paste an unencrypted OpenSSH private key") {
+                Section {
+                    TextField(
+                        "Key name", text: $name, prompt: Text("Name").foregroundStyle(Color(theme.secondaryText)))
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("import-name")
+                }
+                .themedRows()
+                Section {
                     TextEditor(text: $text)
                         .font(.footnote.monospaced())
                         .frame(minHeight: 160)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("import-text")
-                    Button("Choose a File…") { choosingFile = true }
+                        .overlay(alignment: .topLeading) {
+                            if text.isEmpty {
+                                // Where the editor puts its first line.
+                                Text("-----BEGIN OPENSSH PRIVATE KEY-----")
+                                    .font(.footnote.monospaced())
+                                    .foregroundStyle(Color(theme.secondaryText))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .padding(.top, 8)
+                                    .padding(.leading, 5)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    ActionRow(title: "Choose a File…", symbol: "folder", id: "import-file") { choosingFile = true }
+                } header: {
+                    GroupTitle("Private key")
+                } footer: {
+                    GroupNote("Paste an OpenSSH private key that has no passphrase. It is saved in this device's Keychain and never leaves it.")
                 }
                 .themedRows()
                 if !problem.isEmpty {
@@ -165,38 +213,35 @@ private struct KeyDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let key: SavedKey
     @State private var confirmingDelete = false
-    @State private var copied = ""
 
     var body: some View {
         Form {
-            Section("Public key") {
-                Text(key.publicKey)
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("public-key")
-                Button("Copy Public Key") { copy(key.publicKey, "Public key copied.") }
-                    .accessibilityIdentifier("copy-public-key")
-            }
-            .themedRows()
             Section {
-                Text(SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey))
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("install-command")
-                Button("Copy Command") {
-                    copy(SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey), "Command copied.")
-                }
-                .accessibilityIdentifier("copy-install-command")
+                NumberedSteps(
+                    steps: [
+                        SetupStep("Open a terminal on the computer you want to reach."),
+                        SetupStep(
+                            "Run this there once:", command: SSHKeyMaterial.installCommand(publicKeyLine: key.publicKey)),
+                        SetupStep("Here, edit that computer and choose “\(key.name)” to sign in."),
+                    ], commandID: "install-command", copyID: "copy-install-command")
+                    .padding(.vertical, 8)
             } header: {
-                Text("Add it to a computer")
-            } footer: {
-                Text("Run this once on the computer you want to reach. \(copied)")
+                GroupTitle("Add it to a computer")
             }
             .themedRows()
             Section {
-                Button("Delete Key", role: .destructive) { confirmingDelete = true }
-                    .accessibilityIdentifier("delete-key")
-                    .foregroundStyle(Color(theme.danger))
+                CopyableCommand(command: key.publicKey, textID: "public-key", copyID: "copy-public-key")
+                    .padding(.vertical, 4)
+            } header: {
+                GroupTitle("Public key")
+            } footer: {
+                GroupNote("For services that ask for it, such as a cloud provider or GitHub. It is safe to share.")
+            }
+            .themedRows()
+            Section {
+                ActionRow(title: "Delete Key", symbol: "trash", isDestructive: true, id: "delete-key") {
+                    confirmingDelete = true
+                }
                     .confirmationDialog("Delete this key?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                         Button("Delete Key", role: .destructive) {
                             model.keys.delete(key.id)
@@ -210,10 +255,6 @@ private struct KeyDetailView: View {
         }
         .themedPage()
         .navigationTitle(key.name)
-    }
-
-    private func copy(_ text: String, _ message: String) {
-        AppPasteboard.string = text
-        copied = message
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

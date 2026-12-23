@@ -36,8 +36,11 @@ public struct Suggestion: Equatable, Identifiable, Sendable {
 public struct RemoteContext: Equatable, Sendable {
     public var workingDirectory: String?
     public var listings: [String: [String]]
-    public var commandNames: [String]
+    public var commandNames: [String] {
+        didSet { installed = Set(commandNames) }
+    }
     public var branches: [String: [String]]
+    private var installed: Set<String>
 
     public init(
         workingDirectory: String? = nil, listings: [String: [String]] = [:],
@@ -47,6 +50,14 @@ public struct RemoteContext: Equatable, Sendable {
         self.listings = listings
         self.commandNames = commandNames
         self.branches = branches
+        installed = Set(commandNames)
+    }
+
+    /// Whether the computer has a command, or nil when that can't be told: the list hasn't
+    /// arrived, or it lacks `ls` and so can't be a whole one.
+    public func has(_ command: String) -> Bool? {
+        if installed.contains(command) { return true }
+        return installed.contains("ls") && !CompletionEngine.shellWords.contains(command) ? false : nil
     }
 }
 
@@ -94,11 +105,14 @@ public struct CompletionEngine: Sendable {
         "printf", "pushd", "pwd", "read", "return", "set", "shift", "source", "test", "then", "trap", "type", "umask",
         "unalias", "unset", "wait", "which", "while",
     ]
+    /// Never listed as programs: the shell's own words, and tools that install a function.
+    static let shellWords = builtins.union(["conda", "mamba", "nvm"])
     /// Words ranked above their neighbours when nothing else distinguishes them, most used
     /// first: with three places, `git ` should offer `status` before `pull`.
     static let commonWords = [
         "status", "add", "commit", "push", "pull", "checkout", "logs", "ps", "list", "run", "install", "get", "apply",
         "git", "cd", "ls", "cat", "docker", "python3", "ollama", "ssh", "kubectl",
+        "claude", "codex", "hermes", "gemini", "opencode", "aider", "goose",
     ]
     public var catalogue: Catalogue
     public var followups: Followups
@@ -189,10 +203,24 @@ public struct CompletionEngine: Sendable {
             guard offerable(command), !result.contains(where: { $0.resultingLine == command }) else { continue }
             result.append(suggestion(command, "Usual next step", .next))
         }
+        // Tools that are started in a folder, once it's known that they are there. The ones
+        // used most come first.
+        var needs: [ReadOnlyProbe] = []
+        let tools = followups.tools(after: previous)
+        if !tools.isEmpty, context.commandNames.isEmpty { needs = [.commandNames] }
+        func uses(_ tool: String) -> Int {
+            history.reduce(0) { $0 + ($1.command == tool || $1.command.hasPrefix(tool + " ") ? $1.count : 0) }
+        }
+        let found = tools.filter { context.has($0) == true }.map { (name: $0, uses: uses($0)) }
+        for tool in found.enumerated().sorted(by: { ($1.element.uses, $0.offset) < ($0.element.uses, $1.offset) })
+            .map(\.element.name) where result.count < limit {
+            guard offerable(tool), !result.contains(where: { $0.resultingLine == tool }) else { continue }
+            result.append(suggestion(tool, catalogue.commands[tool]?.description ?? "Installed here", .command))
+        }
         // Only the user's own habit is sure enough to draw at the cursor.
         var ghost = ""
         if let first = own.first, first.after[previous, default: 0] >= Self.ghostAfter { ghost = first.command }
-        return Completions(suggestions: result, needs: [], ghost: ghost)
+        return Completions(suggestions: result, needs: needs, ghost: ghost)
     }
 
     private func isConfident(
@@ -210,7 +238,8 @@ public struct CompletionEngine: Sendable {
             return entry.count >= 2 || isOnlyWord
                 || context.workingDirectory.map { entry.directories[$0, default: 0] > 0 } == true
         }
-        return isOnlyWord
+        // More words after a whole command are an idea, not the rest of what is being typed.
+        return isOnlyWord && !(first.kind == .subcommand && first.insertion.hasPrefix(" "))
     }
 
     private func addHistory(
@@ -337,8 +366,9 @@ public struct CompletionEngine: Sendable {
                 return
             }
             guard current.quote == .none else { return }
-            for (name, spec) in catalogue.commands {
-                addWord(name, detail: spec.description, kind: .command, line: line, current: current, weight: 500, into: &ranked)
+            addCommands(line: line, current: current, context: context, into: &ranked)
+            if let spec = catalogue.commands[current.value], current.raw == current.value {
+                addUsual(spec, after: line + " ", typed: "", weight: 450, into: &ranked, lead: " ")
             }
             if context.commandNames.isEmpty {
                 needs.append(.commandNames)
@@ -361,12 +391,18 @@ public struct CompletionEngine: Sendable {
         }
 
         if current.value.hasPrefix("-") {
+            if let spec, lexed.words.count == 1, current.raw == current.value {
+                addUsual(spec, after: line, typed: current.value, weight: 650, into: &ranked)
+            }
             for (option, description) in spec?.options ?? [:] {
                 addWord(option, detail: description, kind: .option, line: line, current: current, weight: 500, into: &ranked, allowFuzzy: false)
             }
             return
         }
 
+        if let spec, lexed.words.count == 1, current.quote == .none, current.raw == current.value {
+            addUsual(spec, after: line, typed: current.value, weight: 650, into: &ranked)
+        }
         if let spec, positional == 0, !spec.subcommands.isEmpty, current.quote == .none {
             for (name, sub) in spec.subcommands {
                 addWord(name, detail: sub.description, kind: .subcommand, line: line, current: current, weight: 600, into: &ranked)
@@ -401,9 +437,31 @@ public struct CompletionEngine: Sendable {
             }
         case .command:
             if current.value.isEmpty { return }
-            for (name, sub) in catalogue.commands {
-                addWord(name, detail: sub.description, kind: .command, line: line, current: current, weight: 500, into: &ranked)
-            }
+            addCommands(line: line, current: current, context: context, into: &ranked)
+        }
+    }
+
+    /// The commands of the catalogue, without those the computer is known not to have.
+    private func addCommands(line: String, current: LexedWord, context: RemoteContext, into ranked: inout [Ranked]) {
+        for (name, spec) in catalogue.commands {
+            let found = context.has(name)
+            guard found != false, found == true || !spec.onlyWhenFound else { continue }
+            addWord(name, detail: spec.description, kind: .command, line: line, current: current, weight: 500, into: &ranked)
+        }
+    }
+
+    /// What usually follows a command, in the catalogue's order.
+    private func addUsual(
+        _ spec: CommandSpec, after line: String, typed: String, weight: Double, into ranked: inout [Ranked],
+        lead: String = ""
+    ) {
+        for (index, usual) in spec.usual.enumerated() where usual.text.hasPrefix(typed) && usual.text != typed {
+            let rest = String(usual.text.dropFirst(typed.count))
+            ranked.append(Ranked(
+                suggestion: Suggestion(
+                    title: usual.text, detail: usual.description, kind: .subcommand, deleteCount: 0,
+                    insertion: lead + rest, resultingLine: line + rest, isPrefix: true),
+                tier: 0, weight: weight + 1 - Double(index) / 100))
         }
     }
 

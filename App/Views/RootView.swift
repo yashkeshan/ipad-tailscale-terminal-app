@@ -13,6 +13,8 @@ struct RootView: View {
     @State private var windowID = UUID()
     /// Setup was asked for from a sheet, and starts once that has gone.
     @State private var setupPending = false
+    /// The plain form was asked for from the guide, and opens once that has gone.
+    @State private var formPending = false
     private var router: IntentRouter { IntentRouter.shared }
 
     var body: some View {
@@ -36,34 +38,28 @@ struct RootView: View {
         .sheet(isPresented: $window.showingSettings, onDismiss: startPendingSetup) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
         .sheet(isPresented: $window.showingHelp, onDismiss: startPendingSetup) {
-            NavigationStack {
-                HelpView().toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { window.showingHelp = false }
-                    }
-                }
-            }
+            NavigationStack { HelpView() }
+                .environment(\.closeSheet, CloseSheet(id: "help-done") { window.showingHelp = false })
         }
         .sheet(isPresented: $window.showingShortcuts) {
-            NavigationStack {
-                ShortcutsView().toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { window.showingShortcuts = false }.accessibilityIdentifier("shortcuts-done")
-                    }
-                }
-            }
+            NavigationStack { ShortcutsView() }
+                .environment(\.closeSheet, CloseSheet(id: "shortcuts-done") { window.showingShortcuts = false })
         }
         .sheet(item: $window.editingHost) { HostEditorView(host: $0) }
         .sheet(isPresented: $window.showingAssistant) {
             AssistantView(window: window)
                 .presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: onboarding) {
+        .sheet(isPresented: onboarding, onDismiss: openPendingForm) {
             OnboardingView(
                 firstRun: !model.settings.hasSeenOnboarding,
                 openPractice: {
                     window.open(.practice)
                     window.compactColumn = .detail
+                },
+                enterDetails: {
+                    formPending = true
+                    finishSetup()
                 },
                 connect: connect, finish: finishSetup)
             .interactiveDismissDisabled()
@@ -131,6 +127,12 @@ struct RootView: View {
         guard setupPending else { return }
         setupPending = false
         window.showingSetup = true
+    }
+
+    private func openPendingForm() {
+        guard formPending else { return }
+        formPending = false
+        window.editingHost = .empty
     }
 
     private func finishSetup() {

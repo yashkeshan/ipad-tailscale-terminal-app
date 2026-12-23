@@ -25,11 +25,14 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Closing questions, reopening tabs | `PaneTests`, `PromptTests` | `testClosingABusySessionAsksAndCanBeReopened` |
 | Completion: ghost, bar, history, next command, typing slips, paths, branches | `CompletionEngineTests`, `SuggestionTests`, `TrackerTests`, `SessionTests` | `CompletionTests` |
 | Command assistant and pinned commands | `AssistantFilterTests`, `PinnedStoreTests` | `AssistantTests` (iPad, with a stand-in for the model) |
-| Guided setup | `SetupTemplateTests` | `OnboardingTests` |
+| Tools installed on the computer | `InstalledToolsTests` | `PageTourTests/testStartWithComputersAndAssistant` |
+| Guided setup and the ways to it | `SetupTemplateTests` | `OnboardingTests` |
+| Every page of Settings, Help, keys and setup can be reached | | `PageTourTests`, with a picture of each |
 | Evening colours and sun times | `ComfortTests` | |
 | Safety: secrets, destructive lines, passwords, hostile names | `SafetyTests`, `TrackerTests` | `testHistoryIsSuggestedAndPasswordsAreNot` |
 | Key generation and import | `KeyTests` | `SSHTests/testImportExplainsAnUnusableKey` and key sign-in |
 | Stored data that can't be read, fresh install | `StorageTests` | |
+| A server can't read local files or the clipboard | `StorageTests` | |
 | Remembering hosts, settings, tabs, passwords; older and damaged files | `CompatibilityTests` | `PersistenceTests`, `SSHTests/testSavedPasswordAndTrustSurviveRelaunch` |
 | Onboarding, privacy, acknowledgements, about, large text | | `AppearanceTests` |
 | App Review walk-through | | `ReviewWalkthroughTests` |

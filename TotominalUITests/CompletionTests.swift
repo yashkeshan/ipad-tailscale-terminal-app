@@ -55,8 +55,7 @@ final class CompletionTests: AppTestCase {
 
     func testSuggestionsCanBeTurnedOff() {
         launchPractice()
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
+        openSettings("suggestions-link")
         for toggle in ["ghost-toggle", "bar-toggle"] {
             let control = app.switches[toggle].switches.firstMatch
             scrollTo(control)

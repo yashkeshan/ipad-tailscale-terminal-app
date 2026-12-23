@@ -3,22 +3,25 @@ import SwiftUI
 
 /// Every shortcut, grouped as in the menu bar, and the keys that go to the shell.
 struct ShortcutsView: View {
-    @Environment(\.appTheme) private var theme
-
     var body: some View {
         List {
             ForEach(ShortcutMenu.allCases, id: \.self) { menu in
-                Section(menu.rawValue) {
-                    ForEach(Shortcuts.inMenu(menu)) { shortcut in
+                Section {
+                    // One without keys is only in the menu.
+                    ForEach(Shortcuts.inMenu(menu).filter { $0.keys != nil }) { shortcut in
                         row(shortcut.title, keys(shortcut))
                     }
+                } header: {
+                    GroupTitle(menu.rawValue)
                 }
                 .themedRows()
             }
-            Section("Sent to the shell") {
+            Section {
                 ForEach(Shortcuts.sentToShell, id: \.keys) { entry in
                     row(entry.meaning, entry.keys)
                 }
+            } header: {
+                GroupTitle("Sent to the shell")
             }
             .themedRows()
         }
@@ -30,17 +33,20 @@ struct ShortcutsView: View {
     }
 
     private func keys(_ shortcut: Shortcut) -> String {
-        ((shortcut.keys.map { [$0] } ?? []) + (shortcut.listsAlternates ? shortcut.alternates : [])).map(\.symbols).joined(separator: "  or  ")
+        ((shortcut.keys.map { [$0] } ?? []) + (shortcut.listsAlternates ? shortcut.alternates : [])).map(\.symbols).joined(separator: " or ")
     }
 
     private func row(_ title: String, _ keys: String) -> some View {
-        HStack {
-            Text(title)
-            Spacer(minLength: 12)
-            Text(keys)
-                .font(.body.monospaced())
-                .foregroundStyle(Color(theme.secondaryText))
-                .multilineTextAlignment(.trailing)
+        // The keys go below a title that leaves them no room.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                KeyCaps(keys)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                KeyCaps(keys)
+            }
         }
         .accessibilityElement(children: .combine)
     }

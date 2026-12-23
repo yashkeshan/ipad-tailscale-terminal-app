@@ -11,7 +11,8 @@ enum AssistantAvailability: Equatable {
 /// Its answers are untrusted: they pass through `AssistantFilter` before anyone sees them.
 protocol CommandModel: Sendable {
     var availability: AssistantAvailability { get }
-    func answers(to question: String, folder: String?, system: String?) async throws
+    /// `tools` are the well-known ones that the computer is known to have.
+    func answers(to question: String, folder: String?, system: String?, tools: [String]) async throws
         -> [(command: String, explanation: String)]
 }
 
@@ -36,7 +37,8 @@ struct AppleIntelligenceModel: CommandModel {
         commands that do what is asked, each on one line, with a one sentence explanation. \
         The commands run in the current folder, so write "." for it, never a path to it. \
         Prefer short, common commands that only read. Never include passwords or keys. If no \
-        command fits, give none.
+        command fits, give none. If tools are listed as installed, use those where they fit, \
+        and never one that would have to be installed first unless that is what was asked.
         Commands that work well for some tasks:
         Largest files: du -ah . | sort -rh | head -n 10
         Files changed today: find . -type f -mtime -1
@@ -70,12 +72,13 @@ struct AppleIntelligenceModel: CommandModel {
     }
 
     /// A new session each time, so that one question never carries into the next.
-    func answers(to question: String, folder: String?, system: String?) async throws
+    func answers(to question: String, folder: String?, system: String?, tools: [String]) async throws
         -> [(command: String, explanation: String)]
     {
         var prompt = "Task: \(question.prefix(500))"
         if let folder { prompt += "\nThe shell is already in a folder named \"\(folder)\"." }
         if let system { prompt += "\nSystem: \(system)" }
+        if !tools.isEmpty { prompt += "\nInstalled: \(tools.joined(separator: ", "))" }
         let session = LanguageModelSession(instructions: Self.instructions)
         let response = try await session.respond(
             to: prompt, generating: GeneratedCommands.self, options: GenerationOptions(temperature: 0.2))

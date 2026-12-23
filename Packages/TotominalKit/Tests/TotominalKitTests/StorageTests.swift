@@ -109,4 +109,26 @@ private struct Folder {
         }
         #expect(FileManager.default.fileExists(atPath: secret.path), "a temporary file request must not delete it either")
     }
+
+    @Test func aServerCannotReachTheClipboardByTheNewerProtocol() {
+        final class Replies: TerminalDelegate {
+            var text = ""
+            var asked = false
+            func send(source: Terminal, data: ArraySlice<UInt8>) { text += String(decoding: data, as: UTF8.self) }
+            func kittyClipboardRequestPermission(
+                source: Terminal, request: KittyClipboardPermissionRequest,
+                completion: @escaping @Sendable (KittyClipboardPermissionResult) -> Void
+            ) -> Bool {
+                asked = true
+                return false
+            }
+        }
+        #expect(TerminalDefaults.options.kittyClipboardPolicy.isEmpty)
+        let replies = Replies()
+        let terminal = Terminal(delegate: replies, options: TerminalDefaults.options)
+        let text = Data("text/plain".utf8).base64EncodedString()
+        terminal.feed(text: "\u{1b}]5522;type=read;\(text)\u{1b}\\")
+        #expect(!replies.asked, "it is refused before anyone is asked")
+        #expect(!replies.text.contains("status=OK") && !replies.text.contains("status=DATA"))
+    }
 }

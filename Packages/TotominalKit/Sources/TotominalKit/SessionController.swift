@@ -67,7 +67,8 @@ public final class SessionController: Identifiable {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var tracker = LineTracker()
     @ObservationIgnored private var cwd = CwdTracker()
-    @ObservationIgnored private var context = RemoteContext()
+    /// What lookups found on this computer.
+    public private(set) var context = RemoteContext()
     @ObservationIgnored private var probing: ReadOnlyProbe?
     @ObservationIgnored private var probedCommandNames = false
     @ObservationIgnored private var awaitingEcho = false
@@ -223,6 +224,8 @@ public final class SessionController: Identifiable {
             let extra = tracker.rowsNeeded.flatMap { surface.screenState(rows: $0) }
             if let command = tracker.update(screen: screen, resolving: extra) {
                 lastCommand = history.record(command, host: historyKey, directory: runningIn, after: runningAfter)
+                // It may have brought new commands, which are looked up when next needed.
+                if Self.installs(command) { probedCommandNames = false }
             }
         }
         outputRevision &+= 1
@@ -259,6 +262,21 @@ public final class SessionController: Identifiable {
             clearSuggestions()
         }
         transport.write(bytes)
+    }
+
+    /// Whether a line may have installed something: `npm install`, `brew upgrade`, a script.
+    nonisolated static func installs(_ command: String) -> Bool {
+        let installers: Set<String> = [
+            "apt", "apt-get", "brew", "bun", "cargo", "conda", "dnf", "gem", "go", "mamba", "npm", "pacman", "pip",
+            "pip3", "pipx", "pnpm", "snap", "uv", "yarn", "zypper",
+        ]
+        let verbs: Set<String> = ["install", "i", "add", "upgrade", "tool", "global", "-S", "-Syu"]
+        return CommandLexer.commands(in: command).contains { segment in
+            let words = segment.first == "sudo" ? Array(segment.dropFirst()) : segment
+            guard let name = words.first else { return false }
+            if name == "sh" || name == "bash" { return true }
+            return words.contains("install") || (installers.contains(name) && !verbs.isDisjoint(with: words.dropFirst()))
+        }
     }
 
     /// The line as it will be once these bytes are echoed, when that can be told: plain
@@ -460,7 +478,18 @@ public final class SessionController: Identifiable {
         completionLine = line
         if result != completions { completions = result }
         if result.ghost != ghost { ghost = result.ghost }
-        if let need = result.needs.first { run(need) }
+        if let need = result.needs.first {
+            run(need)
+        } else if !probedCommandNames, !context.commandNames.isEmpty {
+            // Something was installed since. The old list serves until the new one is here.
+            run(.commandNames)
+        }
+    }
+
+    /// Finds out which commands the computer has, for the assistant.
+    public func lookUpCommands() {
+        guard state == .connected else { return }
+        run(.commandNames)
     }
 
     private func run(_ probe: ReadOnlyProbe) {
@@ -477,7 +506,8 @@ public final class SessionController: Identifiable {
             switch probe {
             case .commandNames:
                 self.probedCommandNames = true
-                self.context.commandNames = lines
+                // A list that couldn't be fetched again leaves the old one in place.
+                if !lines.isEmpty { self.context.commandNames = lines }
             case .listDirectory(let path):
                 self.context.listings[path] = lines
             case .gitBranches(let directory):

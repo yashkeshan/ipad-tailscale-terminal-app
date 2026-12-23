@@ -27,12 +27,15 @@ struct ComfortSettingsSection: View {
                 }
                 .accessibilityValue("\(Int((model.settings.warmth * 100).rounded())) percent")
                 .accessibilityIdentifier("comfort-warmth")
-                ComfortPreview(theme: previewTheme)
+                TerminalSample(theme: previewTheme)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Preview of terminal text in the evening colours")
+                    .accessibilityIdentifier("comfort-preview")
             }
         } header: {
-            Text("Comfortable colours")
+            GroupTitle("Comfortable colours")
         } footer: {
-            Text(footer)
+            GroupNote(footer)
         }
         .themedRows()
     }
@@ -57,27 +60,5 @@ struct ComfortSettingsSection: View {
         let text = "Night Shift warms the whole screen as well. If it feels too warm, turn one of them down. "
             + "The evening follows your time zone, not your location."
         return contrast == .increased ? text + " Increase Contrast is on, so warming is paused." : text
-    }
-}
-
-/// A few lines of a terminal.
-private struct ComfortPreview: View {
-    let theme: AppTheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(Text("me@host").foregroundStyle(Color(theme.ansi[2])))\(Text(":~/project").foregroundStyle(Color(theme.ansi[4])))$ git diff")
-            Text("- rate = 0.01").foregroundStyle(Color(theme.ansi[1]))
-            Text("+ rate = 0.003").foregroundStyle(Color(theme.ansi[2]))
-            Text("# a smaller step").foregroundStyle(Color(theme.ansi[8]))
-        }
-        .font(.footnote.monospaced())
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .foregroundStyle(Color(theme.foreground))
-        .background(Color(theme.background), in: RoundedRectangle(cornerRadius: 12))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of terminal text in the evening colours")
-        .accessibilityIdentifier("comfort-preview")
     }
 }

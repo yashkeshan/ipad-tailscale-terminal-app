@@ -11,6 +11,9 @@ public enum TerminalDefaults {
         // (Kitty graphics file transmission).
         options.kittyGraphics.localMediaPolicy = []
         options.kittyGraphics.trustedTemporaryDirectory = nil
+        // Nor read or replace the clipboard through the Kitty clipboard protocol. This is
+        // SwiftTerm's default too, but it is stated here so that an update can't change it.
+        options.kittyClipboardPolicy = []
         return options
     }
 }

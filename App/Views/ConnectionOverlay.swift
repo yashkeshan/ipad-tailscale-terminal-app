@@ -175,7 +175,7 @@ struct ConnectionOverlay: View {
         Button {
             window.close(pane: pane.id)
         } label: {
-            Text("Close").frame(minWidth: 44, minHeight: 44)
+            Text("Close").foregroundStyle(Color(theme.accent)).frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.borderless)
     }

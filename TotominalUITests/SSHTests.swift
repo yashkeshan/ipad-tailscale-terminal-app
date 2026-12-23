@@ -15,7 +15,7 @@ final class SSHTests: AppTestCase {
     }
 
     private func openHostForm() {
-        tap(app.buttons["start-add-host"])
+        openComputerForm()
     }
 
     private func fillHost(name: String, port: String, user: String) {
@@ -29,11 +29,8 @@ final class SSHTests: AppTestCase {
     private func generateKey(_ name: String) -> String {
         tap(app.buttons["Key"])
         tap(element("manage-keys"))
-        fill("key-name", with: name)
-        tap(app.buttons["generate-key"])
-        tap(element("key-row-\(name)"))
+        createAndOpenKey(name)
         let publicKey = element("public-key")
-        XCTAssertTrue(publicKey.waitForExistence(timeout: 20))
         let line = publicKey.label
         snapshot("key-detail")
         app.navigationBars.buttons.firstMatch.tap()
@@ -187,8 +184,7 @@ final class SSHTests: AppTestCase {
         XCTAssertFalse(element("password-field").exists)
         XCTAssertFalse(element("host-fingerprint").exists)
 
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
+        openSettings("safety-link")
         let toggle = app.switches["reconnect-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         tap(toggle.switches.firstMatch)

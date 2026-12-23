@@ -134,16 +134,19 @@ public enum AssistantMatches {
     public struct Result: Equatable, Sendable {
         public var pinned: [OfferedCommand] = []
         public var history: [OfferedCommand] = []
+        /// AI tools found on the computer.
+        public var tools: [OfferedCommand] = []
         public var catalogue: [OfferedCommand] = []
 
-        public var isEmpty: Bool { pinned.isEmpty && history.isEmpty && catalogue.isEmpty }
+        public var isEmpty: Bool { pinned.isEmpty && history.isEmpty && tools.isEmpty && catalogue.isEmpty }
     }
 
     /// Every word of the query must appear, in the command or, for the catalogue, its
-    /// description. An empty query lists the pinned and the most used commands.
+    /// description. An empty query lists the pinned and the most used commands, and the AI
+    /// tools that `context` shows are installed.
     public static func find(
-        _ query: String, pinned: [String], history: [HistoryEntry], catalogue: Catalogue = .bundled,
-        now: Date = Date()
+        _ query: String, pinned: [String], history: [HistoryEntry], context: RemoteContext = RemoteContext(),
+        catalogue: Catalogue = .bundled, now: Date = Date()
     ) -> Result {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         func matches(_ text: String) -> Bool {
@@ -168,10 +171,19 @@ public enum AssistantMatches {
                 result.history.append(item)
             }
         }
+        for (name, spec) in catalogue.aiTools where context.has(name) == true {
+            // With nothing typed the names are enough.
+            let lines = [(name, spec.description)] + (words.isEmpty ? [] : spec.usual.map { ("\(name) \($0.text)", $0.description) })
+            for (command, detail) in lines where result.tools.count < limit && matches(command + " " + spec.description) {
+                if let item = offer(command, detail) { result.tools.append(item) }
+            }
+        }
         guard !words.isEmpty else { return result }
 
         var known: [(command: String, detail: String)] = []
         for (name, spec) in catalogue.commands {
+            let found = context.has(name)
+            guard found != false, found == true || !spec.onlyWhenFound else { continue }
             known.append((name, spec.description))
             for (sub, subSpec) in spec.subcommands {
                 known.append(("\(name) \(sub)", subSpec.description))

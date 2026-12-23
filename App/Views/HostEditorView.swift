@@ -65,7 +65,7 @@ struct HostEditorView: View {
                     field("User name", prompt: "Your account there", text: $host.username, id: "host-user")
                         .textContentType(.username)
                 } header: {
-                    Text("Computer")
+                    GroupTitle("Computer")
                 } footer: {
                     // Here rather than at the end, which the keyboard covers.
                     if let problem, !host.hostname.isEmpty {
@@ -95,22 +95,32 @@ struct HostEditorView: View {
                         }
                         .accessibilityIdentifier("host-key-picker")
                         .themedMenu()
-                        NavigationLink("Manage Keys") { KeyListView() }
-                            .accessibilityIdentifier("manage-keys")
+                        NavigationLink {
+                            KeyListView()
+                        } label: {
+                            RowLabel(title: model.keys.keys.isEmpty ? "Create a key" : "Manage keys", symbol: "key.fill", tone: .yellow)
+                        }
+                        .accessibilityIdentifier("manage-keys")
                     case .none:
-                        Text("No password or key is sent. Use this when the computer has Tailscale SSH turned on; it may ask you to approve the sign-in in a browser.")
-                            .font(.footnote)
+                        EmptyView()
                     }
+                } header: {
+                    GroupTitle("How you sign in")
+                } footer: {
+                    GroupNote(signInNote)
                 }
                 .themedRows()
                 Section {
-                    Toggle("Resume with tmux", isOn: $usesTmux)
-                        .accessibilityIdentifier("tmux-toggle")
+                    ToggleRow(
+                        title: "Resume with tmux", detail: "Work goes on there if this device sleeps or the connection drops.",
+                        isOn: $usesTmux, id: "tmux-toggle")
                     if usesTmux {
                         field("Session name", prompt: "main", text: $tmuxName, id: "tmux-name")
                     }
+                } header: {
+                    GroupTitle("Keep work running")
                 } footer: {
-                    Text("Keeps your work running on the computer if this device sleeps or the connection drops. tmux must be installed there. Suggestions pause inside tmux.")
+                    GroupNote("tmux must be installed on the computer. Suggestions pause inside it.")
                 }
                 .themedRows()
                 Section {
@@ -122,6 +132,10 @@ struct HostEditorView: View {
                     }
                     .accessibilityIdentifier("host-theme")
                     .themedMenu()
+                } header: {
+                    GroupTitle("Look")
+                } footer: {
+                    GroupNote("A theme of its own makes it easy to see which computer you are typing on.")
                 }
                 .themedRows()
             }
@@ -154,10 +168,18 @@ struct HostEditorView: View {
         }
     }
 
+    private var signInNote: String {
+        switch method {
+        case .password: "Saved in this device's Keychain, or asked for each time you connect."
+        case .key: "Safer than a password. Its private half never leaves this device."
+        case .none: "No password or key is sent. Use this when the computer has Tailscale SSH turned on; it may ask you to approve the sign-in in a browser."
+        }
+    }
+
     /// The label stays in view once something is typed.
     private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
         LabeledContent(label) {
-            TextField(label, text: text, prompt: Text(prompt))
+            TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Color(theme.secondaryText).opacity(0.8)))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

@@ -154,6 +154,45 @@ class AppTestCase: XCTestCase {
         wait(for: ghost, "label == %@", "ghost:" + text, file: file, line: line)
     }
 
+    /// Opens the settings, and one of their pages.
+    func openSettings(_ page: String? = nil) {
+        tap(app.buttons["more"])
+        tap(app.buttons["App Settings"])
+        XCTAssertTrue(element("settings-form").waitForExistence(timeout: 10))
+        guard let page else { return }
+        let row = element(page)
+        scrollTo(row)
+        tap(row)
+    }
+
+    /// Makes a key on the keys page and opens it.
+    func createAndOpenKey(_ name: String) {
+        fill("key-name", with: name)
+        tap(app.buttons["generate-key"])
+        let row = element("key-row-\(name)")
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        // The list makes room for it and the keyboard goes, so wait until it stands still.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "the keyboard would hide the new key")
+        var last = CGRect.null
+        for _ in 0..<20 where row.frame != last {
+            last = row.frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        tap(row)
+        XCTAssertTrue(element("public-key").waitForExistence(timeout: 20))
+    }
+
+    func goBack() {
+        tap(app.navigationBars.buttons.firstMatch)
+    }
+
+    /// From the button that adds a computer to the plain form, through the guide.
+    func openComputerForm(from button: String = "start-add-host") {
+        tap(app.buttons[button])
+        tap(app.buttons["setup-manual"])
+        XCTAssertTrue(element("host-address").waitForExistence(timeout: 10))
+    }
+
     /// Picks an item of the toolbar's Split menu.
     func split(_ item: String) {
         tap(app.buttons["split"])

@@ -1,14 +1,9 @@
 import XCTest
 
 final class AppearanceTests: AppTestCase {
-    private func openSettings() {
-        tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
-    }
-
     func testChoosingAThemeRecoloursTheTerminal() {
         launchPractice()
-        openSettings()
+        openSettings("appearance-link")
         tap(app.switches["match-system"].switches.firstMatch)
         tap(element("theme"))
         snapshot("theme-gallery")
@@ -16,7 +11,6 @@ final class AppearanceTests: AppTestCase {
         scrollTo(dracula)
         tap(dracula)
         XCTAssertTrue(dracula.isSelected)
-        app.navigationBars.buttons.firstMatch.tap()
         tap(app.buttons["settings-done"])
         expectBackground(0x282A36)
         terminal.tap()
@@ -27,13 +21,14 @@ final class AppearanceTests: AppTestCase {
 
     func testAThemeColoursSettingsAndTheHostList() {
         launch(["-ui-test-light"])
-        openSettings()
+        openSettings("appearance-link")
         tap(app.switches["match-system"].switches.firstMatch)
         tap(element("theme"))
         let dracula = app.buttons["theme-dracula"]
         scrollTo(dracula)
         tap(dracula)
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
+        goBack()
         expectPageColour(0x282A36, not: 0xFBF4E7, of: "settings-form", share: 0.1)
         snapshot("theme-settings")
         tap(app.buttons["settings-done"])
@@ -73,13 +68,13 @@ final class AppearanceTests: AppTestCase {
         run("echo bigger")
         expectTerminal("\nbigger")
         snapshot("bigger-text")
-        openSettings()
+        openSettings("appearance-link")
         XCTAssertTrue(app.staticTexts["Text size: 22"].waitForExistence(timeout: 10))
         tap(app.buttons["settings-done"])
         terminal.tap()
         primeHardwareKeyboard()
         app.typeKey("0", modifierFlags: .command)
-        openSettings()
+        openSettings("appearance-link")
         XCTAssertTrue(app.staticTexts["Text size: 14"].waitForExistence(timeout: 10))
     }
 
@@ -104,17 +99,17 @@ final class AppearanceTests: AppTestCase {
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("terms")
         app.navigationBars.buttons.firstMatch.tap()
-        let acknowledgements = element("acknowledgements-link")
-        scrollTo(acknowledgements)
-        tap(acknowledgements)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Miguel de Icaza"))
-            .firstMatch.waitForExistence(timeout: 10))
-        app.navigationBars.buttons.firstMatch.tap()
         let about = element("about-link")
         scrollTo(about)
         tap(about)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Version 1.0"))
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("about")
+        let acknowledgements = element("acknowledgements-link")
+        scrollTo(acknowledgements)
+        tap(acknowledgements)
+        tap(element("licence-0"))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Miguel de Icaza"))
+            .firstMatch.waitForExistence(timeout: 10))
     }
 }

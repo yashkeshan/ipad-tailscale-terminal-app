@@ -73,7 +73,7 @@ Open **Practice Shell** and tap the terminal before each test.
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 3.1 | In Settings, turn off **Match system appearance**, choose the **Dracula** theme and make the text bigger | The whole app changes colour | |
+| 3.1 | In Settings > Appearance, turn off **Match system appearance**, choose the **Dracula** theme and make the text bigger | The whole app changes colour | |
 | 3.2 | Open two tabs. Swipe Totominal away in the app switcher, then open it again | The theme, text size and both tabs are back | |
 | 3.3 | Turn the iPad to portrait and back | The text fits again and nothing is cut off | |
 
@@ -91,7 +91,7 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 4.1 | Tap **Add a computer**. Enter the address, port 22 and your user name, choose **Password**, and tap **Save**. Then tap the computer | It asks for the password | |
+| 4.1 | Tap **Add a computer**, then **Enter details myself**. Enter the address, port 22 and your user name, choose **Password**, and tap **Save**. Then tap the computer | It asks for the password | |
 | 4.2 | Enter a wrong password on purpose, and continue | The first-connection question shows a fingerprint | |
 | 4.3 | Compare it with the list from the computer. Only if it matches, tap **Trust and Connect** | The sign-in is rejected, with a clear message | |
 | 4.4 | Tap **Reconnect** and enter the right password. Turn on **Save password on this device** | You get the computer's prompt, with no fingerprint question | |
@@ -125,7 +125,7 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 5.1 | Install the app fresh, or tap **Guided setup** in the sidebar | Four short steps, with **Skip** always there | |
+| 5.1 | Install the app fresh, or tap **Add a computer** in the sidebar | Short steps, the second with numbered instructions for turning on SSH, and **Skip** or **Cancel** always there | |
 | 5.2 | Type `git stat` slowly | `us` appears in grey. Nothing flickers while you type | |
 | 5.3 | Press → and then ⌃C | The line becomes `git status` and is not run | |
 | 5.4 | Type `gti status` | The bar offers `git status` | |
@@ -136,8 +136,11 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 | 5.9 | Press ⌘J and type `list files by size`. If **Ask Apple Intelligence** is there, tap it | Up to three commands, labelled as made by Apple Intelligence | |
 | 5.10 | Tap **Use** on one that only lists | It is typed at the prompt and not run. Press ⌃C | |
 | 5.11 | With a named computer saved, say "Connect to *name* in Totominal" to Siri | Totominal opens and connects, or asks for the password | |
-| 5.12 | In Settings, set **Warmer colours** to **Always** and move the slider | The whole app grows warmer, and text stays easy to read. Set it back to **Evening** | |
+| 5.12 | In Settings > Appearance, set **Warmer colours** to **Always** and move the slider | The whole app grows warmer, and text stays easy to read. Set it back to **Evening** | |
 | 5.13 | Use the app after sunset | The colours are a little warmer than by day | |
+| 5.14 | Connect to a computer that has an AI tool such as Claude Code or Ollama. Type its first two letters | The tool is suggested. One that isn't installed there is not | |
+| 5.15 | Take the suggestion for the tool and type a space, but don't press Return | What people usually type next is offered. Press ⌃C | |
+| 5.16 | Open every page in Settings and Help, and tap one web link | Each page is easy to read, and the link opens in the browser | |
 
 ## Tidy up
 

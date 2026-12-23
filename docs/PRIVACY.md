@@ -18,9 +18,9 @@ or tracking. **The developer, Yash Keshan, collects no data from the app.**
 
 ## What leaves your device
 
-Only the SSH connections you make to the computers you add. To suggest file names, commands
-and Git branches, the app lists them on that computer over the same connection. The results
-are not sent anywhere else.
+Only the SSH connections you make to the computers you add. To suggest file names,
+installed commands and Git branches, the app lists them on that computer over the same
+connection. The results are not sent anywhere else.
 
 If a computer shows a web link and you tap it, the link opens in your browser.
 
@@ -29,8 +29,8 @@ Your network or VPN provider, and the computers you connect to, have their own p
 ## Apple Intelligence and Siri
 
 The command assistant uses Apple's model on this device only. It is given your question and,
-when known, the current folder's name and the kind of system, never terminal output,
-passwords or addresses.
+when known, the current folder's name, the kind of system and which well-known tools are
+installed there, never terminal output, passwords or addresses.
 
 If Siri and Spotlight is on, the system is told the names of your computers so you can find
 and ask for them, and Shortcuts can list your pinned commands. Turning it off removes them.

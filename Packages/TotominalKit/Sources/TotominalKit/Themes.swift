@@ -111,7 +111,12 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
         let colours = Self.badgeColours
         let place = colour.flatMap { colours.indices.contains($0) ? $0 : nil }
             ?? Int(Self.stableHash(id) % UInt64(colours.count))
-        let fill = ansi[colours[place]]
+        return tile(colours[place])
+    }
+
+    /// One of the theme's own colours as the ground of a small symbol, and what reads on it.
+    public func tile(_ colour: Int) -> (fill: RGB, ink: RGB) {
+        let fill = ansi[colour]
         let white = RGB(255, 255, 255), black = RGB(0, 0, 0)
         return (fill, white.contrast(with: fill) >= black.contrast(with: fill) ? white : black)
     }
