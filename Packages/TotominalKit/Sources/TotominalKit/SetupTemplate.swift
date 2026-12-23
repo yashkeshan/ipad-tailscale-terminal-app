@@ -156,7 +156,7 @@ public struct SetupTemplate: Identifiable, Hashable, Sendable {
             kind: .workstation, title: "AI workstation", summary: "A Linux computer, with or without a GPU",
             symbol: "cpu", suggestedUsername: "", usernameHint: "The name you sign in with on that computer.",
             suggestedPort: 22, suggestedRoute: .vpn, suggestedSignIn: .key,
-            suggestedTmuxSession: "main", suggestedThemeID: nil, steps: linuxSteps),
+            suggestedTmuxSession: nil, suggestedThemeID: nil, steps: linuxSteps),
         SetupTemplate(
             kind: .homeServer, title: "Home server", summary: "Raspberry Pi, NAS or mini PC", symbol: "house",
             suggestedUsername: "", usernameHint: "The user name you chose when setting it up.",
@@ -167,9 +167,9 @@ public struct SetupTemplate: Identifiable, Hashable, Sendable {
             ] + linuxSteps),
         SetupTemplate(
             kind: .cloud, title: "Cloud server", summary: "A rented Linux server", symbol: "cloud",
-            suggestedUsername: "root", usernameHint: "Your provider shows it. Often root or ubuntu.",
+            suggestedUsername: "", usernameHint: "Your provider shows it. Often ubuntu, admin or root.",
             suggestedPort: 22, suggestedRoute: .publicAddress, suggestedSignIn: .key,
-            suggestedTmuxSession: "main", suggestedThemeID: nil,
+            suggestedTmuxSession: nil, suggestedThemeID: nil,
             steps: [
                 SetupStep("Most cloud servers already run SSH. Copy the address and user name your provider shows."),
                 SetupStep("If it can't be reached, allow TCP port 22 in the provider's firewall."),

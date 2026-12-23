@@ -7,11 +7,11 @@ final class ReviewWalkthroughTests: AppTestCase {
     }
 
     func testTheReviewNotesCanBeFollowed() {
-        // 1. Open the app and tap "Try the Practice Shell".
+        // 1. Open the app and tap "Just look around".
         launch(["-ui-test-light"], skipOnboarding: false)
         let start = app.buttons["onboarding-practice"]
         XCTAssertTrue(start.waitForExistence(timeout: 20))
-        XCTAssertEqual(start.label, "Try the Practice Shell")
+        XCTAssertEqual(start.label, "Just look around")
         start.tap()
         expectTerminal("guest@practice")
         terminal.tap()

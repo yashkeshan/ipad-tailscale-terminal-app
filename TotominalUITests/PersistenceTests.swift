@@ -83,7 +83,7 @@ final class PersistenceTests: AppTestCase {
         shows("host-user", "edited")
         tap(app.buttons["Cancel"])
         hostMenu("kept", "Delete")
-        tap(app.buttons["Delete Host"])
+        tap(app.buttons["Delete Computer"])
 
         app.terminate()
         launch(environment: state)

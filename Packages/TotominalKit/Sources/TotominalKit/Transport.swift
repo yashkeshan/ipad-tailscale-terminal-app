@@ -33,7 +33,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
         case .unreachable(let host): "There is no network route to \(host)."
         case .authRejected: "The server rejected the sign-in."
         case .unsupportedAlgorithms: "This server offers no encryption method Totominal supports."
-        case .keyUnavailable: "The SSH key for this host is missing on this iPad."
+        case .keyUnavailable: "The SSH key for this computer is missing on this device."
         case .hostKeyRejected: "You didn't trust the server's key, so nothing was sent."
         case .knownHostsUnavailable: "The saved server keys can't be read yet, so nothing was sent."
         case .knownHostsDamaged: "The saved server keys are damaged, so nothing was sent."
@@ -50,7 +50,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
         case .nameNotFound: "Check the spelling. For a Tailscale name, open the Tailscale app and make sure it is connected."
         case .refused: "Make sure the SSH server is running. On a Mac, turn on Remote Login in Sharing settings."
         case .timedOut: "Check that the computer is awake and that your VPN is connected."
-        case .unreachable: "Check this iPad's network and VPN connection."
+        case .unreachable: "Check this device's network and VPN connection."
         case .authRejected(let methods):
             if methods.isEmpty {
                 "The server asks for a sign-in method Totominal doesn't support, such as keyboard-interactive. Enable password or public key sign-in on the server."
@@ -59,7 +59,7 @@ public enum DisconnectReason: Error, Equatable, Sendable {
             }
         case .unsupportedAlgorithms:
             "Totominal needs an Ed25519 or ECDSA host key and AES-GCM. RSA-only servers aren't supported."
-        case .keyUnavailable: "Edit the host and pick another key."
+        case .keyUnavailable: "Edit the computer and pick another key."
         case .hostKeyRejected: "Reconnect and compare the fingerprint with the one on your server."
         case .knownHostsUnavailable: "Unlock this device, then reconnect."
         case .knownHostsDamaged:

@@ -69,7 +69,7 @@ struct SettingsView: View {
                     Toggle("Siri and Spotlight", isOn: $model.settings.sharesWithSiri)
                         .accessibilityIdentifier("siri-toggle")
                 } footer: {
-                    Text("Lets Siri, Spotlight and Shortcuts know the names of your computers, never their addresses or your user names. Computers without a name are left out.")
+                    Text("Lets Siri, Spotlight and Shortcuts know the names of your computers and your pinned commands, never addresses or user names. Computers without a name are left out.")
                 }
                 .themedRows()
                 Section("Keyboard and terminal") {

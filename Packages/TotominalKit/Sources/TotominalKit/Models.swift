@@ -90,9 +90,9 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
     /// Returns the first problem with the fields, or nil when the profile can be saved.
     public var validationError: String? {
         let host = Self.normalizedHostname(hostname)
-        if host.isEmpty { return "Enter a host name or IP address." }
+        if host.isEmpty { return "Enter an address, such as studio.local." }
         if host.unicodeScalars.contains(where: { $0.properties.isWhitespace || $0.value < 32 || $0 == "/" || $0 == "@" }) {
-            return "The host name can't contain spaces, “/” or “@”."
+            return "The address can't contain spaces, “/” or “@”."
         }
         if username.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter a user name." }
         if username.unicodeScalars.contains(where: { $0.value < 32 }) { return "The user name contains control characters." }

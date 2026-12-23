@@ -73,7 +73,7 @@ You need a computer that runs an SSH server. RSA keys, passphrase-protected key 
 Totominal is an SSH terminal. It connects only to computers the user owns and adds. It needs no account.
 
 HOW TO REVIEW WITHOUT A SERVER
-1. Open the app and tap "Try the Practice Shell". It is simulated on the device, works offline and executes nothing.
+1. Open the app and tap "Just look around". It is simulated on the device, works offline and executes nothing.
 2. Type "git " and tap a suggestion in the bar. Type "git stat" and grey text appears at the cursor: press Right Arrow on a keyboard to take it. Accepting never presses Return.
 3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
 4. Open a second tab, then split it. Each pane is a separate session.

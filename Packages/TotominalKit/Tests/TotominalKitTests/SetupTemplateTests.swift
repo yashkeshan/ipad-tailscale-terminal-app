@@ -61,7 +61,7 @@ import Testing
         #expect(draft.problem == nil)
         let profile = draft.profile
         #expect(profile.name == "spark" && profile.hostname == "spark.local" && profile.username == "me")
-        #expect(profile.auth == .key(key) && profile.port == 22 && profile.tmuxSession == "main")
+        #expect(profile.auth == .key(key) && profile.port == 22 && profile.tmuxSession == nil)
         #expect(!profile.savePassword)
         #expect(profile.id == draft.profile.id)
         #expect(profile.validationError == nil)
@@ -83,7 +83,8 @@ import Testing
         #expect(draft.addressProblem == "The port must be between 1 and 65535.")
 
         var cloud = SetupDraft(template: .of(.cloud))
-        #expect(cloud.username == "root" && cloud.route == .publicAddress)
+        #expect(cloud.username.isEmpty && cloud.route == .publicAddress)
+        cloud.username = "ubuntu"
         cloud.route = .vpn
         cloud.signIn = .tailscale
         cloud.address = "box"

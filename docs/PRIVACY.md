@@ -7,9 +7,9 @@ or tracking. **The developer collects no data from the app.**
 
 ## What stays on your device
 
-- **Hosts, settings, open tabs, trusted host keys and command history** are stored in the
-  app's private storage. They are included in your device backups. Nothing is synced between
-  devices, and scrollback isn't saved.
+- **Computers, settings, open tabs, trusted server keys, command history and pinned
+  commands** are stored in the app's private storage. They are included in your device
+  backups. Nothing is synced between devices, and scrollback isn't saved.
 - **Private keys, and passwords you choose to save,** are kept in the system Keychain. They
   can be read only on this device while it is unlocked, and are not synced to iCloud.
 - **Command history** helps the app suggest commands. Lines that look like they contain a
@@ -26,10 +26,19 @@ If a computer shows a web link and you tap it, the link opens in your browser.
 
 Your network or VPN provider, and the computers you connect to, have their own policies.
 
+## Apple Intelligence and Siri
+
+The command assistant uses Apple's model on this device only. It is given your question and,
+when known, the current folder's name and the kind of system, never terminal output,
+passwords or addresses.
+
+If Siri and Spotlight is on, the system is told the names of your computers so you can find
+and ask for them, and Shortcuts can list your pinned commands. Turning it off removes them.
+
 ## Removing your data
 
-Delete hosts and keys in the app, and clear history in Settings. If you delete the app, the
-system may keep its Keychain items. Totominal erases any left over if you install it again.
+Delete computers, keys and pinned commands in the app, and clear history in Settings. If you
+delete the app, the system may keep its Keychain items. Totominal erases any left over if you install it again.
 
 ## Apple
 
