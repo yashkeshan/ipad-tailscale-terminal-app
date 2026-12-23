@@ -46,8 +46,61 @@ import Testing
         }
     }
 
+    @Test func ourThemesUseTheDesignedColours() throws {
+        struct Palette: Decodable {
+            var bg, fg, acc, sel, sep: String
+            var ansi: [String]
+        }
+        struct Document: Decodable { var themes: [String: Palette] }
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        let data = try Data(contentsOf: root.appendingPathComponent("docs/design/palettes.json"))
+        let palettes = try JSONDecoder().decode(Document.self, from: data).themes
+        let order = ["dawn", "linen", "dusk", "moss", "ember"]
+        #expect(Themes.all.prefix(6).map(\.id) == (order + ["violet"]).map { "totominal-\($0)" })
+        for key in order {
+            let p = try #require(palettes[key])
+            let theme = Themes.theme(id: "totominal-\(key)")
+            #expect(theme.ansi == p.ansi.compactMap(RGB.init(hex:)), "\(key)")
+            #expect(theme.background == RGB(hex: p.bg) && theme.cursorText == RGB(hex: p.bg), "\(key)")
+            #expect(theme.foreground == RGB(hex: p.fg) && theme.selectionForeground == RGB(hex: p.fg), "\(key)")
+            #expect(theme.accentOverride == RGB(hex: p.acc) && theme.cursor == RGB(hex: p.acc), "\(key)")
+            // Linen's is a shade darker as text, to stay readable on its surface.
+            if key != "linen" { #expect(theme.accent == RGB(hex: p.acc), "\(key)") }
+            #expect(theme.separator == RGB(hex: p.sep), "\(key)")
+            #expect(theme.selectionBackground == RGB(hex: p.sel), "\(key)")
+        }
+        #expect(Themes.theme(id: "totominal-violet").background == RGB(hex: "#140c2b"))
+        #expect(Themes.theme(id: "gone").id == "totominal-dusk")
+    }
+
+    @Test func badgesAreStableAndReadableInEveryTheme() throws {
+        let ids = (0..<40).compactMap { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", $0)) }
+        // Written out, so a change of the hash, which would recolour every computer, shows.
+        #expect(AppTheme.stableHash(ids[0]) == 0x88201fb960ff6465)
+        for theme in Themes.all {
+            var fills: Set<RGB> = []
+            for target in ids.map(PaneTarget.host) + [.practice] {
+                let badge = theme.badge(for: target)
+                #expect(badge.fill.contrast(with: badge.ink) >= 4.5, "\(theme.name)")
+                #expect(badge.fill == theme.badge(for: target).fill)
+                if target != .practice { fills.insert(badge.fill) }
+            }
+            #expect(fills.count > 1, "\(theme.name) tells computers apart")
+        }
+    }
+
+    @Test func separatorsCanBeSeenInEveryTheme() {
+        for theme in Themes.all {
+            #expect(theme.separator.contrast(with: theme.background) >= 1.5, "\(theme.name) on background")
+            #expect(theme.separator.contrast(with: theme.surface) >= 1.4, "\(theme.name) on surface")
+            // A line, not a second text colour.
+            #expect(theme.separator.contrast(with: theme.background) < 3, "\(theme.name) too strong")
+        }
+    }
+
     @Test func buttonAndSurfaceTextMeetContrastInEveryTheme() {
-        #expect(Themes.all.count == 28)
+        #expect(Themes.all.count == 32)
         for theme in Themes.all {
             #expect(theme.onAccent.contrast(with: theme.accent) >= 4.5, "\(theme.name) button text")
             #expect(theme.text.contrast(with: theme.surface) >= 4.5, "\(theme.name) text on surface")

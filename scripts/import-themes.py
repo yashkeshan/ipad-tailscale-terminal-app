@@ -3,8 +3,8 @@
 
 usage: python3 -I scripts/import-themes.py /path/to/iTerm2-Color-Schemes
 
-Colour values are copied exactly from the `ghostty/` directory. The two Totominal themes
-are original and defined below.
+Colour values are copied exactly from the `ghostty/` directory. The Totominal themes
+are original: see `own()`.
 """
 import json
 import pathlib
@@ -44,22 +44,33 @@ THEMES = [
     ("monokai-classic", "Monokai Classic", "Monokai Classic"),
 ]
 
-OWN = [
-    {
-        "id": "totominal-dusk", "name": "Totominal Dusk",
-        "background": "#140c2b", "foreground": "#e9e3ff", "cursor": "#ffc43d",
-        "cursorText": "#140c2b", "selectionBackground": "#4a1f6e", "selectionForeground": "#fbf9ff",
-        "ansi": ["#2a1d4d", "#ff7a5c", "#7fd9a0", "#ffc43d", "#8fa8ff", "#d98ae8", "#72d5dd", "#c9bcff",
-                 "#6f5f9c", "#ff9a83", "#a0e8ba", "#ffd577", "#b0c1ff", "#e9aaf4", "#99e6ec", "#f6f3ff"],
-    },
-    {
-        "id": "totominal-dawn", "name": "Totominal Dawn",
-        "background": "#fbf8ff", "foreground": "#24155c", "cursor": "#c98a00",
-        "cursorText": "#24155c", "selectionBackground": "#ded3ff", "selectionForeground": "#24155c",
-        "ansi": ["#24155c", "#c2412a", "#1f7a4a", "#8a5a00", "#3a49b8", "#8a2f6b", "#0b6e80", "#6b5f8c",
-                 "#4a1f6e", "#d9533a", "#268c57", "#a36c00", "#4e60d2", "#a53d82", "#10828f", "#1a0f45"],
-    },
-]
+# Our comfort palettes are made by docs/design/comfort-palettes.py and read from its output,
+# in the order they are offered.
+PALETTES = pathlib.Path(__file__).resolve().parent.parent / "docs/design/palettes.json"
+COMFORT = ["dawn", "linen", "dusk", "moss", "ember"]
+
+# The first Totominal Dusk, kept under its own name.
+VIOLET = {
+    "id": "totominal-violet", "name": "Totominal Violet",
+    "background": "#140c2b", "foreground": "#e9e3ff", "cursor": "#ffc43d",
+    "cursorText": "#140c2b", "selectionBackground": "#4a1f6e", "selectionForeground": "#fbf9ff",
+    "ansi": ["#2a1d4d", "#ff7a5c", "#7fd9a0", "#ffc43d", "#8fa8ff", "#d98ae8", "#72d5dd", "#c9bcff",
+             "#6f5f9c", "#ff9a83", "#a0e8ba", "#ffd577", "#b0c1ff", "#e9aaf4", "#99e6ec", "#f6f3ff"],
+}
+
+
+def own():
+    palettes = json.loads(PALETTES.read_text(encoding="utf-8"))["themes"]
+    themes = []
+    for key in COMFORT:
+        p = palettes[key]
+        themes.append({
+            "id": f"totominal-{key}", "name": f"Totominal {p['name']}",
+            "background": p["bg"], "foreground": p["fg"], "cursor": p["acc"],
+            "cursorText": p["bg"], "selectionBackground": p["sel"], "selectionForeground": p["fg"],
+            "accent": p["acc"], "separator": p["sep"], "ansi": p["ansi"],
+        })
+    return themes + [VIOLET]
 
 
 def parse(path):
@@ -94,7 +105,7 @@ def main():
     source = pathlib.Path(sys.argv[1])
     revision = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
                               capture_output=True, text=True, check=False).stdout.strip()
-    themes = list(OWN)
+    themes = own()
     for ident, name, file in THEMES:
         themes.append({"id": ident, "name": name, **parse(source / "ghostty" / file)})
     for theme in themes:

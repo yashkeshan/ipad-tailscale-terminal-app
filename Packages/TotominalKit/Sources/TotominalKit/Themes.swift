@@ -63,6 +63,10 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     public var cursorText: RGB
     public var selectionBackground: RGB
     public var selectionForeground: RGB
+    /// Used instead of the blue of the palette for buttons and the focused pane.
+    public var accentOverride: RGB?
+    /// Used instead of the derived line colour.
+    public var separatorOverride: RGB?
 
     // Chrome roles, derived so that each is readable on `surface`.
     public var surface: RGB {
@@ -73,7 +77,18 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     }
     public var text: RGB { foreground.readable(on: surface, ratio: 7) }
     public var secondaryText: RGB { foreground.mixed(with: surface, amount: 0.3).readable(on: surface) }
-    public var accent: RGB { ansi[4].readable(on: surface) }
+    /// The line between panes and bars: quiet, but visible on both of their colours.
+    public var separator: RGB {
+        if let separatorOverride { return separatorOverride }
+        for step in 4...20 {
+            let line = background.mixed(with: foreground, amount: Double(step) / 20)
+            if line.contrast(with: background) >= 1.5 && line.contrast(with: surface) >= 1.5 { return line }
+        }
+        return text
+    }
+    /// A stored accent is kept as designed where it is readable, and moved just enough where
+    /// it isn't, as with Linen on its surface.
+    public var accent: RGB { (accentOverride ?? ansi[4]).readable(on: surface) }
     public var warning: RGB { ansi[3].readable(on: surface) }
     public var danger: RGB { ansi[1].readable(on: surface) }
     public var success: RGB { ansi[2].readable(on: surface) }
@@ -84,9 +99,29 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     }
     /// Dimmed text drawn after the cursor.
     public var ghost: RGB { foreground.mixed(with: background, amount: 0.45).readable(on: background, ratio: 3) }
+
+    /// The colours of the badge that tells computers apart. A computer keeps its colour
+    /// for as long as the theme stays.
+    public func badge(for target: PaneTarget) -> (fill: RGB, ink: RGB) {
+        guard case .host(let id) = target else { return (secondaryText, surface) }
+        // Green, yellow, blue, magenta and cyan. Red is left to failures.
+        let fill = ansi[2 + Int(Self.stableHash(id) % 5)]
+        let white = RGB(255, 255, 255), black = RGB(0, 0, 0)
+        return (fill, white.contrast(with: fill) >= black.contrast(with: fill) ? white : black)
+    }
+
+    /// FNV-1a. `Hasher` is seeded anew at every launch.
+    static func stableHash(_ id: UUID) -> UInt64 {
+        withUnsafeBytes(of: id.uuid) { bytes in
+            bytes.reduce(0xcbf29ce484222325) { ($0 ^ UInt64($1)) &* 0x100000001b3 }
+        }
+    }
 }
 
 public enum Themes {
+    /// Shown for a theme that no longer exists.
+    static let defaultDarkID = "totominal-dusk"
+
     private struct Document: Decodable {
         struct Entry: Decodable {
             var id: String
@@ -99,6 +134,8 @@ public enum Themes {
             var cursorText: String
             var selectionBackground: String
             var selectionForeground: String
+            var accent: String?
+            var separator: String?
         }
         var themes: [Entry]
     }
@@ -117,13 +154,15 @@ public enum Themes {
             return AppTheme(
                 id: e.id, name: e.name, isDark: e.isDark, ansi: ansi, background: background,
                 foreground: foreground, cursor: cursor, cursorText: cursorText,
-                selectionBackground: selection, selectionForeground: selected)
+                selectionBackground: selection, selectionForeground: selected,
+                accentOverride: e.accent.flatMap(RGB.init(hex:)),
+                separatorOverride: e.separator.flatMap(RGB.init(hex:)))
         }
         return themes.isEmpty ? [fallback] : themes
     }()
 
     public static func theme(id: String) -> AppTheme {
-        all.first { $0.id == id } ?? all[0]
+        all.first { $0.id == id } ?? all.first { $0.id == defaultDarkID } ?? all[0]
     }
 
     /// Used only if the bundled file can't be read.
