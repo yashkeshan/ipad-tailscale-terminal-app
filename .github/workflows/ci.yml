@@ -1,9 +1,8 @@
 name: CI
 
+# Started by hand only (Actions > CI > Run workflow): Mac runners use up a limited allowance.
+# Tests normally run on a Mac with Xcode; see CONTRIBUTING.md.
 on:
-  push:
-    branches: [main, simulator]
-  pull_request:
   workflow_dispatch:
 
 permissions:

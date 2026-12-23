@@ -36,7 +36,8 @@ changing the simulator's appearance from a test did not take effect on every dev
 
 ## Not covered by any test
 
-These need real hardware or a real network, so treat them as untested:
+These need real hardware or a real network, so treat them as untested until someone works
+through [the iPad checklist](IPAD_TESTING.md), which covers most of them:
 
 - Secure Enclave keys (the simulator has no enclave to prove it)
 - A real tailnet, Tailscale check mode in a browser, and network changes between Wi-Fi and mobile
