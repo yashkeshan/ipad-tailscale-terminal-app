@@ -3,6 +3,52 @@
 Plan for version 1.1. `docs/PLAN.md` still applies, above all its safety rules (section 10) and
 "Safety rules" for completion. Where the two differ, this file wins.
 
+## 0. Design from the user's side
+
+Mockups: `docs/design/`. They show the intent; system controls keep their system look.
+
+**Who and when.** Four moments decide whether the app feels good:
+
+| Moment | What the person wants | So the app |
+| --- | --- | --- |
+| Checking on a job from the sofa, by touch | Is it still running? One tap back in | Lists open sessions first, each with folder and state |
+| Hours of work with a keyboard | Nothing in the way, nothing that jumps | One row of controls; text never shifts; every action has a key |
+| The first ten minutes | To reach my computer without knowing SSH words | Asks what they have, not for a port |
+| Something went wrong | What happened, what to do now | Says it in the pane, with one main button |
+
+**Principles**
+
+1. *The terminal is the hero.* In a regular width there is one row of controls: tabs and tools
+   share it. The window title that repeated the tab's name goes.
+2. *Always know which computer you are on.* Typing into the wrong machine is the costliest
+   mistake here. Each computer has a badge: its first letter on a colour, the same in sidebar,
+   tab and pane header. The colour comes from the host id and the theme, and the letter means
+   colour is never the only sign.
+3. *Quiet when fine, clear when not.* No green dots. "Running", "Reconnecting" or a red mark
+   with words appears only when it matters.
+4. *One main action per screen*, filled in the accent colour. Everything else is plain.
+5. *Nothing moves by itself.* The suggestion bar keeps its place and height. When it has
+   nothing to say it shows the folder, dimmed. Slots don't reorder while a finger is down.
+6. *Plain words.* "Computer", not "host"; "Use", not "Insert". SSH words appear once, with help.
+7. *Mistakes are cheap.* Closing can be undone, commands wait for Return, setup can go back.
+8. *One amber.* The cursor, the focused pane's line and the main button share the accent, so
+   the eye finds "where I am" at once. It is used for nothing else.
+
+**Identity.** The purple came from an earlier name and resembles another app. Totominal Dusk
+and Dawn take the icon's colours: navy and cream, amber accent, coral and green. The old
+palette stays as "Totominal Violet".
+
+| Role | Dusk | Dawn |
+| --- | --- | --- |
+| Background / foreground | `#0f2235` / `#fff1dc` | `#fffaf1` / `#17324d` |
+| Accent and cursor | `#ffb347` | `#a85400` |
+| Separator | `#35506b` | `#d9c3a0` |
+| Red, green, blue | `#ff8a6b` `#5fd0b8` `#8fc1f0` | `#b93a1d` `#13705f` `#1f5d99` |
+
+**Empty and error states** are designed, not left over: no computers yet (one button: Add a
+computer), no open sessions (your computers, most recent first), sign-in failed, not reachable
+("Is your VPN connected?" and Try Again), session ended.
+
 ## 1. What the review found
 
 App Store listings and iPad screenshots of 12 SSH apps were compared on 2026-12-23.
@@ -114,7 +160,7 @@ Rules for the model:
 
 ## 3. Panes
 
-- With 2 or more panes, each has a **header** (32 pt drawn, 44 pt to touch): state dot, name, folder, a menu,
+- With 2 or more panes, each has a **header** (32 pt drawn, 44 pt to touch): badge, name, folder, state when not fine, a menu,
   an enlarge button and a **close button**. One pane has no header; its tab does the job.
 - **Divider:** one clear 1 pt line, full length, with a grab handle and a 34 pt touch area. It
   thickens while dragged, snaps near ⅓, ½ and ⅔, and a double tap evens it out. A pane never
@@ -171,7 +217,7 @@ suggestion, split, close, ask the assistant. Tips are off in UI tests.
   strip, pane headers and terminal; none around text. A test checks that each theme's separator can be
   seen against its background (contrast 1.5:1 or more).
 - Terminal text has an 8 pt inset. Spacing uses 4, 8, 12, 16 and 24 only.
-- Sidebar: Open Sessions (state dot, tap to go there), Hosts (dot, name, address), Practice.
+- Sidebar: Open (badge, name, folder), Computers (badge, name, address), Practice.
 - The toolbar keeps Split, Find, Assistant and More. Everything else goes in More.
 - Keep every rule in PLAN section 6: no glass behind text, no glass on glass, Dynamic Type,
   Reduce Transparency, Increase Contrast, Reduce Motion, VoiceOver labels.
