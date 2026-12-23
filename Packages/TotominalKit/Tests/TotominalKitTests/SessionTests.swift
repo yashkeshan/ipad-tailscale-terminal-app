@@ -56,8 +56,8 @@ struct Rig {
 
     @Test func offersAndAcceptsACompletionWithoutRunningIt() async {
         let rig = await Rig()
-        await rig.type("git sta")
-        #expect(rig.session.ghost == "tus")
+        await rig.type("git stat")
+        #expect(rig.session.ghost == "us")
         #expect(rig.session.acceptGhost())
         await eventually("accepted") { rig.lastLine.hasSuffix("$ git status") }
         #expect(!rig.surface.text.contains("On branch"), "accepting must not press Return")
@@ -135,8 +135,8 @@ struct Rig {
         let revision = rig.session.outputRevision
         rig.session.send(Array("q".utf8))
         await eventually("back") { rig.session.outputRevision != revision && !rig.surface.screen.isAlternate }
-        await rig.type("git sta")
-        #expect(rig.session.ghost == "tus")
+        await rig.type("git stat")
+        #expect(rig.session.ghost == "us")
     }
 
     @Test func sessionsAreIndependent() async {

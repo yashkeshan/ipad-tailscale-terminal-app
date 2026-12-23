@@ -1,0 +1,22 @@
+[
+ {"after": "git add", "next": ["git commit -m \""]},
+ {"after": "git commit", "next": ["git push"]},
+ {"after": "git clone X", "next": ["cd X"], "name": "repository"},
+ {"after": "git init", "next": ["git add ."]},
+ {"after": "git fetch", "next": ["git status"]},
+ {"after": "git checkout -b X", "next": ["git push -u origin X"]},
+ {"after": "git switch -c X", "next": ["git push -u origin X"]},
+ {"after": "mkdir X", "next": ["cd X"]},
+ {"after": "ollama pull X", "next": ["ollama run X"]},
+ {"after": "python3 -m venv X", "next": ["source X/bin/activate"]},
+ {"after": "python -m venv X", "next": ["source X/bin/activate"]},
+ {"after": "uv venv", "next": ["source .venv/bin/activate"]},
+ {"after": "docker compose build", "next": ["docker compose up -d"]},
+ {"after": "docker compose up", "next": ["docker compose logs -f"]},
+ {"after": "docker compose pull", "next": ["docker compose up -d"]},
+ {"after": "docker build", "next": ["docker images"]},
+ {"after": "apt update", "next": ["apt upgrade"]},
+ {"after": "apt-get update", "next": ["apt-get upgrade"]},
+ {"after": "brew update", "next": ["brew upgrade"]},
+ {"after": "tailscale up", "next": ["tailscale status"]}
+]

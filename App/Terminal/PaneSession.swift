@@ -67,6 +67,10 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
             guard let self, self.ghostEnabled else { return false }
             return self.controller.acceptGhost()
         }
+        view.onAcceptGhostWord = { [weak self] in
+            guard let self, self.ghostEnabled else { return false }
+            return self.controller.acceptGhostWord()
+        }
         view.onRiskyPaste = { [weak self] text in self?.pendingPaste = text }
         view.onCommandHeld = { [weak self] held in self?.commandKey(held: held) }
         controller.surface = self
@@ -135,6 +139,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func apply(_ settings: AppSettings) {
         controller.suggestionsEnabled = settings.ghostTextEnabled || settings.suggestionBarEnabled
+        controller.predictsNextCommand = settings.predictsNextCommand
         ghostEnabled = settings.ghostTextEnabled
         allowsRemoteClipboard = settings.allowRemoteClipboard
         view.confirmsRiskyPaste = settings.confirmMultilinePaste
@@ -147,7 +152,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     /// Draws the suggestion at the cursor once the emulator has drawn the cursor itself.
     func updateGhost() {
-        view.showGhost(ghostEnabled ? controller.ghost : "")
+        view.showGhost(ghostEnabled ? controller.ghost : "", lead: controller.ghostLead)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             MainActor.assumeIsolated { self?.view.positionGhost() }
         }

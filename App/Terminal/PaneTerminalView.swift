@@ -7,6 +7,8 @@ final class PaneTerminalView: TerminalView {
     var onFocus: (() -> Void)?
     /// Returns true if ghost text was accepted, so the key must not reach the shell.
     var onAcceptGhost: (() -> Bool)?
+    /// The same for the next word of it only.
+    var onAcceptGhostWord: (() -> Bool)?
     var onRiskyPaste: ((String) -> Void)?
     var confirmsRiskyPaste = true
     /// Command pressed on its own (true), or anything that ends that (false).
@@ -14,6 +16,8 @@ final class PaneTerminalView: TerminalView {
     private(set) var appliedTheme: AppTheme?
     private var appliedFontSize: Double = 0
     private let ghostLabel = UILabel()
+    /// Cells between the cursor and the ghost text, for typed characters not echoed yet.
+    private var ghostLead = 0
 
     /// Rows the view is scrolled back from the newest output.
     var rowsAboveBottom: Int {
@@ -69,10 +73,11 @@ final class PaneTerminalView: TerminalView {
             next?.pressesBegan(presses, with: event)
             return
         }
-        if presses.count == 1, let key = presses.first?.key, key.keyCode == .keyboardRightArrow,
-           key.modifierFlags.intersection([.command, .control, .alternate, .shift]).isEmpty,
-           onAcceptGhost?() == true {
-            return
+        if presses.count == 1, let key = presses.first?.key, key.keyCode == .keyboardRightArrow {
+            let held = key.modifierFlags.intersection([.command, .control, .alternate, .shift])
+            // ⌥→ takes one word. Without dimmed text both keys go to the shell.
+            if held.isEmpty, onAcceptGhost?() == true { return }
+            if held == .alternate, onAcceptGhostWord?() == true { return }
         }
         super.pressesBegan(presses, with: event)
     }
@@ -111,7 +116,8 @@ final class PaneTerminalView: TerminalView {
         super.selectAll(sender)
     }
 
-    func showGhost(_ text: String) {
+    func showGhost(_ text: String, lead: Int = 0) {
+        ghostLead = lead
         if ghostLabel.superview == nil {
             ghostLabel.isUserInteractionEnabled = false
             ghostLabel.lineBreakMode = .byClipping
@@ -127,8 +133,11 @@ final class PaneTerminalView: TerminalView {
         let caret = caretFrame
         ghostLabel.font = font
         ghostLabel.textColor = appliedTheme.map { UIColor($0.ghost) } ?? .secondaryLabel
-        let width = min(ghostLabel.intrinsicContentSize.width, max(0, bounds.width - caret.minX))
-        ghostLabel.frame = CGRect(x: caret.minX, y: caret.minY, width: width, height: caret.height)
+        // The text stays where it will be once the echo has moved the cursor.
+        let cell = ("0" as NSString).size(withAttributes: [.font: ghostLabel.font as Any]).width
+        let x = caret.minX + CGFloat(ghostLead) * cell
+        let width = min(ghostLabel.intrinsicContentSize.width, max(0, bounds.width - x))
+        ghostLabel.frame = CGRect(x: x, y: caret.minY, width: width, height: caret.height)
         bringSubviewToFront(ghostLabel)
     }
 

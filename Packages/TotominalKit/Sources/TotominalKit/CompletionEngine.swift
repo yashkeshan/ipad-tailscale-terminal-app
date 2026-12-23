@@ -2,12 +2,17 @@ import Foundation
 
 public enum SuggestionKind: String, Sendable {
     case history, command, subcommand, option, path, branch
+    /// A usual next step from the bundled table.
+    case next
+    /// The line with a typing slip put right.
+    case correction
 }
 
 /// One thing the user can accept.
 public struct Suggestion: Equatable, Identifiable, Sendable {
-    /// Text shown on the chip.
+    /// The word, file or whole line being offered.
     public var title: String
+    /// Why it is offered, in plain words.
     public var detail: String
     public var kind: SuggestionKind
     /// Characters to erase before inserting.
@@ -50,28 +55,59 @@ public struct Completions: Equatable, Sendable {
     /// Probes that would add suggestions.
     public var needs: [ReadOnlyProbe]
 
-    public static let empty = Completions(suggestions: [], needs: [])
+    /// The dimmed text to draw after the cursor. Empty unless the engine is confident,
+    /// because a wrong guess costs more than no guess. It is the first suggestion's text.
+    public var ghost: String
 
-    /// The dimmed text to draw after the cursor.
-    public var ghost: String {
-        guard let first = suggestions.first, first.isPrefix, first.deleteCount == 0,
-              !DestructiveClassifier.isDestructive(first.resultingLine) else { return "" }
-        return first.insertion
+    public init(suggestions: [Suggestion], needs: [ReadOnlyProbe], ghost: String = "") {
+        self.suggestions = suggestions
+        self.needs = needs
+        self.ghost = ghost
     }
+
+    public static let empty = Completions(suggestions: [], needs: [])
 }
 
 /// Turns the typed line into ranked suggestions. Pure: all facts come in as arguments.
 public struct CompletionEngine: Sendable {
-    public static let limit = 24
-    /// Words ranked above their neighbours when nothing else distinguishes them.
-    static let commonWords: Set<String> = [
-        "add", "apply", "checkout", "commit", "get", "install", "list", "logs", "ps", "pull", "push",
-        "run", "status", "docker", "git", "kubectl", "ls", "cd", "cat", "python3", "ollama", "ssh",
+    /// What fits in the suggestion bar.
+    public static let limit = 3
+    // Ranking. A history line's score is how often and how lately it was used, times
+    // (1 + afterBoost x share of runs after the previous command), times
+    // (1 + directoryBoost x share of runs in this folder).
+    static let afterBoost = 2.0
+    static let directoryBoost = 1.0
+    /// Lines used twice, or used in this folder, rank above any catalogue word.
+    static let provenWeight = 1000.0
+    /// A line used once ranks below subcommands and branches, so a slip made once doesn't
+    /// outrank the right word.
+    static let onceWeight = 550.0
+    /// Times a line followed the previous one before it is predicted, and drawn dimmed.
+    static let predictAfter = 2
+    static let ghostAfter = 3
+    /// Commands whose last argument must already exist.
+    static let readsPaths: Set<String> = ["cd", "cat", "less", "more", "head", "tail", "ls", "source", ".", "wc", "file", "stat", "du", "bat"]
+    /// Shell words that no list of programs holds, so they aren't taken for slips.
+    static let builtins: Set<String> = [
+        "alias", "bg", "builtin", "case", "cd", "command", "do", "done", "echo", "elif", "else", "esac", "eval", "exec",
+        "exit", "export", "fg", "fi", "for", "function", "help", "history", "if", "jobs", "local", "logout", "popd",
+        "printf", "pushd", "pwd", "read", "return", "set", "shift", "source", "test", "then", "trap", "type", "umask",
+        "unalias", "unset", "wait", "which", "while",
+    ]
+    /// Words ranked above their neighbours when nothing else distinguishes them, most used
+    /// first: with three places, `git ` should offer `status` before `pull`.
+    static let commonWords = [
+        "status", "add", "commit", "push", "pull", "checkout", "logs", "ps", "list", "run", "install", "get", "apply",
+        "git", "cd", "ls", "cat", "docker", "python3", "ollama", "ssh", "kubectl",
     ]
     public var catalogue: Catalogue
+    public var followups: Followups
+    public var limit: Int
 
-    public init(catalogue: Catalogue = .bundled) {
+    public init(catalogue: Catalogue = .bundled, followups: Followups = .bundled, limit: Int = CompletionEngine.limit) {
         self.catalogue = catalogue
+        self.followups = followups
+        self.limit = limit
     }
 
     private struct Ranked {
@@ -82,7 +118,8 @@ public struct CompletionEngine: Sendable {
     }
 
     public func complete(
-        line: String, history: [HistoryEntry], context: RemoteContext, now: Date = Date()
+        line: String, history: [HistoryEntry], context: RemoteContext, previous: String? = nil,
+        blocked: Set<String> = [], now: Date = Date()
     ) -> Completions {
         guard !line.trimmingCharacters(in: .whitespaces).isEmpty,
               line.count <= HistoryStore.maximumCommandLength else { return .empty }
@@ -90,8 +127,9 @@ public struct CompletionEngine: Sendable {
         if lexed.inComment { return .empty }
         var ranked: [Ranked] = []
         var needs: [ReadOnlyProbe] = []
-        addHistory(line: line, history: history, now: now, into: &ranked)
+        addHistory(line: line, history: history, context: context, previous: previous, now: now, into: &ranked)
         addArguments(line: line, lexed: lexed, context: context, into: &ranked, needs: &needs)
+        addCorrection(line: line, history: history, context: context, into: &ranked)
 
         ranked.sort {
             if $0.tier != $1.tier { return $0.tier < $1.tier }
@@ -101,38 +139,181 @@ public struct CompletionEngine: Sendable {
             }
             return $0.suggestion.title < $1.suggestion.title
         }
+        // Someone already typing such a line still gets its file names and words.
+        let typedRisky = DestructiveClassifier.isDestructive(line)
+        let typedSecret = SecretDetector.looksSecret(line)
         var seen = Set<String>()
         var result: [Suggestion] = []
-        for item in ranked where result.count < Self.limit {
+        for item in ranked where result.count < limit {
             let s = item.suggestion
+            let completesAWord = s.kind != .history && s.kind != .correction
             guard s.resultingLine != line, ShellText.isSafeCandidate(s.resultingLine),
+                  !blocked.contains(s.resultingLine),
+                  !DestructiveClassifier.isDestructive(s.resultingLine) || (typedRisky && completesAWord),
+                  !SecretDetector.looksSecret(s.resultingLine) || (typedSecret && completesAWord),
                   seen.insert(s.resultingLine).inserted else { continue }
             result.append(s)
         }
-        return Completions(suggestions: result, needs: needs)
+        var ghost = ""
+        if let first = result.first,
+           isConfident(first, line: line, current: lexed.current, history: history, context: context, ranked: ranked) {
+            ghost = first.insertion
+        }
+        return Completions(suggestions: result, needs: needs, ghost: ghost)
     }
 
-    private func addHistory(line: String, history: [HistoryEntry], now: Date, into ranked: inout [Ranked]) {
+    /// The next command, for an empty line after `previous` was run.
+    public func predict(
+        after previous: String, history: [HistoryEntry], context: RemoteContext, blocked: Set<String> = [],
+        now: Date = Date()
+    ) -> Completions {
+        func offerable(_ command: String) -> Bool {
+            ShellText.isSafeCandidate(command) && !blocked.contains(command)
+                && !DestructiveClassifier.isDestructive(command) && !SecretDetector.looksSecret(command)
+                && !namesMissingPath(command, context: context)
+        }
+        func suggestion(_ command: String, _ detail: String, _ kind: SuggestionKind) -> Suggestion {
+            Suggestion(
+                title: command, detail: detail, kind: kind, deleteCount: 0, insertion: command,
+                resultingLine: command, isPrefix: true)
+        }
+        let own = history.filter { $0.after[previous, default: 0] >= Self.predictAfter && offerable($0.command) }
+            .sorted {
+                let a = $0.after[previous, default: 0], b = $1.after[previous, default: 0]
+                if a != b { return a > b }
+                let x = $0.score(now: now), y = $1.score(now: now)
+                return x != y ? x > y : $0.command < $1.command
+            }
+        var result = own.prefix(limit).map { suggestion($0.command, "Often next", .history) }
+        for command in followups.next(after: previous) where result.count < limit {
+            guard offerable(command), !result.contains(where: { $0.resultingLine == command }) else { continue }
+            result.append(suggestion(command, "Usual next step", .next))
+        }
+        // Only the user's own habit is sure enough to draw at the cursor.
+        var ghost = ""
+        if let first = own.first, first.after[previous, default: 0] >= Self.ghostAfter { ghost = first.command }
+        return Completions(suggestions: result, needs: [], ghost: ghost)
+    }
+
+    private func isConfident(
+        _ first: Suggestion, line: String, current: LexedWord, history: [HistoryEntry], context: RemoteContext,
+        ranked: [Ranked]
+    ) -> Bool {
+        guard first.isPrefix, first.deleteCount == 0, !first.insertion.isEmpty,
+              !DestructiveClassifier.isDestructive(first.resultingLine) else { return false }
+        if first.kind == .history {
+            guard let entry = history.first(where: { $0.command == first.resultingLine }) else { return false }
+            if line.count == 1 { return entry.count >= 3 }
+            return entry.count >= 2 || context.workingDirectory.map { entry.directories[$0, default: 0] > 0 } == true
+        }
+        guard line.count >= 2, current.value.count >= 2 else { return false }
+        let words = ranked.filter { $0.tier == 0 && $0.suggestion.kind != .history }
+        return Set(words.map(\.suggestion.resultingLine)).count == 1
+    }
+
+    private func addHistory(
+        line: String, history: [HistoryEntry], context: RemoteContext, previous: String?, now: Date,
+        into ranked: inout [Ranked]
+    ) {
         for entry in history {
             let command = entry.command
-            guard command != line, ShellText.isSafeCandidate(command),
-                  !DestructiveClassifier.isDestructive(command) else { continue }
-            if command.hasPrefix(line) {
-                let suffix = String(command.unicodeScalars.dropFirst(line.unicodeScalars.count))
-                ranked.append(Ranked(
-                    suggestion: Suggestion(
-                        title: command, detail: "History", kind: .history, deleteCount: 0,
-                        insertion: suffix, resultingLine: command, isPrefix: true),
-                    tier: 0, weight: 1000 + entry.score(now: now)))
-            } else if line.count >= 3, Self.isSubsequence(line, of: command) {
-                ranked.append(Ranked(
-                    suggestion: Suggestion(
-                        title: command, detail: "History", kind: .history,
-                        deleteCount: line.unicodeScalars.count, insertion: command,
-                        resultingLine: command, isPrefix: false),
-                    tier: 1, weight: 100 + entry.score(now: now)))
+            let isPrefix = command.hasPrefix(line)
+            guard command != line, entry.blocked != true,
+                  isPrefix || (line.count >= 3 && Self.isSubsequence(line, of: command)),
+                  ShellText.isSafeCandidate(command), !DestructiveClassifier.isDestructive(command),
+                  !namesMissingPath(command, context: context) else { continue }
+            let count = Double(max(1, entry.count))
+            let follows = previous.map { entry.after[$0, default: 0] } ?? 0
+            let here = context.workingDirectory.map { entry.directories[$0, default: 0] } ?? 0
+            let score = entry.score(now: now) * (1 + Self.afterBoost * min(1, Double(follows) / count))
+                * (1 + Self.directoryBoost * min(1, Double(here) / count))
+            let detail = if follows >= Self.predictAfter {
+                "Often next"
+            } else if here > 0 {
+                "Used here"
+            } else if entry.count >= 2 {
+                "Used \(entry.count) times"
+            } else {
+                "Used once"
             }
+            let proven = entry.count >= 2 || here > 0
+            let weight = if proven {
+                Self.provenWeight + score
+            } else if isPrefix {
+                Self.onceWeight + min(score, 40)
+            } else {
+                100 + score
+            }
+            let suggestion = Suggestion(
+                title: command, detail: detail, kind: .history,
+                deleteCount: isPrefix ? 0 : line.unicodeScalars.count,
+                insertion: isPrefix ? String(command.unicodeScalars.dropFirst(line.unicodeScalars.count)) : command,
+                resultingLine: command, isPrefix: isPrefix)
+            ranked.append(Ranked(suggestion: suggestion, tier: isPrefix ? 0 : 1, weight: weight))
         }
+    }
+
+    /// True when the line reads a file or folder that a fetched listing shows isn't there.
+    private func namesMissingPath(_ command: String, context: RemoteContext) -> Bool {
+        guard !command.contains("<"), !command.contains(">"), let words = CommandLexer.commands(in: command).first,
+              let name = words.first, Self.readsPaths.contains(name),
+              // The last argument, so that option values such as `-n 5` aren't taken for files.
+              var path = words.dropFirst().last(where: { !$0.hasPrefix("-") && Int($0) == nil })
+        else { return false }
+        if path.contains(where: { "$*?[{`".contains($0) }) { return false }
+        if path.hasPrefix("~") && !path.hasPrefix("~/") { return false }
+        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+        // Both the folder that holds it and, for a relative path, its first part here.
+        var checks = [Self.splitPath(path)]
+        if !path.hasPrefix("/"), !path.hasPrefix("~"), let slash = path.firstIndex(of: "/") {
+            checks.append(("", String(path[..<slash])))
+        }
+        for (directory, base) in checks where !base.isEmpty && base != "." && base != ".." && base != "-" {
+            // An empty listing may be a probe that failed, and a full one was cut off.
+            guard let resolved = Self.resolve(directory, cwd: context.workingDirectory),
+                  let listing = context.listings[resolved], !listing.isEmpty, listing.count < 1000 else { continue }
+            if !listing.contains(base) && !listing.contains(base + "/") { return true }
+        }
+        return false
+    }
+
+    /// `gti status` becomes `git status`, offered in the bar and never as dimmed text.
+    private func addCorrection(
+        line: String, history: [HistoryEntry], context: RemoteContext, into ranked: inout [Ranked]
+    ) {
+        let word = String(line.prefix { $0 != " " })
+        guard word.count >= 3, word.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "_-".contains($0)) }),
+              !Self.builtins.contains(word), catalogue.commands[word] == nil else { return }
+        var familiar = Set(catalogue.commands.keys)
+        familiar.formUnion(history.compactMap { $0.command.split(separator: " ").first.map(String.init) })
+        familiar.remove(word)
+        // A line run before with this word means it is real, whatever it looks like.
+        if history.contains(where: { ($0.command == word || $0.command.hasPrefix(word + " ")) && $0.count >= 2 }) { return }
+        guard !familiar.contains(where: { $0.hasPrefix(word) }),
+              !context.commandNames.contains(where: { $0.hasPrefix(word) }) else { return }
+        // Well known commands come first: a whole PATH has too many near neighbours.
+        var near = familiar.filter { Self.isOneSlip(word, $0) }
+        if near.isEmpty { near = Set(context.commandNames.filter { Self.isOneSlip(word, $0) }) }
+        guard near.count == 1, let right = near.first, ShellText.isSafeCandidate(right) else { return }
+        let fixed = right + line.dropFirst(word.count)
+        ranked.append(Ranked(
+            suggestion: Suggestion(
+                title: fixed, detail: "Likely typo", kind: .correction, deleteCount: line.unicodeScalars.count,
+                insertion: fixed, resultingLine: fixed, isPrefix: false),
+            tier: 0, weight: Self.provenWeight))
+    }
+
+    /// One letter added, missing or wrong, or two neighbours swapped.
+    static func isOneSlip(_ typed: String, _ name: String) -> Bool {
+        let a = Array(typed.utf8), b = Array(name.utf8)
+        guard abs(a.count - b.count) <= 1, a != b else { return false }
+        var start = 0
+        while start < a.count, start < b.count, a[start] == b[start] { start += 1 }
+        var end = 0
+        while end < a.count - start, end < b.count - start, a[a.count - 1 - end] == b[b.count - 1 - end] { end += 1 }
+        let x = a[start..<(a.count - end)], y = b[start..<(b.count - end)]
+        if x.count <= 1 && y.count <= 1 { return true }
+        return x.count == 2 && y.count == 2 && x.first == y.last && x.last == y.first
     }
 
     private func addArguments(
@@ -231,7 +412,8 @@ public struct CompletionEngine: Sendable {
     ) {
         guard ShellText.isSafeCandidate(word) else { return }
         let typed = current.value
-        let weight = weight + (Self.commonWords.contains(word) ? 1 : 0)
+        let common = Self.commonWords.firstIndex(of: word).map { Self.commonWords.count - $0 } ?? 0
+        let weight = weight + Double(common) / Double(Self.commonWords.count)
         if word.hasPrefix(typed) {
             guard word != typed else { return }
             let rest = String(word.unicodeScalars.dropFirst(typed.unicodeScalars.count))

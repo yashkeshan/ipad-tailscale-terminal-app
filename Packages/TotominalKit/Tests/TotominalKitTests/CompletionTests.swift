@@ -29,13 +29,14 @@ import Testing
 }
 
 @Suite struct CompletionEngineTests {
-    let engine = CompletionEngine()
+    /// More than the bar shows, so that every candidate can be checked.
+    let engine = CompletionEngine(limit: 24)
 
     func complete(
-        _ line: String, history: [String] = [], cwd: String? = "~", listings: [String: [String]] = [:],
+        _ line: String, history: [String] = [], count: Int = 1, cwd: String? = "~", listings: [String: [String]] = [:],
         names: [String] = [], branches: [String: [String]] = [:]
     ) -> Completions {
-        let entries = history.map { HistoryEntry(command: $0, count: 1, lastUsed: Date()) }
+        let entries = history.map { HistoryEntry(command: $0, count: count, lastUsed: Date()) }
         return engine.complete(
             line: line, history: entries,
             context: RemoteContext(workingDirectory: cwd, listings: listings, commandNames: names, branches: branches))
@@ -60,12 +61,13 @@ import Testing
         #expect(complete("git chec").suggestions.first?.title == "checkout")
         #expect(complete("git chec").ghost == "kout")
         #expect(complete("ls -").suggestions.map(\.title).contains("-l"))
-        #expect(complete("docker compose u").ghost == "p")
+        #expect(complete("docker compose u").ghost == "", "one letter is not enough to guess from")
+        #expect(complete("docker compose pu").ghost == "ll")
         #expect(complete("sudo systemctl rest").ghost == "art")
     }
 
     @Test func historyComesFirst() {
-        let result = complete("git ", history: ["git status --short"])
+        let result = complete("git ", history: ["git status --short"], count: 2)
         #expect(result.suggestions.first?.kind == .history)
         #expect(result.ghost == "status --short")
     }
@@ -151,7 +153,7 @@ import Testing
     }
 
     @Test func suggestionsNeverContainReturn() {
-        let result = complete("echo ", history: ["echo a\nb", "echo ok"])
+        let result = complete("echo ", history: ["echo a\nb", "echo ok"], count: 2)
         #expect(result.suggestions.allSatisfy { !$0.keystrokes.contains(0x0A) && !$0.keystrokes.contains(0x0D) })
         #expect(result.ghost == "ok")
     }
