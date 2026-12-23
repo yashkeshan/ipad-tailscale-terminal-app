@@ -2,11 +2,12 @@
 /// the help text are built from it, so they can't drift apart.
 public enum ShortcutCommand: String, CaseIterable, Sendable {
     case settings
-    case newTab, newWindow, addHost, closePane, closeTab, closeWindow
+    case newTab, newWindow, addHost, closePane, closeTab, closeWindow, reopenClosedTab
     case copy, paste, selectAll, find, findNext, findPrevious, useSelectionForFind, clear
     case startOfLine, endOfLine, deleteToStartOfLine
     case biggerText, smallerText, actualSize, toggleSidebar, pageUp, pageDown, scrollToTop, scrollToBottom
     case splitRight, splitDown, nextPane, previousPane, focusLeft, focusRight, focusUp, focusDown
+    case enlargePane, assistant
     case interrupt, reconnect, disconnect
     case nextTab, previousTab, tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, lastTab
     case help, shortcuts
@@ -25,7 +26,7 @@ public enum ShortcutMenu: String, CaseIterable, Sendable {
 public struct KeyCombination: Hashable, Sendable {
     public enum Key: Hashable, Sendable {
         case character(Character)
-        case left, right, up, down, delete, tab
+        case left, right, up, down, delete, tab, enter
     }
 
     public struct Modifiers: OptionSet, Hashable, Sendable {
@@ -64,6 +65,7 @@ public struct KeyCombination: Hashable, Sendable {
         case .down: text += "↓"
         case .delete: text += "⌫"
         case .tab: text += "⇥"
+        case .enter: text += "↩"
         }
         return text
     }
@@ -109,6 +111,7 @@ public enum Shortcuts {
         Shortcut(.closePane, "Close Pane", .file, KeyCombination("w")),
         Shortcut(.closeTab, "Close Tab", .file, KeyCombination("w", [.option, .command])),
         Shortcut(.closeWindow, "Close Window", .file, KeyCombination("w", [.shift, .command])),
+        Shortcut(.reopenClosedTab, "Reopen Closed Tab", .file, KeyCombination("t", [.shift, .command])),
 
         Shortcut(.copy, "Copy", .edit, KeyCombination("c"), isSystem: true),
         Shortcut(.paste, "Paste", .edit, KeyCombination("v"), isSystem: true),
@@ -139,6 +142,8 @@ public enum Shortcuts {
         Shortcut(.focusRight, "Focus Pane Right", .shell, KeyCombination(.right, [.option, .command])),
         Shortcut(.focusUp, "Focus Pane Above", .shell, KeyCombination(.up, [.option, .command])),
         Shortcut(.focusDown, "Focus Pane Below", .shell, KeyCombination(.down, [.option, .command])),
+        Shortcut(.enlargePane, "Enlarge or Restore Pane", .shell, KeyCombination(.enter, [.shift, .command])),
+        Shortcut(.assistant, "Command Assistant", .shell, KeyCombination("j")),
         Shortcut(.interrupt, "Interrupt", .shell, KeyCombination(".")),
         Shortcut(.reconnect, "Reconnect", .shell, KeyCombination("r")),
         Shortcut(.disconnect, "Disconnect", .shell, nil),

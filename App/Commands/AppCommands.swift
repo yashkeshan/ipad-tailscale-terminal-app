@@ -16,6 +16,7 @@ extension KeyCombination {
         case .down: .downArrow
         case .delete: .delete
         case .tab: .tab
+        case .enter: .return
         }
         var flags = EventModifiers()
         if modifiers.contains(.control) { flags.insert(.control) }
@@ -62,6 +63,7 @@ struct AppCommands: Commands {
             item(.closePane, enabled: hasPane)
             item(.closeTab, enabled: hasPane)
             item(.closeWindow, enabled: !isPhone)
+            item(.reopenClosedTab)
         }
         CommandGroup(after: .textEditing) {
             item(.clear, enabled: hasPane)
@@ -90,7 +92,9 @@ struct AppCommands: Commands {
             item(.focusRight, enabled: hasSplit)
             item(.focusUp, enabled: hasSplit)
             item(.focusDown, enabled: hasSplit)
+            item(.enlargePane, enabled: hasSplit)
             Divider()
+            item(.assistant)
             item(.interrupt, enabled: hasPane)
             item(.reconnect, enabled: hasPane)
             item(.disconnect, enabled: hasPane)

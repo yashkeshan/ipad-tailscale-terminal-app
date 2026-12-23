@@ -14,6 +14,11 @@ final class WindowState {
     var showingKeys = false
     var showingFind = false
     var showingShortcuts = false
+    var showingAssistant = false
+    /// The words the assistant opens with.
+    var assistantQuery = ""
+    /// The guided setup, on the first run or when asked for.
+    var showingSetup = false
     var editingHost: HostProfile?
     var columnVisibility = NavigationSplitViewVisibility.automatic
     var compactColumn = NavigationSplitViewColumn.detail
@@ -101,6 +106,11 @@ final class WindowState {
         case .closePane:
             if workspace.focusedPane == nil { closeWindow() } else { closeFocusedPane() }
         case .closeTab: closeSelectedTab()
+        case .reopenClosedTab: break
+        case .enlargePane: break
+        case .assistant:
+            assistantQuery = ""
+            showingAssistant = true
         case .closeWindow: closeWindow()
         case .find: showingFind = session != nil
         case .findNext, .findPrevious:

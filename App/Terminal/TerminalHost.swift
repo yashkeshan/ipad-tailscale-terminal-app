@@ -105,6 +105,7 @@ final class TerminalContainer: UIView {
             case .down: UIKeyCommand.inputDownArrow
             case .delete: UIKeyCommand.inputDelete
             case .tab: "\t"
+            case .enter: "\r"
             }
             var flags = UIKeyModifierFlags()
             if keys.modifiers.contains(.control) { flags.insert(.control) }

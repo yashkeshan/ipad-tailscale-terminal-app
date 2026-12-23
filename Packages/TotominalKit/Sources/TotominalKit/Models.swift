@@ -141,6 +141,11 @@ public enum KeyRowMode: String, Codable, CaseIterable, Sendable {
     case automatic, always, never
 }
 
+/// When closing a pane or tab asks first.
+public enum CloseConfirmation: String, Codable, CaseIterable, Sendable {
+    case whenBusy, always, never
+}
+
 public struct AppSettings: Codable, Equatable, Sendable {
     public var matchSystemAppearance: Bool
     public var themeID: String
@@ -157,6 +162,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hasSeenOnboarding: Bool
     /// Connect restored panes on launch, where that needs no questions.
     public var reconnectOnLaunch: Bool
+    public var closeConfirmation: CloseConfirmation
+    /// Offer a likely next command on an empty line.
+    public var predictsNextCommand: Bool
+    /// Let Siri, Spotlight and Shortcuts know the names of the hosts.
+    public var sharesWithSiri: Bool
 
     public static let fontSizeRange: ClosedRange<Double> = 9...32
     public static let defaultFontSize: Double = 14
@@ -176,6 +186,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         scrollbackLines = 5000
         hasSeenOnboarding = false
         reconnectOnLaunch = false
+        closeConfirmation = .whenBusy
+        predictsNextCommand = true
+        sharesWithSiri = true
     }
 
     // Each field stands alone: a missing or unknown value takes that field's default.
@@ -196,6 +209,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         scrollbackLines = c.value(.scrollbackLines, or: scrollbackLines)
         hasSeenOnboarding = c.value(.hasSeenOnboarding, or: hasSeenOnboarding)
         reconnectOnLaunch = c.value(.reconnectOnLaunch, or: reconnectOnLaunch)
+        closeConfirmation = c.value(.closeConfirmation, or: closeConfirmation)
+        predictsNextCommand = c.value(.predictsNextCommand, or: predictsNextCommand)
+        sharesWithSiri = c.value(.sharesWithSiri, or: sharesWithSiri)
         fontSize = min(Self.fontSizeRange.upperBound, max(Self.fontSizeRange.lowerBound, fontSize))
         scrollbackLines = min(100_000, max(0, scrollbackLines))
     }
