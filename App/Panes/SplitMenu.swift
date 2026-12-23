@@ -26,7 +26,7 @@ struct SplitMenu: View {
                     Button(host.displayName) { openBeside(.host(host.id)) }
                 }
                 if current != .practice {
-                    Button("Practice Shell", systemImage: "sparkles") { openBeside(.practice) }
+                    Button("Practice Shell", systemImage: "graduationcap") { openBeside(.practice) }
                 }
             }
             .disabled(!right && !down)

@@ -64,7 +64,8 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            footer
+            .defaultScrollAnchor(step == .welcome ? .center : .top, for: .alignment)
+            footer.padding(.horizontal, 24).padding(.vertical, 16)
         }
         .themedPage()
         .alert("Not saved", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
@@ -108,7 +109,21 @@ struct OnboardingView: View {
     @ViewBuilder private var footer: some View {
         switch step {
         case .welcome:
-            EmptyView()
+            VStack(spacing: 12) {
+                mainButton("Set up a computer", id: "onboarding-setup", enabled: true) { step = .what }
+                Button {
+                    openPractice()
+                    finish()
+                } label: {
+                    Text("Just look around").frame(maxWidth: 360, minHeight: 36)
+                }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("onboarding-practice")
+                Text("Looking around opens a practice shell that runs on this device. Nothing in it is real.")
+                    .font(.footnote)
+                    .foregroundStyle(Color(theme.secondaryText))
+                    .multilineTextAlignment(.center)
+            }
         case .what:
             mainButton("Continue", id: "setup-continue", enabled: draft != nil) { step = .address }
         case .address:
@@ -122,16 +137,12 @@ struct OnboardingView: View {
     }
 
     private func mainButton(_ title: String, id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        HStack {
-            Spacer()
-            Button(action: action) {
-                ProminentLabel(title).frame(minWidth: 120, minHeight: 32)
-            }
-            .buttonStyle(.glassProminent)
-            .disabled(!enabled)
-            .accessibilityIdentifier(id)
+        Button(action: action) {
+            ProminentLabel(title).fontWeight(.semibold).frame(maxWidth: 360, minHeight: 36)
         }
-        .padding(16)
+        .buttonStyle(.glassProminent)
+        .disabled(!enabled)
+        .accessibilityIdentifier(id)
     }
 
     private func heading(_ title: String, _ detail: String) -> some View {
@@ -143,37 +154,41 @@ struct OnboardingView: View {
 
     // MARK: Steps
 
-    @ViewBuilder private var welcome: some View {
-        Image(systemName: "terminal")
-            .font(.system(size: 56))
-            .foregroundStyle(Color(theme.accent))
-            .accessibilityHidden(true)
-        heading(
-            "Welcome to \(AppInfo.name)",
-            "Reach your own computers from this device, over your home network or your VPN.")
-        VStack(spacing: 12) {
-            Button {
-                step = .what
-            } label: {
-                ProminentLabel("Set up a computer").frame(minHeight: 32)
-            }
-            .buttonStyle(.glassProminent)
-            .accessibilityIdentifier("onboarding-setup")
-            Button {
-                openPractice()
-                finish()
-            } label: {
-                Text("Just look around").frame(minHeight: 32)
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier("onboarding-practice")
-            Text("Looking around opens a practice shell that runs on this device. Nothing in it is real.")
-                .font(.footnote)
+    private var welcome: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "terminal")
+                .font(.system(size: 56))
+                .foregroundStyle(Color(theme.accent))
+                .accessibilityHidden(true)
+            Text("Welcome to \(AppInfo.name)").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            Text("Reach your own computers from this device, over your home network or your VPN.")
                 .foregroundStyle(Color(theme.secondaryText))
-                .multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 20) {
+                point("text.cursor", "Suggestions as you type", "From your own history and the folder you are in.")
+                point("rectangle.on.rectangle", "Many sessions at once", UIDevice.current.userInterfaceIdiom == .phone
+                      ? "Keep several computers open in tabs." : "In tabs, side by side, or stacked.")
+                point("lock", "Yours alone", "No account and no tracking. Passwords and keys stay on this device.")
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.top, 16)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 16)
+    }
+
+    private func point(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(Color(theme.accent))
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var what: some View {
@@ -233,23 +248,23 @@ struct OnboardingView: View {
             .pickerStyle(.segmented)
             .accessibilityIdentifier("setup-route")
             Text(draft.route.detail).font(.footnote)
-            field("Address, such as \(draft.template.routeExample(draft.route))", text: binding.address, id: "setup-address")
+            field(
+                "Address", prompt: "Such as \(draft.template.routeExample(draft.route))", text: binding.address,
+                id: "setup-address")
                 .keyboardType(.URL)
             if let advice = draft.route.advice(for: draft.address) {
                 Text(advice).font(.footnote).foregroundStyle(Color(theme.warning)).accessibilityIdentifier("setup-advice")
             }
-            field("User name", text: binding.username, id: "setup-user")
+            field("User name", prompt: "The account you use there", text: binding.username, id: "setup-user")
                 .textContentType(.username)
             Text(draft.template.usernameHint).font(.footnote).foregroundStyle(Color(theme.secondaryText))
             field(
-                draft.suggestedName.isEmpty ? "Name (optional)" : "Name: \(draft.suggestedName)", text: binding.name,
-                id: "setup-name")
+                "Name in \(AppInfo.name)", prompt: draft.suggestedName.isEmpty ? "Optional" : draft.suggestedName,
+                text: binding.name, id: "setup-name")
             DisclosureGroup("Advanced", isExpanded: $showsAdvanced) {
                 VStack(alignment: .leading, spacing: 12) {
-                    LabeledContent("Port") {
-                        field("22", text: binding.port, id: "setup-port")
-                            .keyboardType(.numbersAndPunctuation)
-                    }
+                    field("Port", prompt: "22", text: binding.port, id: "setup-port")
+                        .keyboardType(.numbersAndPunctuation)
                     Toggle("Resume with tmux", isOn: binding.usesTmux)
                     Text("Keeps work running if this device sleeps. tmux must be installed there, and suggestions pause inside it.")
                         .font(.footnote)
@@ -334,12 +349,16 @@ struct OnboardingView: View {
         }
     }
 
-    private func field(_ title: String, text: Binding<String>, id: String) -> some View {
-        TextField(title, text: text)
-            .textFieldStyle(.roundedBorder)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .accessibilityIdentifier(id)
+    /// The label stays in view once something is typed.
+    private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.subheadline.weight(.medium)).accessibilityHidden(true)
+            TextField(label, text: text, prompt: Text(prompt))
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier(id)
+        }
     }
 
     private func chooseKeyIfOnlyOne() {

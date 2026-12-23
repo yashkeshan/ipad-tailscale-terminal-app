@@ -107,7 +107,7 @@ public enum Shortcuts {
 
         Shortcut(.newTab, "New Tab", .file, KeyCombination("t")),
         Shortcut(.newWindow, "New Window", .file, KeyCombination("n")),
-        Shortcut(.addHost, "Add Host…", .file, KeyCombination("n", [.shift, .command])),
+        Shortcut(.addHost, "Add Computer…", .file, KeyCombination("n", [.shift, .command])),
         Shortcut(.closePane, "Close Pane", .file, KeyCombination("w")),
         Shortcut(.closeTab, "Close Tab", .file, KeyCombination("w", [.option, .command])),
         Shortcut(.closeWindow, "Close Window", .file, KeyCombination("w", [.shift, .command])),

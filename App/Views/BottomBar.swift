@@ -8,7 +8,7 @@ struct BottomBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     let session: PaneSession
-    /// The sparkle button at the end of the suggestion bar.
+    /// The sparkles button at the end of the suggestion bar.
     var onAssistant: () -> Void = {}
     @State private var hasHardwareKeyboard = GCKeyboard.coalesced != nil
 
@@ -43,9 +43,11 @@ struct BottomBar: View {
     }
 }
 
-/// Three equal places, like the system keyboard's bar. Its height changes only with the
-/// text size, so arriving suggestions don't resize the terminal, and nothing in it animates.
+/// Three equal places, like the system keyboard's bar, or as many as are needed where three
+/// would cut words short. Its height changes only with the text size, so arriving suggestions
+/// don't resize the terminal, and nothing in it animates.
 private struct SuggestionBar: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let session: PaneSession
     let accent: Color
     let onAssistant: () -> Void
@@ -60,7 +62,7 @@ private struct SuggestionBar: View {
                 if shown.isEmpty {
                     folder
                 } else {
-                    ForEach(0..<CompletionEngine.limit, id: \.self) { index in
+                    ForEach(0..<(sizeClass == .compact ? shown.count : CompletionEngine.limit), id: \.self) { index in
                         if index > 0 { separator }
                         if index < shown.count {
                             slot(shown[index], isFirst: index == 0, shown: shown)
@@ -71,7 +73,7 @@ private struct SuggestionBar: View {
                 }
                 separator
                 Button(action: onAssistant) {
-                    Image(systemName: "sparkle")
+                    Image(systemName: "sparkles")
                         .foregroundStyle(accent)
                         .frame(width: 56)
                         .frame(maxHeight: .infinity)
@@ -158,7 +160,7 @@ private struct SuggestionBar: View {
         } else {
             ViewThatFits(in: .horizontal) {
                 line.fixedSize()
-                Text(suggestion.title).lineLimit(1).truncationMode(.middle)
+                Text(suggestion.title).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.8)
             }
         }
     }

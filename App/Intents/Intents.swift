@@ -81,7 +81,7 @@ struct TotominalShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: OpenPracticeShellIntent(),
             phrases: ["Open the practice shell in \(.applicationName)"],
-            shortTitle: "Practice Shell", systemImageName: "sparkles")
+            shortTitle: "Practice Shell", systemImageName: "graduationcap")
         AppShortcut(
             intent: SuggestCommandIntent(),
             phrases: ["Suggest a command in \(.applicationName)", "Ask \(.applicationName) for a command"],

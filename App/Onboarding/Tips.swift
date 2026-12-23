@@ -23,7 +23,7 @@ struct CloseTip: Tip {
 
 struct AssistantTip: Tip {
     var title: Text { Text("Ask for a command") }
-    var message: Text? { Text("Describe what you want to do, or search your history, with ⌘J or the sparkle button.") }
+    var message: Text? { Text("Describe what you want to do, or search your history, with ⌘J or the sparkles button.") }
     var image: Image? { Image(systemName: "sparkles") }
 }
 

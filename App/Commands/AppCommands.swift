@@ -53,7 +53,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut(Shortcuts.of(.newWindow).keys?.keyboardShortcut)
                 .disabled(isPhone)
             item(.addHost)
-            Menu("Open Host in New Tab") {
+            Menu("Open Computer in New Tab") {
                 ForEach(model.hosts) { host in
                     Button(host.displayName) { window?.open(.host(host.id)) }
                 }

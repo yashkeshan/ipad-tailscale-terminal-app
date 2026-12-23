@@ -38,11 +38,13 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
     public var tmuxSession: String?
     /// Theme override used for this host's tabs.
     public var themeID: String?
+    /// Which badge colour it has. Given when it is saved; see `withBadges`.
+    public var badge: Int?
 
     public init(
         id: UUID = UUID(), name: String, hostname: String, port: Int = 22, username: String,
         auth: AuthKind = .password, savePassword: Bool = false, tmuxSession: String? = nil,
-        themeID: String? = nil
+        themeID: String? = nil, badge: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -53,6 +55,24 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
         self.savePassword = savePassword
         self.tmuxSession = tmuxSession
         self.themeID = themeID
+        self.badge = badge
+    }
+
+    /// Gives every computer without a badge colour the one that the fewest others have, so
+    /// that the first few never look alike. Colours already given stay.
+    public static func withBadges(_ hosts: [HostProfile]) -> [HostProfile] {
+        var used = [Int](repeating: 0, count: AppTheme.badgeCount)
+        for host in hosts {
+            if let badge = host.badge, used.indices.contains(badge) { used[badge] += 1 }
+        }
+        return hosts.map { host in
+            if let badge = host.badge, used.indices.contains(badge) { return host }
+            var host = host
+            let next = used.indices.min { used[$0] < used[$1] } ?? 0
+            used[next] += 1
+            host.badge = next
+            return host
+        }
     }
 
     /// Only what identifies the computer is required, so that files written by older or
@@ -68,7 +88,8 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
             auth: c.value(.auth, or: .password),
             savePassword: c.value(.savePassword, or: false),
             tmuxSession: c.value(.tmuxSession, or: String?.none),
-            themeID: c.value(.themeID, or: String?.none))
+            themeID: c.value(.themeID, or: String?.none),
+            badge: c.value(.badge, or: Int?.none))
     }
 
     /// Whether connecting needs nothing from the user. The server's key is still checked.

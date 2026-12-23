@@ -90,6 +90,25 @@ import Testing
         }
     }
 
+    @Test func computersGetDifferentBadgeColoursAndKeepThem() {
+        func host(_ name: String, _ badge: Int? = nil) -> HostProfile {
+            HostProfile(name: name, hostname: name, username: "me", badge: badge)
+        }
+        let first = HostProfile.withBadges(["a", "b", "c", "d", "e"].map { host($0) })
+        #expect(Set(first.map(\.badge)).count == 5)
+        #expect(HostProfile.withBadges(first) == first)
+        // The gap left by a deleted computer is used first, wherever the new one sorts.
+        var fewer = first
+        let freed = fewer.remove(at: 2).badge
+        #expect(HostProfile.withBadges([host("0")] + fewer).first?.badge == freed)
+        // A sixth shares, and one from a newer version with more colours gets a known one.
+        #expect(HostProfile.withBadges(first + [host("f")]).last?.badge == 0)
+        #expect(HostProfile.withBadges([host("g", 99)]).first?.badge == 0)
+        for theme in Themes.all {
+            #expect(Set(first.map { theme.badge(for: .host($0.id), colour: $0.badge).fill }).count > 1, "\(theme.name)")
+        }
+    }
+
     @Test func separatorsCanBeSeenInEveryTheme() {
         for theme in Themes.all {
             #expect(theme.separator.contrast(with: theme.background) >= 1.5, "\(theme.name) on background")

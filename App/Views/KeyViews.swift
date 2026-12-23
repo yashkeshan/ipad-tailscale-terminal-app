@@ -161,6 +161,7 @@ private struct KeyImportView: View {
 
 private struct KeyDetailView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
     let key: SavedKey
     @State private var confirmingDelete = false
@@ -195,13 +196,14 @@ private struct KeyDetailView: View {
             Section {
                 Button("Delete Key", role: .destructive) { confirmingDelete = true }
                     .accessibilityIdentifier("delete-key")
+                    .foregroundStyle(Color(theme.danger))
                     .confirmationDialog("Delete this key?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                         Button("Delete Key", role: .destructive) {
                             model.keys.delete(key.id)
                             dismiss()
                         }
                     } message: {
-                        Text("Hosts that use it won't be able to sign in until you pick another key.")
+                        Text("Computers that use it won't be able to sign in until you pick another key.")
                     }
             }
             .themedRows()

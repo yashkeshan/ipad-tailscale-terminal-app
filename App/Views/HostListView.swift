@@ -29,9 +29,9 @@ struct HostListView: View {
                 }
                 addButtons
             }
-            .themedRows()
+            .modifier(SidebarRow())
         }
-        .themedPage()
+        .modifier(SidebarPage())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("host-list")
         .safeAreaBar(edge: .bottom) { bottomBar }
@@ -73,7 +73,7 @@ struct HostListView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(focused ? .isSelected : [])
         .accessibilityIdentifier("open-session-\(index)")
-        .listRowBackground(Color(focused ? theme.accent : theme.surface).opacity(focused ? 0.2 : 1))
+        .modifier(SidebarRow(isCurrent: focused))
     }
 
     // MARK: Computers
@@ -148,7 +148,7 @@ struct HostListView: View {
                 window.open(.practice)
                 showDetail()
             } label: {
-                Label("Practice", systemImage: "sparkles")
+                Label("Practice", systemImage: "graduationcap")
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -169,5 +169,48 @@ struct HostListView: View {
         }
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
+    }
+}
+
+@MainActor private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+/// Cards on a phone. A sidebar marks only the row you are in, as system apps do.
+private struct SidebarRow: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    var isCurrent = false
+
+    func body(content: Content) -> some View {
+        if isPhone {
+            content.listRowBackground(Color(isCurrent ? theme.accent : theme.surface).opacity(isCurrent ? 0.2 : 1))
+        } else {
+            content
+                .listRowSeparator(.hidden)
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color(theme.accent).opacity(isCurrent ? 0.2 : 0)))
+        }
+    }
+}
+
+/// Beside a terminal, the sidebar has its own shade and an edge.
+private struct SidebarPage: ViewModifier {
+    @Environment(\.appTheme) private var theme
+
+    func body(content: Content) -> some View {
+        if isPhone {
+            content.themedPage()
+        } else {
+            content
+                .scrollContentBackground(.hidden)
+                .background(Color(theme.surface).ignoresSafeArea())
+                .foregroundStyle(Color(theme.text))
+                .overlay(alignment: .trailing) {
+                    Rectangle()
+                        .fill(Color(theme.separator))
+                        .frame(width: 1)
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                }
+        }
     }
 }

@@ -88,7 +88,7 @@ HOW TO REVIEW WITHOUT A SERVER
 4. Open a second tab, then choose Split > Split Right at the top. Each pane is a separate session with its own close button.
 5. In Settings, choose another theme. The whole app changes colour.
 6. With a keyboard, press ⌘/ for all shortcuts.
-7. Tap the sparkle button and describe a task. On a device with Apple Intelligence it suggests commands. Without it, the same screen searches common commands.
+7. Tap the sparkles button and describe a task. On a device with Apple Intelligence it suggests commands. Without it, the same screen searches common commands.
 
 ABOUT THE APP
 - It does not provide or configure a VPN and uses no Network Extension. Users may reach their computers over a VPN they already have.

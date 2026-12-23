@@ -81,8 +81,8 @@ Problems in our own app:
 | Layer | When | Look |
 | --- | --- | --- |
 | Dimmed text | Confident only | At the cursor. → takes all, ⌥→ takes one word |
-| Suggestion bar | Up to 3 | Three equal slots like the system keyboard's bar: icon, text, short reason |
-| Assistant | When asked (⌘J or the sparkle button) | Search history and commands, or describe the task |
+| Suggestion bar | Up to 3 | Three equal slots like the system keyboard's bar, or only as many as needed on a narrow screen: icon, text, short reason |
+| Assistant | When asked (⌘J or the sparkles button) | Search history and commands, or describe the task |
 
 ### Ranking (`TotominalKit`, pure and tested)
 
@@ -190,7 +190,7 @@ optional), `PaneNode.snapped(ratio:)`. Sessions belong to pane ids, so moves kee
 
 ## 5. First run
 
-Short, optional, and possible to repeat from Help and from Add Host ("Guided setup").
+Short, optional, and possible to repeat from Help and from the sidebar ("Guided setup").
 
 1. **Welcome**: icon, one sentence, "Set up a computer" and "Just look around".
 2. **What are you connecting to?** Mac; Linux computer or AI workstation; Raspberry Pi or home

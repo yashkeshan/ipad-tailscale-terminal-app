@@ -57,8 +57,11 @@ final class CompletionTests: AppTestCase {
         launchPractice()
         tap(app.buttons["more"])
         tap(app.buttons["App Settings"])
-        tap(app.switches["ghost-toggle"].switches.firstMatch)
-        tap(app.switches["bar-toggle"].switches.firstMatch)
+        for toggle in ["ghost-toggle", "bar-toggle"] {
+            let control = app.switches[toggle].switches.firstMatch
+            scrollTo(control)
+            tap(control)
+        }
         tap(app.buttons["settings-done"])
         terminal.tap()
         type("git sta")

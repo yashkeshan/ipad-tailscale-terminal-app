@@ -55,12 +55,12 @@ struct HostEditorView: View {
         NavigationStack {
             Form {
                 Section("Computer") {
-                    field("Name (optional)", text: $host.name, id: "host-name")
-                    field("Address, such as studio.local", text: $host.hostname, id: "host-address")
+                    field("Name", prompt: "Optional", text: $host.name, id: "host-name")
+                    field("Address", prompt: "studio.local", text: $host.hostname, id: "host-address")
                         .keyboardType(.URL)
-                    field("Port", text: $port, id: "host-port")
+                    field("Port", prompt: "22", text: $port, id: "host-port")
                         .keyboardType(.numbersAndPunctuation)
-                    field("User name", text: $host.username, id: "host-user")
+                    field("User name", prompt: "Your account there", text: $host.username, id: "host-user")
                         .textContentType(.username)
                 }
                 .themedRows()
@@ -97,7 +97,7 @@ struct HostEditorView: View {
                     Toggle("Resume with tmux", isOn: $usesTmux)
                         .accessibilityIdentifier("tmux-toggle")
                     if usesTmux {
-                        field("Session name", text: $tmuxName, id: "tmux-name")
+                        field("Session name", prompt: "main", text: $tmuxName, id: "tmux-name")
                     }
                 } footer: {
                     Text("Keeps your work running on the computer if this device sleeps or the connection drops. tmux must be installed there. Suggestions pause inside tmux.")
@@ -144,10 +144,14 @@ struct HostEditorView: View {
         }
     }
 
-    private func field(_ title: String, text: Binding<String>, id: String) -> some View {
-        TextField(title, text: text)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .accessibilityIdentifier(id)
+    /// The label stays in view once something is typed.
+    private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
+        LabeledContent(label) {
+            TextField(label, text: text, prompt: Text(prompt))
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier(id)
+        }
     }
 }

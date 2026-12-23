@@ -100,12 +100,18 @@ public struct AppTheme: Identifiable, Equatable, Sendable {
     /// Dimmed text drawn after the cursor.
     public var ghost: RGB { foreground.mixed(with: background, amount: 0.45).readable(on: background, ratio: 3) }
 
-    /// The colours of the badge that tells computers apart. A computer keeps its colour
-    /// for as long as the theme stays.
-    public func badge(for target: PaneTarget) -> (fill: RGB, ink: RGB) {
+    /// Blue, yellow, magenta, green and cyan: neighbours differ most. Red is left to failures.
+    private static let badgeColours = [4, 3, 5, 2, 6]
+    static var badgeCount: Int { badgeColours.count }
+
+    /// The colours of the badge that tells computers apart. A computer keeps its place among
+    /// the colours, and one that has none yet gets it from its id.
+    public func badge(for target: PaneTarget, colour: Int? = nil) -> (fill: RGB, ink: RGB) {
         guard case .host(let id) = target else { return (secondaryText, surface) }
-        // Green, yellow, blue, magenta and cyan. Red is left to failures.
-        let fill = ansi[2 + Int(Self.stableHash(id) % 5)]
+        let colours = Self.badgeColours
+        let place = colour.flatMap { colours.indices.contains($0) ? $0 : nil }
+            ?? Int(Self.stableHash(id) % UInt64(colours.count))
+        let fill = ansi[colours[place]]
         let white = RGB(255, 255, 255), black = RGB(0, 0, 0)
         return (fill, white.contrast(with: fill) >= black.contrast(with: fill) ? white : black)
     }

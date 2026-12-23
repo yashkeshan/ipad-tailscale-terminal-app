@@ -68,7 +68,7 @@ final class AppModel {
         hostsFile = JSONFile(url: folder.appendingPathComponent("hosts.json"))
         workspaceFile = JSONFile(url: folder.appendingPathComponent("workspace.json"))
         settings = settingsFile.load() ?? AppSettings()
-        hosts = hostsFile.load()?.elements ?? []
+        hosts = HostProfile.withBadges(hostsFile.load()?.elements ?? [])
         history = HistoryStore(url: folder.appendingPathComponent("history.json"))
         knownHosts = KnownHosts(url: folder.appendingPathComponent("known_hosts.json"))
         pinnedStore = PinnedStore(url: folder.appendingPathComponent("pinned.json"))
@@ -102,6 +102,7 @@ final class AppModel {
     func save(_ host: HostProfile, password: String) -> String? {
         var updated = hosts.filter { $0.id != host.id }
         updated.append(host)
+        updated = HostProfile.withBadges(updated)
         updated.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         do {
             try hostsFile.save(Entries(updated))
@@ -227,7 +228,7 @@ final class AppModel {
         history.reloadIfUnreadable()
         guard !storageReady else { return }
         if settingsFile.isUnreadable, let saved = settingsFile.load() { settings = saved }
-        if hostsFile.isUnreadable, let saved = hostsFile.load() { hosts = saved.elements }
+        if hostsFile.isUnreadable, let saved = hostsFile.load() { hosts = HostProfile.withBadges(saved.elements) }
         keys.reloadIfUnreadable()
         pinnedStore.reloadIfUnreadable()
         pinned = pinnedStore.commands

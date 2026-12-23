@@ -109,6 +109,12 @@ class AppTestCase: XCTestCase {
         terminal.tap()
     }
 
+    func scrollTo(_ element: XCUIElement) {
+        for _ in 0..<5 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }

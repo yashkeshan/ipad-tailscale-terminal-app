@@ -90,7 +90,7 @@ final class WorkspaceTests: AppTestCase {
         tap(app.buttons["close-tab-0"])
         XCTAssertTrue(app.alerts.staticTexts["A program is still running."].waitForExistence(timeout: 10))
         snapshot("close-question")
-        tap(app.alerts.buttons["Close"])
+        tap(app.alerts.buttons["Close"].firstMatch)
         XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 10))
         tap(app.buttons["more"])
         tap(app.buttons["Reopen Closed Tab"])

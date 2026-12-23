@@ -2,12 +2,6 @@ import XCTest
 
 /// What is still there after the app is closed and opened again. All names are made up.
 final class PersistenceTests: AppTestCase {
-    private func scrollTo(_ element: XCUIElement) {
-        for _ in 0..<5 where !(element.exists && element.isHittable) {
-            app.swipeUp()
-        }
-    }
-
     private func shows(_ identifier: String, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(identifier)
         scrollTo(target)

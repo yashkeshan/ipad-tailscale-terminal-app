@@ -63,7 +63,8 @@ struct WorkspaceView: View {
         .navigationTitle(session?.title ?? AppInfo.name)
         .navigationSubtitle(tabsInToolbar ? "" : session?.controller.terminalTitle ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: tabsInToolbar ? .title : nil)
+        // The sidebar beside it has the app's name already.
+        .toolbar(removing: !isPhone && window.workspace.tabs.isEmpty ? .title : nil)
         .toolbar { bar(session: session) }
         // An alert rather than a popover, so that Cancel is always there.
         .alert(
@@ -93,8 +94,11 @@ struct WorkspaceView: View {
             Button("Find", systemImage: "magnifyingglass") { window.showingFind.toggle() }
                 .disabled(session == nil)
                 .accessibilityIdentifier("find")
-            Button("Assistant", systemImage: "sparkles") { window.perform(.assistant) }
-                .accessibilityIdentifier("assistant")
+            // The suggestion bar has the same button.
+            if !model.settings.suggestionBarEnabled || session == nil {
+                Button("Command Assistant", systemImage: "sparkles") { window.perform(.assistant) }
+                    .accessibilityIdentifier("assistant")
+            }
             moreMenu(session: session)
         }
     }

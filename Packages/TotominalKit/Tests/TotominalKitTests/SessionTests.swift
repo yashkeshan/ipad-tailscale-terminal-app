@@ -96,6 +96,7 @@ struct Rig {
     @Test func staleSuggestionsCannotBeAccepted() async {
         let rig = await Rig()
         await rig.type("git sta")
+        await eventually("chip") { !rig.session.completions.suggestions.isEmpty }
         let chip = rig.session.completions.suggestions.first!
         await rig.type("x")
         #expect(!rig.session.accept(chip))
