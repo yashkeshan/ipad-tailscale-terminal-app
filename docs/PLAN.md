@@ -1,7 +1,7 @@
 # Totominal: implementation plan
 
 **Totominal** is an open-source SSH terminal for iPad and iPhone. A totominal is an old word
-for a spinner, whose tail blinks like a cursor; the icon is a spinner whose tail is a block cursor.
+for a spinner, whose tail blinks like a cursor.
 
 ## 1. What we are building
 
@@ -250,7 +250,7 @@ switching tabs never loses the buffer or stops output.
 
 ## 7. Icon
 
-A block cursor. The layered sources are in `Design/Icon`, the Icon
+A spinning top made of lines of terminal text, with the cursor as its handle. The layered sources are in `Design/Icon`, the Icon
 Composer bundle in `App/AppIcon.icon`, and opaque 1024 px fallbacks (light and dark) sit
 beside the sources. The artwork is maintained separately from the code.
 
