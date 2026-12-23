@@ -5,6 +5,12 @@ final class WorkspaceTests: AppTestCase {
         app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
     }
 
+    /// Picks an item of the toolbar's Split menu.
+    private func split(_ item: String) {
+        tap(app.buttons["split"])
+        tap(app.buttons[item])
+    }
+
     func testTabsKeepIndependentSessions() {
         launchPractice(["-ui-test-light"])
         run("cd projects")
@@ -22,7 +28,7 @@ final class WorkspaceTests: AppTestCase {
         expectTerminal("first-tab")
         expectNotInTerminal("second-tab")
         // A terminal that moved between tabs keeps its theme background.
-        expectBackground(0xFBF8FF)
+        expectBackground(0xFBF4E7)
         tap(app.buttons["tab-1"])
         expectTerminal("second-tab")
         tap(app.buttons["close-tab-1"])
@@ -35,12 +41,12 @@ final class WorkspaceTests: AppTestCase {
         launchPractice()
         run("echo left-pane")
         expectTerminal("\nleft-pane")
-        tap(app.buttons["split-right"])
+        split("split-right")
         expectTerminal("guest@practice")
         expectGone("left-pane")
         run("echo right-pane")
         expectTerminal("\nright-pane")
-        tap(app.buttons["split-down"])
+        split("split-down")
         expectTerminal("guest@practice")
         run("colors")
         expectTerminal("colour 36")
@@ -52,6 +58,50 @@ final class WorkspaceTests: AppTestCase {
         app.typeKey("w", modifierFlags: .command)
         expectGone("left-pane")
         expectCount(1, of: unfocusedPanes)
+    }
+
+    func testPaneHeaderEnlargesAndCloses() throws {
+        try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no pane headers")
+        launchPractice()
+        XCTAssertFalse(element("pane-header-0").exists, "a single pane has no header")
+        run("echo left-pane")
+        expectTerminal("\nleft-pane")
+        split("split-right")
+        expectCount(1, of: unfocusedPanes)
+        XCTAssertTrue(element("pane-header-1").exists)
+        XCTAssertTrue(app.buttons["pane-menu-1"].exists)
+        XCTAssertTrue(element("pane-divider").exists)
+        tap(app.buttons["pane-enlarge-1"])
+        expectCount(0, of: unfocusedPanes)
+        XCTAssertFalse(element("pane-divider").exists)
+        snapshot("enlarged-pane")
+        tap(app.buttons["pane-enlarge-1"])
+        expectCount(1, of: unfocusedPanes)
+        tap(app.buttons["pane-close-1"])
+        expectCount(0, of: unfocusedPanes)
+        XCTAssertFalse(element("pane-header-0").exists)
+        expectTerminal("left-pane")
+        // The keyboard is back with the pane that is left.
+        run("echo still-typing")
+        expectTerminal("\nstill-typing")
+    }
+
+    func testClosingABusySessionAsksAndCanBeReopened() {
+        launchPractice()
+        run("top")
+        expectTerminal("Press q to quit")
+        tap(app.buttons["close-tab-0"])
+        tap(app.alerts.buttons["Cancel"])
+        expectTerminal("Press q to quit")
+        tap(app.buttons["close-tab-0"])
+        XCTAssertTrue(app.alerts.staticTexts["A program is still running."].waitForExistence(timeout: 10))
+        snapshot("close-question")
+        tap(app.alerts.buttons["Close"])
+        XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 10))
+        tap(app.buttons["more"])
+        tap(app.buttons["Reopen Closed Tab"])
+        expectTerminal("guest@practice:~$")
+        expectNotInTerminal("Press q to quit")
     }
 
     func testKeyboardShortcutsForTabs() throws {

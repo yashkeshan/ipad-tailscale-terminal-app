@@ -9,19 +9,34 @@ struct PaneView: View {
     let session: PaneSession
     let theme: AppTheme
     let isFocused: Bool
-    let showsFocusRing: Bool
+    /// The pane's place among the tab's panes, from 0.
+    let number: Int
+    let width: CGFloat
+    let showsHeader: Bool
+    let isEnlarged: Bool
     #if DEBUG
     @State private var transcript = ""
     @Environment(\.colorScheme) private var colorScheme
     #endif
 
     private var isModalOpen: Bool {
-        window.showingSettings || window.showingHelp || window.showingKeys || window.showingFind
-            || window.showingShortcuts
-            || window.editingHost != nil || session.needsPassword || !model.settings.hasSeenOnboarding
+        window.hasModal || session.needsPassword || !model.settings.hasSeenOnboarding
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            if showsHeader {
+                PaneHeader(
+                    window: window, pane: pane, session: session, theme: theme, number: number, width: width,
+                    isFocused: isFocused, isEnlarged: isEnlarged)
+                    // Its buttons reach a little over the terminal's inset.
+                    .zIndex(1)
+            }
+            terminal
+        }
+    }
+
+    private var terminal: some View {
         TerminalHost(
             session: session, theme: theme, fontSize: model.settings.fontSize,
             cursor: model.settings.cursorShape, isFocused: isFocused && !isModalOpen,
@@ -30,17 +45,12 @@ struct PaneView: View {
             }, onShortcut: { [weak window] command in
                 window?.perform(command)
             })
+            // With the container's own 4 pt this insets the text by 8.
+            .padding(.vertical, 4)
             // Text is never drawn over glass or material.
             .background(Color(theme.background))
             .overlay(alignment: .bottom) {
                 ConnectionOverlay(window: window, pane: pane, session: session, theme: theme)
-            }
-            .overlay {
-                if showsFocusRing {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Color(isFocused ? theme.accent : theme.surface), lineWidth: 2)
-                        .allowsHitTesting(false)
-                }
             }
             .onChange(of: session.controller.outputRevision, initial: true) {
                 #if DEBUG
