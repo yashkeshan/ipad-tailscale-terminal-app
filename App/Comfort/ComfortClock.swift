@@ -25,8 +25,8 @@ final class ComfortClock {
         observe(UIApplication.significantTimeChangeNotification) { $0.refresh() }
         observe(.NSSystemTimeZoneDidChange) { $0.refresh() }
         observe(UIAccessibility.darkerSystemColorsStatusDidChangeNotification) { $0.refresh() }
+        // The clock is made before the application is, so the timer waits for it to be active.
         refresh()
-        if UIApplication.shared.applicationState == .active { startTimer() }
     }
 
     /// What to pass to `AppTheme.warmed(by:)`.

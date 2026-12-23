@@ -149,6 +149,8 @@ struct Warming {
         warm.selectionForeground = held(
             selected, began: (theme.selectionForeground, theme.selectionBackground),
             on: warm.selectionBackground, ratio: 4.5)
+        warm.accentOverride = theme.accentOverride.map(accent)
+        warm.separatorOverride = theme.separatorOverride.map(separator)
         return warm
     }
 }
