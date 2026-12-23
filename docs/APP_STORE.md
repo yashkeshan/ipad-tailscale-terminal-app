@@ -57,7 +57,7 @@ MADE FOR A REAL TERMINAL
 • Extra key row for when you have no keyboard attached
 
 COMFORTABLE COLOURS
-• 32 themes, five of them made for long sessions
+• 31 themes, five of them made for long sessions
 • Colours grow gently warmer in the evening, without using your location
 • Catppuccin, Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized and more
 • A theme colours the whole app, and can follow light and dark mode

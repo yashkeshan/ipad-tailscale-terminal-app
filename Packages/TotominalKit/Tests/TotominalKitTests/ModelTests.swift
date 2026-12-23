@@ -125,7 +125,7 @@ import Testing
     }
 
     @Test func buttonAndSurfaceTextMeetContrastInEveryTheme() {
-        #expect(Themes.all.count == 32)
+        #expect(Themes.all.count == 31)
         for theme in Themes.all {
             #expect(theme.onAccent.contrast(with: theme.accent) >= 4.5, "\(theme.name) button text")
             #expect(theme.text.contrast(with: theme.surface) >= 4.5, "\(theme.name) text on surface")

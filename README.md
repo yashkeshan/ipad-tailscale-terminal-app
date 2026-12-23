@@ -18,7 +18,7 @@ Totominal is not made by or affiliated with Tailscale.
   Intelligence, on the device only. Nothing it offers is run for you
 - Siri, Spotlight and Shortcuts: connect to a computer, or type a pinned command
 - Guided setup for a Mac, an AI workstation, a home server or a cloud server
-- 32 colour themes, light and dark, with a theme per computer, and colours that grow warmer
+- 31 colour themes, light and dark, with a theme per computer, and colours that grow warmer
   in the evening
 - Find, scrollback, mouse support, international text, an extra key row
 - An offline practice shell that simulates a computer, so everything can be tried without one

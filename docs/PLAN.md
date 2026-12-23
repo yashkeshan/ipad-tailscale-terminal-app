@@ -183,7 +183,7 @@ Set: Totominal Dusk (ours, default dark), Totominal Dawn (ours, default light), 
 Mocha / Macchiato / Frappe / Latte, Dracula, Nord, Gruvbox Dark / Light, TokyoNight /
 Storm / Day, Rose Pine / Moon / Dawn, iTerm2 Solarized Dark / Light, Atom One Dark / Light,
 Kanagawa Wave, Everforest Dark Med / Light Med, GitHub Dark / Light Default, Night Owl, Ayu
-Mirage, Monokai Classic.
+Mirage.
 
 Settings has a gallery with live previews, "match system appearance" with separate light and
 dark picks, and a per-host override that tints that host's tabs, so production is easy to tell apart.

@@ -304,6 +304,6 @@ walls of words.
 - **Privacy and Terms** begin with what matters in a card, then short sections. The words are
   the same as on the website.
 - **Acknowledgements** list each project, with its licence on a page of its own.
-- **Icons** are plain symbols on tiles in the theme's own colours, so they suit all 32 themes.
+- **Icons** are plain symbols on tiles in the theme's own colours, so they suit all 31 themes.
   The contrast of symbol and tile is tested.
 - **Done is on every page of a sheet,** so nobody has to go back first.

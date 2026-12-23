@@ -910,35 +910,6 @@
    "selectionBackground": "#409fff",
    "selectionForeground": "#1f2430",
    "isDark": true
-  },
-  {
-   "id": "monokai-classic",
-   "name": "Monokai Classic",
-   "ansi": [
-    "#272822",
-    "#f92672",
-    "#a6e22e",
-    "#e6db74",
-    "#fd971f",
-    "#ae81ff",
-    "#66d9ef",
-    "#fdfff1",
-    "#6e7066",
-    "#f92672",
-    "#a6e22e",
-    "#e6db74",
-    "#fd971f",
-    "#ae81ff",
-    "#66d9ef",
-    "#fdfff1"
-   ],
-   "background": "#272822",
-   "foreground": "#fdfff1",
-   "cursor": "#c0c1b5",
-   "cursorText": "#8d8e82",
-   "selectionBackground": "#57584f",
-   "selectionForeground": "#fdfff1",
-   "isDark": true
   }
  ]
 }

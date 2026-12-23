@@ -41,7 +41,6 @@ THEMES = [
     ("github-light", "GitHub Light", "GitHub Light Default"),
     ("night-owl", "Night Owl", "Night Owl"),
     ("ayu-mirage", "Ayu Mirage", "Ayu Mirage"),
-    ("monokai-classic", "Monokai Classic", "Monokai Classic"),
 ]
 
 # Our comfort palettes are made by docs/design/comfort-palettes.py and read from its output,
