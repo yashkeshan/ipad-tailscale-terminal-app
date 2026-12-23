@@ -6,16 +6,15 @@ on:
   pull_request:
   workflow_dispatch:
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
   linux:
     name: Package tests on Linux
+    concurrency:
+      group: ci-linux-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     container: swift:6.4
     timeout-minutes: 30
@@ -42,6 +41,10 @@ jobs:
 
   simulator:
     name: App and tests on iOS simulators
+    # Each job has its own group, so that a long run here doesn't hold the others back.
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: xcode-27
     timeout-minutes: 150
     permissions:
@@ -72,3 +75,42 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -d build/results ]; then scripts/ci-publish.sh build/results; fi
+
+  # The tests against real SSH servers on their own, for an answer sooner.
+  ssh:
+    name: SSH tests on iOS simulators
+    concurrency:
+      group: ci-ssh-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          python3 -I scripts/lint-project.py
+      - name: Build the test servers
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install tailscale.com/cmd/ssh-auth-none-demo@28851d94edfa08fbda26cfd40367f77ee6c33ea1
+          (cd scripts/password-server && go build -buildvcs=false -o "$RUNNER_TEMP/bin/password-server" .)
+      - name: Build and test
+        env:
+          TOTOMINAL_ONLY: ssh
+        run: |
+          export TOTOMINAL_AUTHNONE_BIN="$RUNNER_TEMP/bin/ssh-auth-none-demo"
+          export TOTOMINAL_PASSWORD_BIN="$RUNNER_TEMP/bin/password-server"
+          scripts/ci-simulator.sh
+      - name: Publish results
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d build/results ]; then scripts/ci-publish.sh build/results simulator-results-ssh; fi

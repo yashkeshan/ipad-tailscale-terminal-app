@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # Builds the app and runs every test on iOS simulators. Used by CI on a Mac runner.
 # Results, logs and screenshots land in $RESULTS (default build/results).
+# TOTOMINAL_ONLY=ssh runs just the SSH UI tests, on the large iPad and the iPhone.
 set -uo pipefail
+
+only=${TOTOMINAL_ONLY:-}
+selection=()
+case "$only" in
+"") ;;
+ssh) selection=(-only-testing:TotominalUITests/SSHTests) ;;
+*) echo "TOTOMINAL_ONLY must be empty or ssh, not '$only'" >&2; exit 2 ;;
+esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${WORK:-$root/build}
@@ -74,58 +83,66 @@ run() {
     return $code
 }
 
-# A Release build for a real device finds archive-only problems, and must hold no test hooks.
-# Each hook carries one of these strings; the key probe's is "totominal-ui-test-keys-probe".
-echo "=== release build"
-if xcodebuild build -project "$root/Totominal.xcodeproj" -scheme Totominal -configuration Release \
-    -destination 'generic/platform=iOS' -skipPackagePluginValidation -derivedDataPath "$work/release" \
-    CODE_SIGNING_ALLOWED=NO > "$work/logs/release.log" 2>&1; then
-    app="$work/release/Build/Products/Release-iphoneos/Totominal.app"
-    if [ ! -f "$app/Totominal" ]; then
-        echo "release exit 1: no binary at $app" | tee -a "$results/exit-codes.txt"
-        status=1
-    elif grep -a -q -e 'ui-test' -e 'TOTOMINAL_TEST' "$app/Totominal"; then
-        echo "release exit 1: a test hook is in the release binary" | tee -a "$results/exit-codes.txt"
-        status=1
-    else
-        if python3 -I "$root/scripts/check-privacy.py" "$app/Totominal" "$app/PrivacyInfo.xcprivacy" \
-            > "$results/privacy-apis.txt" 2>&1; then
-            echo "release exit 0, no test hooks, required-reason APIs declared" | tee -a "$results/exit-codes.txt"
-        else
-            echo "release exit 1: privacy manifest check failed" | tee -a "$results/exit-codes.txt"
+release_build() {
+    # A Release build for a real device finds archive-only problems, and must hold no test hooks.
+    # Each hook carries one of these strings; the key probe's is "totominal-ui-test-keys-probe".
+    echo "=== release build"
+    if xcodebuild build -project "$root/Totominal.xcodeproj" -scheme Totominal -configuration Release \
+        -destination 'generic/platform=iOS' -skipPackagePluginValidation -derivedDataPath "$work/release" \
+        CODE_SIGNING_ALLOWED=NO > "$work/logs/release.log" 2>&1; then
+        app="$work/release/Build/Products/Release-iphoneos/Totominal.app"
+        if [ ! -f "$app/Totominal" ]; then
+            echo "release exit 1: no binary at $app" | tee -a "$results/exit-codes.txt"
             status=1
+        elif grep -a -q -e 'ui-test' -e 'TOTOMINAL_TEST' "$app/Totominal"; then
+            echo "release exit 1: a test hook is in the release binary" | tee -a "$results/exit-codes.txt"
+            status=1
+        else
+            if python3 -I "$root/scripts/check-privacy.py" "$app/Totominal" "$app/PrivacyInfo.xcprivacy" \
+                > "$results/privacy-apis.txt" 2>&1; then
+                echo "release exit 0, no test hooks, required-reason APIs declared" | tee -a "$results/exit-codes.txt"
+            else
+                echo "release exit 1: privacy manifest check failed" | tee -a "$results/exit-codes.txt"
+                status=1
+            fi
         fi
+    else
+        echo "release exit 1" | tee -a "$results/exit-codes.txt"
+        status=1
     fi
-else
-    echo "release exit 1" | tee -a "$results/exit-codes.txt"
-    status=1
-fi
+}
+[ -n "$only" ] || release_build
 
 if run build "$ipad" build-for-testing; then
-    run ipad-13 "$ipad" test-without-building -resultBundlePath "$work/bundles/ipad-13.xcresult"
+    run ipad-13 "$ipad" test-without-building -resultBundlePath "$work/bundles/ipad-13.xcresult" \
+        ${selection[@]+"${selection[@]}"}
     if [ -n "$iphone" ]; then
-        run iphone "$iphone" test-without-building -resultBundlePath "$work/bundles/iphone.xcresult"
+        run iphone "$iphone" test-without-building -resultBundlePath "$work/bundles/iphone.xcresult" \
+            ${selection[@]+"${selection[@]}"}
     else
         echo "no iPhone simulator for iOS $os" | tee -a "$results/exit-codes.txt"
         status=1
     fi
-    if [ -n "$mini" ]; then
+    if [ -n "$mini" ] && [ -z "$only" ]; then
         run ipad-mini "$mini" test-without-building -resultBundlePath "$work/bundles/ipad-mini.xcresult" \
             -only-testing:TotominalUITests/PracticeShellTests
     fi
 fi
 
-# The package's unit tests, on the iPad simulator.
-(
-    cd "$root/Packages/TotominalKit" || exit 1
-    xcodebuild test -scheme TotominalKit-Package -only-testing:TotominalKitTests \
-        -destination "platform=iOS Simulator,name=$ipad,OS=$os" -skipPackagePluginValidation \
-        -derivedDataPath "$work/derived-kit" -resultBundlePath "$work/bundles/package.xcresult" \
-        > "$work/logs/package.log" 2>&1
-)
-code=$?
-echo "package exit $code" | tee -a "$results/exit-codes.txt"
-[ $code -eq 0 ] || status=1
+package_tests() {
+    # The package's unit tests, on the iPad simulator.
+    (
+        cd "$root/Packages/TotominalKit" || exit 1
+        xcodebuild test -scheme TotominalKit-Package -only-testing:TotominalKitTests \
+            -destination "platform=iOS Simulator,name=$ipad,OS=$os" -skipPackagePluginValidation \
+            -derivedDataPath "$work/derived-kit" -resultBundlePath "$work/bundles/package.xcresult" \
+            > "$work/logs/package.log" 2>&1
+    )
+    code=$?
+    echo "package exit $code" | tee -a "$results/exit-codes.txt"
+    [ $code -eq 0 ] || status=1
+}
+[ -n "$only" ] || package_tests
 
 python3 -I "$root/scripts/ci-report.py" "$work" "$results" || status=1
 exit $status

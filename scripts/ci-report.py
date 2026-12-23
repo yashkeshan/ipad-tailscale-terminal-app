@@ -97,6 +97,37 @@ def redact(text):
     return text.replace(secret, "[redacted]") if secret else text
 
 
+CRASH = r"unexpected exit|crashed|Crash:|Testing failed|Test runner|bootstrap|Lost connection"
+
+
+def exit_codes():
+    """The xcodebuild runs ci-simulator.sh recorded, by label."""
+    file = results / "exit-codes.txt"
+    text = file.read_text() if file.exists() else ""
+    return {m[1]: int(m[2]) for m in re.finditer(r"^([\w-]+) exit (\d+)", text, re.MULTILINE)}
+
+
+def crash_lines(label):
+    log = work / "logs" / f"{label}.log"
+    text = redact(log.read_text(errors="replace")) if log.exists() else ""
+    found = dict.fromkeys(line.strip()[:500] for line in text.splitlines() if re.search(CRASH + r"|error:", line))
+    return [f"    {line}" for line in list(found)[-30:]]
+
+
+def failure_texts(bundle):
+    """Failures as the bundle's summary lists them, which includes a runner that crashed."""
+    try:
+        report = json.loads(tool("get", "test-results", "summary", "--path", str(bundle)))
+    except json.JSONDecodeError:
+        return {}
+    texts = {}
+    for failure in report.get("testFailures", []):
+        name = failure.get("testIdentifierString") or failure.get("testName") or "?"
+        texts.setdefault(name, []).append(failure.get("failureText", ""))
+    return texts
+
+
+codes = exit_codes()
 summary = [f"# Simulator run at {commit}", ""]
 index = [f"# Screenshots at {commit}", ""]
 errors = []
@@ -119,9 +150,23 @@ for bundle in sorted((work / "bundles").glob("*.xcresult")):
     found = []
     for node in tree.get("testNodes", []):
         cases(node, found)
+    texts = failure_texts(bundle)
+    known = {name for name, _, _ in found}
+    found = [(name, result, messages or (texts.get(name, ["no failure text; see the log tail"])
+                                         if result == "Failed" else []))
+             for name, result, messages in found]
+    found += [(name, "Failed", messages) for name, messages in texts.items() if name not in known]
     passed = sum(1 for _, result, _ in found if result == "Passed")
     skipped = sum(1 for _, result, _ in found if result == "Skipped")
-    summary.append(f"## {label}: {passed} of {len(found)} passed, {skipped} skipped")
+    failed = sum(1 for _, result, _ in found if result == "Failed")
+    code = codes.get(label, 0)
+    verdict = f", {failed} FAILED" if failed else ""
+    if not found or (code and not failed):
+        verdict = f", RUN FAILED (xcodebuild exit {code})" if code else ", NO TESTS RAN"
+    summary.append(f"## {label}: {passed} of {len(found)} passed, {skipped} skipped{verdict}")
+    if not found or (code and not failed):
+        summary.append("No failed test explains this: the test runner or its setup may have crashed.")
+        summary += crash_lines(label)
     for name, result, messages in sorted(found):
         if label != "package" or result != "Passed":
             summary.append(f"- {result}: {name}")
@@ -168,8 +213,14 @@ for bundle in sorted((work / "bundles").glob("*.xcresult")):
             shutil.copyfile(source, results / "screenshots" / target)
             index.append(f"- {target}: {label}, {name.replace('-', ' ')}, commit {commit}, {identifier} {result}")
 
+# A run that left no results at all must not look like one with nothing to report.
+bundles = {bundle.stem for bundle in (work / "bundles").glob("*.xcresult")}
+for label, code in codes.items():
+    if code and label not in bundles and label != "release":
+        summary += [f"## {label}: RUN FAILED (xcodebuild exit {code}), no results", *crash_lines(label), ""]
+
 (results / "summary.md").write_text(redact("\n".join(summary)) + "\n")
 (results / "errors.txt").write_text("\n".join(errors) + "\n")
 (results / "screenshots" / "index.md").write_text("\n".join(index) + "\n")
-print("\n".join(summary))
+print(redact("\n".join(summary)))  # the job log is public too
 print("\n".join(errors[:200]))

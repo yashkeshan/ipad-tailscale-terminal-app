@@ -21,7 +21,7 @@ TOTOMINAL_PASSWORD_BIN="$PWD/build/bin/password-server" scripts/test-linux.sh
 
 On a Mac, `scripts/ci-simulator.sh` builds the app and runs the UI tests on simulators. It
 starts the same throwaway servers on your machine; `scripts/test-servers.sh` shows exactly what
-they are.
+they are. `TOTOMINAL_ONLY=ssh` runs just the SSH UI tests.
 
 ## Rules for tests
 
