@@ -13,7 +13,7 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Connection errors | `OpenSSHTests` | `SSHTests/testRefusedConnectionExplainsItself` |
 | Resize, UTF-8, large output, clean close, lost server, 8 sessions | `OpenSSHTests` | resize in the key sign-in test |
 | Terminal emulation, full screen programs | `PracticeShellTests` | `PracticeShellTests` |
-| Themes on the terminal, Settings and host list | `themesAreCompleteAndReadable`, button contrast | `testTerminalBackgroundMatchesTheDarkTheme`/`LightTheme`, `AppearanceTests` |
+| Themes on the terminal, Settings and sidebar | `themesAreCompleteAndReadable`, button contrast | `testTerminalBackgroundMatchesTheDarkTheme`/`LightTheme`, `AppearanceTests` |
 | Following the system appearance | | `testFollowsTheSystemAppearance` |
 | Practice output fits narrow screens | `outputFitsTheWidth` | |
 | Find and scrollback | | `TerminalTests` |
@@ -21,8 +21,12 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Keyboard shortcuts, shortcuts panel, list while Command is held | `ShortcutTests` | `KeyboardTests` (iPad), kitty protocol in the key sign-in test |
 | Extra key row | `keyRowBytes` | `TerminalTests/testKeyRowSendsControlAndArrows` |
 | Tabs, restore, reconnect | `WorkspaceTests`, `SessionTests` | `WorkspaceTests` |
-| Split panes and windows | `layoutTilesTheAreaWithoutOverlap` | `WorkspaceTests` (iPad only) |
-| Completion: ghost, chips, history, paths, branches | `CompletionEngineTests`, `TrackerTests`, `SessionTests` | `CompletionTests` |
+| Split panes and windows | `PaneTests`, `layoutTilesTheAreaWithoutOverlap` | `WorkspaceTests` (iPad only) |
+| Closing questions, reopening tabs | `PaneTests`, `PromptTests` | `testClosingABusySessionAsksAndCanBeReopened` |
+| Completion: ghost, bar, history, next command, typing slips, paths, branches | `CompletionEngineTests`, `SuggestionTests`, `TrackerTests`, `SessionTests` | `CompletionTests` |
+| Command assistant and pinned commands | `AssistantFilterTests`, `PinnedStoreTests` | `AssistantTests` (iPad, with a stand-in for the model) |
+| Guided setup | `SetupTemplateTests` | `OnboardingTests` |
+| Evening colours and sun times | `ComfortTests` | |
 | Safety: secrets, destructive lines, passwords, hostile names | `SafetyTests`, `TrackerTests` | `testHistoryIsSuggestedAndPasswordsAreNot` |
 | Key generation and import | `KeyTests` | `SSHTests/testImportExplainsAnUnusableKey` and key sign-in |
 | Stored data that can't be read, fresh install | `StorageTests` | |
@@ -47,5 +51,8 @@ through [the iPad checklist](IPAD_TESTING.md), which covers most of them:
 - The system clipboard: under UI tests the app keeps copied text in memory instead
 - A physical keyboard, trackpad or mouse, and input methods for other languages
 - Suspension in the background, the grace period and tmux resume on a real device
+- What Apple Intelligence answers: tests use a fixed stand-in for the model
+- Siri, Spotlight and Shortcuts, which the simulator tests don't call
+- The evening colours on a real screen, with True Tone and Night Shift
 - Keychain behaviour before the first unlock, and after deleting and reinstalling the app
 - Resizing windows freely with Stage Manager, VoiceOver and Full Keyboard Access

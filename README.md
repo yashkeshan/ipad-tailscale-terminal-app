@@ -8,10 +8,16 @@ Totominal is not made by or affiliated with Tailscale.
 
 - SSH with a password, an Ed25519 or ECDSA key made or imported on the device, a Secure
   Enclave key, or Tailscale SSH (no credential, with sign-in banners and their links)
-- Tabs, split panes and several windows, each pane with its own live session
-- Suggestions as you type: history, common commands, files, command names and Git branches
-  on the connected computer. Accepting never presses Return
-- 28 colour themes, light and dark, with a per-host theme
+- Tabs, split panes and several windows, each pane with its own live session. Panes can be
+  arranged, enlarged and moved, and closing asks first if something is running
+- Suggestions as you type: your history, likely next commands, typing slips, common commands,
+  files and Git branches on the connected computer. Accepting never presses Return
+- A command assistant that searches your commands or turns a description into one with Apple
+  Intelligence, on the device only. Nothing it offers is run for you
+- Siri, Spotlight and Shortcuts: connect to a computer, or type a pinned command
+- Guided setup for a Mac, an AI workstation, a home server or a cloud server
+- 32 colour themes, light and dark, with a theme per computer, and colours that grow warmer
+  in the evening
 - Find, scrollback, mouse support, international text, an extra key row
 - An offline practice shell that simulates a computer, so everything can be tried without one
 

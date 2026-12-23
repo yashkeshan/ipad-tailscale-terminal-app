@@ -1,7 +1,7 @@
 # Testing Totominal on a real iPad
 
-This covers what the simulator can't prove. Allow about 45 minutes. Parts 1 to 3 work offline;
-part 4 needs a computer you can reach over SSH.
+This covers what the simulator can't prove. Allow about an hour. Parts 1 to 3 and most of
+part 5 work offline; part 4 needs a computer you can reach over SSH.
 
 Mark each test **Pass**, **Fail** or **Skip**. For a failure, write down what you saw instead
 and take a screenshot. Every command here is harmless: `echo`, `stty size`, `sleep` and `exit`.
@@ -61,6 +61,8 @@ Open **Practice Shell** and tap the terminal before each test.
 | 2.6 | Press ⌘D, then ⇧⌘D | The pane splits right, then down | |
 | 2.7 | Press ⌥⌘← and ⌥⌘→ | The highlighted pane changes | |
 | 2.8 | Press ⌘W twice | One pane closes each time | |
+| 2.8a | Press ⇧⌘T after closing a tab with ⌥⌘W | The tab comes back with a new session | |
+| 2.8b | Split a pane, then press ⇧⌘↩ twice | One pane fills the window, then both are back | |
 | 2.9 | Press ⌘+ three times, then ⌘0 | The text grows, then returns to normal | |
 | 2.10 | Type `half` and press ⌃C, then `half` and ⌘. | Both show `^C` and a new prompt | |
 | 2.11 | Copy one line of text in Notes, then press ⌘V in Totominal | The text is pasted | |
@@ -89,13 +91,13 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 4.1 | Tap **Add Host**. Enter the address, port 22 and your user name, choose **Password**, and tap **Save**. Then tap the host | It asks for the password | |
+| 4.1 | Tap **Add a computer**. Enter the address, port 22 and your user name, choose **Password**, and tap **Save**. Then tap the computer | It asks for the password | |
 | 4.2 | Enter a wrong password on purpose, and continue | The first-connection question shows a fingerprint | |
 | 4.3 | Compare it with the list from the computer. Only if it matches, tap **Trust and Connect** | The sign-in is rejected, with a clear message | |
 | 4.4 | Tap **Reconnect** and enter the right password. Turn on **Save password on this device** | You get the computer's prompt, with no fingerprint question | |
 | 4.5 | Type `echo hello-$((40+2))` | `hello-42` | |
 | 4.6 | Type `stty size`, turn the iPad, and type it again | The two sizes differ | |
-| 4.7 | Press ⌘T and open the same host again. Type `sleep 20; echo done` there, then go back to the first tab and type `echo free` | `free` appears at once; `done` appears later in the other tab | |
+| 4.7 | Press ⌘T and open the same computer again. Type `sleep 20; echo done` there, then go back to the first tab and type `echo free` | `free` appears at once; `done` appears later in the other tab | |
 | 4.8 | Type `cd ` and wait | Folder names from the computer are suggested | |
 | 4.9 | Swipe Totominal away and open it again. Tap **Connect** or **Reconnect** in the tab | It connects without asking for the password or the fingerprint | |
 | 4.10 | Switch to another app for 10 seconds and come back | The session still works | |
@@ -105,9 +107,9 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 4.12 | Edit the host, choose **Key**, tap **Manage Keys**, name a key and tap **Generate Ed25519 Key** | The key is listed | |
+| 4.12 | Edit the computer, choose **Key**, tap **Manage Keys**, name a key and tap **Generate Ed25519 Key** | The key is listed | |
 | 4.13 | Open the key and tap **Copy Command**. Run that command once in a session on the computer | It finishes with no error | |
-| 4.14 | Choose the key for the host, save, and connect | It signs in with no password | |
+| 4.14 | Choose the key for the computer, save, and connect | It signs in with no password | |
 | 4.15 | Repeat 4.12 to 4.14 with **Generate in Secure Enclave (P-256)** | It signs in with no password | |
 
 ### Over Tailscale (optional)
@@ -117,12 +119,32 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 | 4.16 | Turn off Wi-Fi so the iPad uses mobile data or another network. Connect Tailscale, then connect to the computer's `100.x` address | You get the computer's prompt | |
 | 4.17 | If the computer uses Tailscale SSH, add it with **Tailscale SSH** chosen | It signs in, or shows a link to approve in the browser | |
 
+## Part 5: The new design
+
+Use the practice shell unless a test says otherwise. Every command here only prints or lists.
+
+| # | Do this | You should see | Result |
+| --- | --- | --- | --- |
+| 5.1 | Install the app fresh, or tap **Guided setup** in the sidebar | Four short steps, with **Skip** always there | |
+| 5.2 | Type `git stat` slowly | `us` appears in grey. Nothing flickers while you type | |
+| 5.3 | Press → and then ⌃C | The line becomes `git status` and is not run | |
+| 5.4 | Type `gti status` | The bar offers `git status` | |
+| 5.5 | Touch and hold a suggestion with a clock icon, choose **Don't suggest this** and type the same letters again | It is no longer offered | |
+| 5.6 | Use **Split** at the top, then drag the line between the panes and double tap it | The panes resize smoothly, then become even | |
+| 5.7 | Choose **Split > Arrange > Stacked**, then tap the close button of one pane | The panes stack; one closes and the keyboard still works in the other | |
+| 5.8 | Run `top`, then tap the tab's close button | It asks first. **Cancel** keeps it open. Press q | |
+| 5.9 | Press ⌘J and type `list files by size`. If **Ask Apple Intelligence** is there, tap it | Up to three commands, labelled as made by Apple Intelligence | |
+| 5.10 | Tap **Use** on one that only lists | It is typed at the prompt and not run. Press ⌃C | |
+| 5.11 | With a named computer saved, say "Connect to *name* in Totominal" to Siri | Totominal opens and connects, or asks for the password | |
+| 5.12 | In Settings, set **Warmer colours** to **Always** and move the slider | The whole app grows warmer, and text stays easy to read. Set it back to **Evening** | |
+| 5.13 | Use the app after sunset | The colours are a little warmer than by day | |
+
 ## Tidy up
 
 1. On the computer, remove the test keys: open `~/.ssh/authorized_keys` in a text editor and
    delete only the lines you added in 4.13 and 4.15.
 2. Turn **Remote Login** off again if it was off before.
-3. In Totominal, delete the test hosts and keys you don't want to keep.
+3. In Totominal, delete the test computers and keys you don't want to keep.
 
 ## Result
 
@@ -133,5 +155,5 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 | Approved for upload (yes or no) | |
 | Name and date | |
 
-Approve it only if every test in parts 1 to 3, and 4.1 to 4.14, passed. 4.15 can be skipped only
+Approve it only if every test in parts 1 to 3 and 5, and 4.1 to 4.14, passed. 4.15 can be skipped only
 if it isn't offered on your iPad.

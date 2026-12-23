@@ -13,7 +13,8 @@ Type `help` to see its commands.
 
 1. The computer must run an SSH server. On a Mac, turn on **Remote Login** in System Settings
    under General > Sharing. On Linux, install and start OpenSSH.
-2. In Totominal, add a host with the computer's name or IP address and your user name.
+2. In Totominal, choose **Guided setup** to be taken through it, or **Add a computer** and enter
+   its name or IP address and your user name.
 3. Choose a password, a key, or Tailscale SSH.
 4. The first time you connect, compare the fingerprint with the one on the computer before
    you trust it.
@@ -30,7 +31,10 @@ app, then use the computer's machine name or its `100.x` address in Totominal.
 | The connection times out | The computer may be asleep, or a firewall may be blocking it |
 | Sign-in is rejected | Check the user name. For a key, run the install command shown in **Keys** on the computer |
 | The server's key has changed | Expected if the computer was reinstalled. Otherwise don't connect until you know why |
-| Sessions drop when you switch apps | The system suspends apps in the background. Turn on **Resume with tmux** for that host |
+| Sessions drop when you switch apps | The system suspends apps in the background. Turn on **Resume with tmux** for that computer |
+| The assistant says Apple Intelligence isn't available | It needs a device that supports it, turned on in the Settings app. Searching your commands works without it |
+| The app asks before closing though nothing is running | It can't always tell with an unusual prompt. Change **Ask before closing** in Settings |
+| The colours change in the evening | Turn **Warmer colours** off in Settings |
 
 ## Not supported
 

@@ -34,10 +34,17 @@ Work with the computers you own from your iPad or iPhone. Totominal suggests com
 ```
 Totominal is an SSH terminal for iPad and iPhone that helps you type less.
 
-As you work, it suggests the rest of your command: from what you ran before, from a built-in list of common tools, and from the files, commands and Git branches on the computer you are connected to. Take a suggestion with one key or one tap. Totominal never presses Return for you.
+As you work, it suggests the rest of your command: from what you ran before and where, from a built-in list of common tools, and from the files, commands and Git branches on the computer you are connected to. It learns your usual next step, catches typing slips, and stays quiet when it isn't sure. Take a suggestion with one key or one tap. Totominal never presses Return for you.
+
+ASK IN YOUR OWN WORDS
+• Describe what you want to do, and Apple Intelligence suggests commands on your device, where it is available
+• Search and pin the commands you use most
+• Ask Siri to connect to a computer, or build a shortcut
 
 WORK IN PARALLEL
 • Tabs, split panes and several windows, each with its own live session
+• Arrange panes side by side, stacked or in a grid, and enlarge one when you need the room
+• Asks before it closes anything that is still running, and reopens closed tabs
 • Remembers your computers, settings and open tabs
 • A full set of Mac-style keyboard shortcuts, all listed with ⌘/
 • Optional tmux resume, so work keeps running when your iPad sleeps
@@ -47,7 +54,9 @@ MADE FOR A REAL TERMINAL
 • Find in scrollback, tappable links, adjustable text size
 • Extra key row for when you have no keyboard attached
 
-28 COLOUR THEMES
+COMFORTABLE COLOURS
+• 32 themes, five of them made for long sessions
+• Colours grow gently warmer in the evening, without using your location
 • Catppuccin, Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized and more
 • A theme colours the whole app, and can follow light and dark mode
 • Give each computer its own theme, so you always know where you are
@@ -58,8 +67,8 @@ YOUR NETWORK, YOUR KEYS
 • New computers ask before you trust them, and a changed server key is blocked
 • Private keys are kept in the Keychain on your device
 
-TRY IT WITHOUT A COMPUTER
-The built-in practice shell is simulated and works offline, so you can explore every feature first.
+EASY TO START
+Guided setup for a Mac, an AI workstation, a home server or a cloud server, with the steps to turn on SSH. The built-in practice shell is simulated and works offline, so you can explore every feature first.
 
 PRIVATE AND OPEN SOURCE
 No accounts, ads, analytics or tracking. The source code is public.
@@ -76,9 +85,10 @@ HOW TO REVIEW WITHOUT A SERVER
 1. Open the app and tap "Just look around". It is simulated on the device, works offline and executes nothing.
 2. Type "git " and tap a suggestion in the bar. Type "git stat" and grey text appears at the cursor: press Right Arrow on a keyboard to take it. Accepting never presses Return.
 3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
-4. Open a second tab, then split it. Each pane is a separate session.
+4. Open a second tab, then choose Split > Split Right at the top. Each pane is a separate session with its own close button.
 5. In Settings, choose another theme. The whole app changes colour.
 6. With a keyboard, press ⌘/ for all shortcuts.
+7. Tap the sparkle button and describe a task. On a device with Apple Intelligence it suggests commands. Without it, the same screen searches common commands.
 
 ABOUT THE APP
 - It does not provide or configure a VPN and uses no Network Extension. Users may reach their computers over a VPN they already have.
@@ -86,6 +96,8 @@ ABOUT THE APP
 - It downloads and runs no code on the device. Commands run on the user's own computer.
 - The local network permission is used only to reach computers the user adds.
 - To suggest file names, commands and Git branches, the app runs three fixed, read-only listing commands on the connected computer.
+- The command assistant uses Apple's Foundation Models framework on the device only. Its answers are labelled, are only typed at the prompt when the user taps Use, and are never run by the app. Risky commands can only be copied.
+- Siri and Shortcuts can open a connection or type a command the user has pinned. They never run one.
 - It has no background modes. The system suspends connections in the background.
 - It collects no data.
 ```
@@ -97,6 +109,7 @@ ABOUT THE APP
 | App privacy | "No, we do not collect data from this app" |
 | Age rating | Answer "None" or "No" to every content question. The app has no built-in browser, chat between users, or user content |
 | Third-party content | The colour themes and libraries are open source. See Acknowledgements in the app |
+| Generative AI | Apple's on-device model only, to suggest shell commands. No other AI service |
 | Encryption | The app uses encryption. **You must answer this yourself.** See below |
 | EU trader status | **You must decide this yourself.** Apple asks every developer |
 
@@ -123,9 +136,8 @@ Use only practice-shell content or made-up hosts.
 
 1. Done: paid Apple Developer Program membership.
 2. Accept the latest agreement in App Store Connect, if it asks.
-3. Register the bundle ID and create the app record. Neither exists yet under this name. The
-   bundle ID can't be changed once a build is uploaded.
-4. Check trademarks before you create the record: search "Totominal", "Toto" and
+3. Done: the bundle ID is registered and the app record exists.
+4. Check trademarks before you submit: search "Totominal", "Toto" and
    "Tototerminal" in classes 9 and 42, in every country that matters to you.
 5. Add contact details, such as an email address, to `docs/SUPPORT.md`. Apple says the support
    page must lead to actual contact information, and public issues alone may not be enough.

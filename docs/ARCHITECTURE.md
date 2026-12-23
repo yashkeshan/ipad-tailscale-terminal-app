@@ -22,6 +22,17 @@ The tracker reads the screen rather than keystrokes, so history recall and the s
 completion stay correct. It reports nothing until what was typed is echoed, which keeps
 passwords out of suggestions and history. It only follows lines at recognised shell prompts.
 
+The `AssistantFilter` treats what a model answers as untrusted: one plain line each, nothing
+secret or disguised, and destructive commands can only be copied. `SessionController.insert`
+types only at an empty prompt and never sends Return. Siri requests go through `IntentRouter`
+to the front window and use the same path.
+
+## Comfort
+
+`ComfortSchedule` works out sunset from the time zone's city and the date, with no location.
+`AppTheme.warmed(by:)` drifts a theme's tint in OKLab and keeps its text readable.
+`AppModel.theme` is the one place that applies it.
+
 ## SSH
 
 One connection per pane: Network.framework on Apple platforms, NIOPosix on Linux. Probes use a
