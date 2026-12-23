@@ -294,7 +294,7 @@ struct OpenSSHTests {
         await until("file contents") { surface.text.contains("\nspin") }
         await until("history") { history.entries(host: "ssh").contains { $0.command == "cat spinner\\ notes.txt" } }
 
-        try await type("cat fi")
+        try await type("cat sp")
         #expect(session.completions.suggestions.first?.kind == .history)
         session.send([0x03])
         session.disconnect()
