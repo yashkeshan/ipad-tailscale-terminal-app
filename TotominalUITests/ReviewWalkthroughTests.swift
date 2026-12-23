@@ -56,7 +56,7 @@ final class ReviewWalkthroughTests: AppTestCase {
         tap(element("new-tab"))
         tap(app.buttons["New Practice Shell"])
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
-        expectNotInTerminal("Nothing was stored")
+        expectGone("Nothing was stored")
         if !isPhone {
             tap(app.buttons["split-right"])
             expectTerminal("guest@practice")

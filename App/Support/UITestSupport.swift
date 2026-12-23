@@ -90,8 +90,6 @@ enum UITestSupport {
     }
 
     static func configure(_ model: AppModel) {
-        // XCUITest waits for animations to end, and one that repeats never does.
-        UIView.setAnimationsEnabled(false)
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }
         if arguments.contains("-ui-test-key-row") { model.settings.keyRow = .always }
         if arguments.contains("-ui-test-sample-hosts") {
