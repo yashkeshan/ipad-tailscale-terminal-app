@@ -58,7 +58,7 @@ enum SiriSharing {
     }
 
     private nonisolated static func donate(_ entity: HostEntity) async {
-        var intent = ConnectIntent()
+        let intent = ConnectIntent()
         intent.target = entity
         _ = try? await IntentDonationManager.shared.donate(intent: intent)
     }

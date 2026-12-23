@@ -38,7 +38,7 @@ private struct TextPage: View {
 }
 
 struct HelpView: View {
-    @Environment(\.startGuidedSetup) private var startGuidedSetup
+    @Environment(\.guidedSetup) private var guidedSetup
 
     private static let keyboardSummary: String = {
         let list = Shortcuts.all.compactMap { shortcut in shortcut.keys.map { "\($0.symbols) \(shortcut.title)" } }
@@ -62,7 +62,7 @@ struct HelpView: View {
             ("Practice shell", "A simulated shell that runs entirely on this device, for trying features without a computer. Nothing you type there is executed. Type help to see its commands."),
             ("Keyboard", Self.keyboardSummary),
             ("When the device sleeps", "The system suspends apps in the background, which drops connections. Turn on Resume with tmux for a computer to keep work running there."),
-        ], action: startGuidedSetup.map { ("Guided setup", $0) })
+        ], action: guidedSetup.map { ("Guided setup", $0.start) })
     }
 }
 

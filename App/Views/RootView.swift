@@ -74,7 +74,7 @@ struct RootView: View {
         }
         // Outside the sheets, so that they get it too.
         .environment(\.appTheme, chrome)
-        .environment(\.startGuidedSetup, startSetup)
+        .environment(\.guidedSetup, GuidedSetupAction(window: windowID, start: startSetup))
         .onAppear(perform: restore)
         .onChange(of: model.storageReady) { restore() }
         .onReceive(NotificationCenter.default.publisher(

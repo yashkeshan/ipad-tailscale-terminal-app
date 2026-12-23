@@ -2,9 +2,18 @@ import TotominalKit
 import SwiftUI
 import UIKit
 
+/// Starts the guided setup of one window. Equal for the same window, so that views that read
+/// it aren't redrawn each time the window is.
+struct GuidedSetupAction: Equatable {
+    let window: UUID
+    let start: @MainActor () -> Void
+
+    static func == (a: Self, b: Self) -> Bool { a.window == b.window }
+}
+
 extension EnvironmentValues {
     /// Set by the window, so that Help can start the guided setup again.
-    @Entry var startGuidedSetup: (@MainActor () -> Void)?
+    @Entry var guidedSetup: GuidedSetupAction?
 }
 
 /// Guided setup in four short steps. It saves through the same checks as the computer form,
