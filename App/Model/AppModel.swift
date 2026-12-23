@@ -284,16 +284,9 @@ final class AppModel {
             if unprompted.remove(pane) == nil, let host = host(id) { SiriSharing.connected(host, model: self) }
         case .disconnected(let reason):
             unprompted.remove(pane)
-            if Self.isFailure(reason) { failedHosts.insert(id) }
+            if reason.isFailure { failedHosts.insert(id) }
         default:
             break
-        }
-    }
-
-    static func isFailure(_ reason: DisconnectReason) -> Bool {
-        switch reason {
-        case .closedByUser, .exited: false
-        default: true
         }
     }
 

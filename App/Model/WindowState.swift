@@ -58,7 +58,7 @@ final class WindowState {
         showingFind || hasSheet || pendingClose != nil
     }
 
-    private var hasSheet: Bool {
+    var hasSheet: Bool {
         showingSettings || showingHelp || showingKeys || showingShortcuts || showingAssistant || showingSetup
             || editingHost != nil
     }
@@ -95,6 +95,7 @@ final class WindowState {
         if let pane { workspace.focus(pane: pane) }
         guard let new = workspace.split(axis, target: target) else { return }
         model.session(for: new).connect()
+        PracticeTips.used(SplitTip())
         refocus()
     }
 
@@ -231,6 +232,7 @@ final class WindowState {
             return
         }
         showingFind = false
+        PracticeTips.used(CloseTip())
         refocus()
     }
 

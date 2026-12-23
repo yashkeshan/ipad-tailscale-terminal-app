@@ -65,11 +65,15 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         view.accessibilityIdentifier = "terminal"
         view.onAcceptGhost = { [weak self] in
             guard let self, self.ghostEnabled else { return false }
-            return self.controller.acceptGhost()
+            guard self.controller.acceptGhost() else { return false }
+            PracticeTips.used(SuggestionTip())
+            return true
         }
         view.onAcceptGhostWord = { [weak self] in
             guard let self, self.ghostEnabled else { return false }
-            return self.controller.acceptGhostWord()
+            guard self.controller.acceptGhostWord() else { return false }
+            PracticeTips.used(SuggestionTip())
+            return true
         }
         view.onRiskyPaste = { [weak self] text in self?.pendingPaste = text }
         view.onCommandHeld = { [weak self] held in self?.commandKey(held: held) }

@@ -21,6 +21,14 @@ public enum DisconnectReason: Error, Equatable, Sendable {
     case connectionLost
     case failed(String)
 
+    /// False for a shell that ended or was closed on purpose.
+    public var isFailure: Bool {
+        switch self {
+        case .closedByUser, .exited: false
+        default: true
+        }
+    }
+
     /// One sentence saying what happened.
     public var title: String {
         switch self {

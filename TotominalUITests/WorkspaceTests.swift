@@ -5,12 +5,6 @@ final class WorkspaceTests: AppTestCase {
         app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
     }
 
-    /// Picks an item of the toolbar's Split menu.
-    private func split(_ item: String) {
-        tap(app.buttons["split"])
-        tap(app.buttons[item])
-    }
-
     func testTabsKeepIndependentSessions() {
         launchPractice(["-ui-test-light"])
         run("cd projects")

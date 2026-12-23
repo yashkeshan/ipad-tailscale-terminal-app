@@ -138,14 +138,9 @@ struct RootView: View {
 
     // MARK: Siri, Spotlight and Shortcuts
 
-    private var coveringSheet: Bool {
-        window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
-            || window.editingHost != nil || window.showingSetup || !model.settings.hasSeenOnboarding
-    }
-
     private func takeRequest() {
         guard restored, scenePhase == .active, let request = router.take(for: windowID) else { return }
-        let wasCovered = coveringSheet
+        let wasCovered = window.hasSheet || !model.settings.hasSeenOnboarding
         // Someone who asked for something specific doesn't need the welcome first.
         finishSetup()
         window.showingSettings = false
@@ -153,6 +148,7 @@ struct RootView: View {
         window.showingHelp = false
         window.showingShortcuts = false
         window.editingHost = nil
+        window.pendingClose = nil
         Task {
             // One sheet has to leave before another can arrive.
             if wasCovered { try? await Task.sleep(for: .milliseconds(600)) }
@@ -200,9 +196,7 @@ struct RootView: View {
 
     /// Waits for any sheet to close, since an alert can't be shown over one from here.
     private var noticeShown: Binding<Bool> {
-        let covered = window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
-            || window.showingAssistant || window.showingSetup
-            || window.editingHost != nil || !model.settings.hasSeenOnboarding
+        let covered = window.hasSheet || window.pendingClose != nil || !model.settings.hasSeenOnboarding
         return Binding(get: { !covered && !model.notices.isEmpty }, set: { if !$0 { model.dismissNotice() } })
     }
 

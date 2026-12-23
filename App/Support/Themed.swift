@@ -3,7 +3,7 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// The theme of everything around the terminal. A host's own theme only affects its tabs.
-    @Entry var appTheme: AppTheme = Themes.all[0]
+    @Entry var appTheme: AppTheme = Themes.theme(id: "totominal-dusk")
 }
 
 /// Colours a scrolling page with the theme. Bars keep the system glass.

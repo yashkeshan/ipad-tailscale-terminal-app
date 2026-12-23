@@ -129,7 +129,7 @@ final class PersistenceTests: AppTestCase {
         try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no split buttons")
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         launchPractice(environment: state)
-        tap(app.buttons["split-right"])
+        split("split-right")
         let others = app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
         XCTAssertTrue(others.firstMatch.waitForExistence(timeout: 10))
         app.terminate()

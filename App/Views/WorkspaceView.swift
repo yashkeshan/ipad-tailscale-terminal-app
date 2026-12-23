@@ -28,6 +28,9 @@ struct WorkspaceView: View {
             Color(theme.background).ignoresSafeArea()
             if let tab = window.workspace.selected {
                 PaneArea(window: window, tab: tab, chromeTheme: theme)
+                    .overlay(alignment: .bottomTrailing) {
+                        PracticeTipCard(target: tab.focused?.target)
+                    }
             } else {
                 StartView(window: window, theme: theme)
             }

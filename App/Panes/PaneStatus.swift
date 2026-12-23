@@ -13,17 +13,9 @@ enum PaneStatus: Equatable {
             // The focused pane shows for itself that something is running.
             self = !isFocused && session.controller.isBusy ? .running : .quiet
         case .disconnected(let reason):
-            self = Self.isFailure(reason) ? .failed : .quiet
+            self = reason.isFailure ? .failed : .quiet
         case .idle:
             self = .quiet
-        }
-    }
-
-    /// A shell that ended or was closed on purpose is not a failure.
-    static func isFailure(_ reason: DisconnectReason) -> Bool {
-        switch reason {
-        case .closedByUser, .exited: false
-        default: true
         }
     }
 

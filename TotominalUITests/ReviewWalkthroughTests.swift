@@ -55,7 +55,7 @@ final class ReviewWalkthroughTests: AppTestCase {
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
         expectGone("Nothing was stored")
         if !isPhone {
-            tap(app.buttons["split-right"])
+            split("split-right")
             expectTerminal("guest@practice")
             terminal.tap()
             run("echo split-pane")

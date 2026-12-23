@@ -26,13 +26,13 @@ final class PracticeShellTests: AppTestCase {
     /// since a test can't rely on changing the simulator's setting.
     func testTerminalBackgroundMatchesTheDarkTheme() {
         launchPractice(["-ui-test-dark"])
-        expectBackground(0x140C2B)
+        expectBackground(0x122231)
         snapshot("theme-dark")
     }
 
     func testTerminalBackgroundMatchesTheLightTheme() {
         launchPractice(["-ui-test-light"])
-        expectBackground(0xFBF8FF)
+        expectBackground(0xFBF4E7)
         snapshot("theme-light")
     }
 
@@ -44,10 +44,10 @@ final class PracticeShellTests: AppTestCase {
         let scheme = app.staticTexts.matching(identifier: "scheme").firstMatch
         // First make sure the simulator applied the setting at all.
         wait(for: scheme, "label == %@", "scheme:dark")
-        expectBackground(0x140C2B)
+        expectBackground(0x122231)
         XCUIDevice.shared.appearance = .light
         wait(for: scheme, "label == %@", "scheme:light")
-        expectBackground(0xFBF8FF)
+        expectBackground(0xFBF4E7)
     }
 
 }

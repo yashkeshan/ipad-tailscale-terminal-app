@@ -13,11 +13,11 @@ final class StoreScreenshotTests: AppTestCase {
         run("ollama list")
         expectTerminal("llama3.2")
         if !isPhone {
-            tap(app.buttons["split-right"])
+            split("split-right")
             expectTerminal("guest@practice")
             run("nvidia-smi")
             expectTerminal("Practice GPU")
-            tap(app.buttons["split-down"])
+            split("split-down")
             expectTerminal("guest@practice")
         }
         run("colors")

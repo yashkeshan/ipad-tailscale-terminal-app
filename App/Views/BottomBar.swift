@@ -114,7 +114,7 @@ private struct SuggestionBar: View {
     private func slot(_ suggestion: Suggestion, isFirst: Bool, shown: [Suggestion]) -> some View {
         Button {
             // The session refuses one that no longer fits the line.
-            session.controller.accept(suggestion)
+            if session.controller.accept(suggestion) { PracticeTips.used(SuggestionTip()) }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon(suggestion))

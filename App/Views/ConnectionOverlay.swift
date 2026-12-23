@@ -167,7 +167,7 @@ struct ConnectionOverlay: View {
 
     /// A shell that ended is reconnected; anything that failed is tried again.
     private func retryTitle(_ reason: DisconnectReason) -> String {
-        !PaneStatus.isFailure(reason) || reason == .connectionLost ? "Reconnect" : "Try Again"
+        !reason.isFailure || reason == .connectionLost ? "Reconnect" : "Try Again"
     }
 
     /// Plain, so that each card has one main button.

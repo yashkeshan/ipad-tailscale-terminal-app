@@ -60,7 +60,7 @@ struct HostListView: View {
         case .connecting, .verifyingHost, .authenticating: words.append("Connecting")
         case .connected: if controller.isBusy { words.append("running") }
         case .disconnected(let reason):
-            failed = AppModel.isFailure(reason)
+            failed = reason.isFailure
             words.append(failed ? "Not connected" : "Ended")
         case .idle: words.append("Not connected")
         }

@@ -11,7 +11,7 @@ struct SuggestionTip: Tip {
 
 struct SplitTip: Tip {
     var title: Text { Text("Work side by side") }
-    var message: Text? { Text("Split the terminal to watch one thing while you do another.") }
+    var message: Text? { Text("Use Split at the top to watch one thing while you do another.") }
     var image: Image? { Image(systemName: "rectangle.split.2x1") }
 }
 
@@ -23,12 +23,11 @@ struct CloseTip: Tip {
 
 struct AssistantTip: Tip {
     var title: Text { Text("Ask for a command") }
-    var message: Text? { Text("Describe what you want to do, or search your history, with ⌘J or this button.") }
+    var message: Text? { Text("Describe what you want to do, or search your history, with ⌘J or the sparkle button.") }
     var image: Image? { Image(systemName: "sparkles") }
 }
 
-/// The tips of the practice shell, shown one at a time. Attach with
-/// `.popoverTip(PracticeTips.current(SplitTip.self, for: target))`.
+/// The tips of the practice shell, shown one at a time by `PracticeTipCard`.
 @MainActor
 enum PracticeTips {
     /// A phone has no splits, and a tip with nowhere to appear would hold up the rest.
@@ -61,14 +60,35 @@ enum PracticeTips {
         try? Tips.configure()
     }
 
-    static func current<T: Tip>(_ type: T.Type, for target: PaneTarget) -> T? {
+    static func current(for target: PaneTarget?) -> (any Tip)? {
         guard !isOff, target == .practice else { return nil }
-        return group.currentTip as? T
+        return group.currentTip
     }
 
     /// Call when the user does what a tip describes, so the next one can show.
     static func used(_ tip: some Tip) {
         guard !isOff else { return }
         tip.invalidate(reason: .actionPerformed)
+    }
+}
+
+/// The current tip in a corner of the practice shell. A card rather than a popover, because
+/// a popover would take the keyboard away from someone who is typing.
+struct PracticeTipCard: View {
+    @Environment(\.appTheme) private var theme
+    let target: PaneTarget?
+
+    var body: some View {
+        if let tip = PracticeTips.current(for: target) {
+            card(tip)
+                .tipBackground(Color(theme.surface))
+                .tint(Color(theme.accent))
+                .frame(maxWidth: 360)
+                .padding(16)
+        }
+    }
+
+    private func card(_ tip: some Tip) -> AnyView {
+        AnyView(TipView(tip))
     }
 }

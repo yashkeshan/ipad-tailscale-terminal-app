@@ -122,7 +122,7 @@ struct TabStrip: View {
 
     private func hasFailed(_ pane: Pane) -> Bool {
         guard case .disconnected(let reason)? = model.sessions[pane.id]?.controller.state else { return false }
-        return PaneStatus.isFailure(reason)
+        return reason.isFailure
     }
 
     /// "1 of 3", for windows that show one pane at a time.

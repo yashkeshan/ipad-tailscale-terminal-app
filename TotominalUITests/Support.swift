@@ -137,6 +137,12 @@ class AppTestCase: XCTestCase {
         wait(for: ghost, "label == %@", "ghost:" + text, file: file, line: line)
     }
 
+    /// Picks an item of the toolbar's Split menu.
+    func split(_ item: String) {
+        tap(app.buttons["split"])
+        tap(app.buttons[item])
+    }
+
     func run(_ command: String) {
         app.typeText(command + "\n")
     }
