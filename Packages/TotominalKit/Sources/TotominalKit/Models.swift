@@ -141,6 +141,11 @@ public enum KeyRowMode: String, Codable, CaseIterable, Sendable {
     case automatic, always, never
 }
 
+/// When the colours turn warmer.
+public enum ComfortMode: String, Codable, CaseIterable, Sendable {
+    case evening, always, off
+}
+
 /// When closing a pane or tab asks first.
 public enum CloseConfirmation: String, Codable, CaseIterable, Sendable {
     case whenBusy, always, never
@@ -167,6 +172,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var predictsNextCommand: Bool
     /// Let Siri, Spotlight and Shortcuts know the names of the hosts.
     public var sharesWithSiri: Bool
+    public var comfort: ComfortMode
+    /// How warm the colours get, from 0 to 1.
+    public var warmth: Double
 
     public static let fontSizeRange: ClosedRange<Double> = 9...32
     public static let defaultFontSize: Double = 14
@@ -189,6 +197,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         closeConfirmation = .whenBusy
         predictsNextCommand = true
         sharesWithSiri = true
+        comfort = .evening
+        warmth = 0.6
     }
 
     // Each field stands alone: a missing or unknown value takes that field's default.
@@ -212,6 +222,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         closeConfirmation = c.value(.closeConfirmation, or: closeConfirmation)
         predictsNextCommand = c.value(.predictsNextCommand, or: predictsNextCommand)
         sharesWithSiri = c.value(.sharesWithSiri, or: sharesWithSiri)
+        comfort = c.value(.comfort, or: comfort)
+        warmth = min(1, max(0, c.value(.warmth, or: warmth)))
         fontSize = min(Self.fontSizeRange.upperBound, max(Self.fontSizeRange.lowerBound, fontSize))
         scrollbackLines = min(100_000, max(0, scrollbackLines))
     }

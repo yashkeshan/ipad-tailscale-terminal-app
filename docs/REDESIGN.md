@@ -38,12 +38,7 @@ Mockups: `docs/design/`. They show the intent; system controls keep their system
 and Dawn take the icon's colours: navy and cream, amber accent, coral and green. The old
 palette stays as "Totominal Violet".
 
-| Role | Dusk | Dawn |
-| --- | --- | --- |
-| Background / foreground | `#0f2235` / `#fff1dc` | `#fffaf1` / `#17324d` |
-| Accent and cursor | `#ffb347` | `#a85400` |
-| Separator | `#35506b` | `#d9c3a0` |
-| Red, green, blue | `#ff8a6b` `#5fd0b8` `#8fc1f0` | `#b93a1d` `#13705f` `#1f5d99` |
+Exact colours, all 16 per theme: `docs/design/palettes.json`. Section 8 explains them.
 
 **Empty and error states** are designed, not left over: no computers yet (one button: Add a
 computer), no open sessions (your computers, most recent first), sign-in failed, not reachable
@@ -240,7 +235,41 @@ App Intents, all in `App/Intents/`:
 - Setting "Siri and Spotlight" (on). Turning it off, or deleting a host, removes its index
   entries and donations. No intent ever runs a command without the user.
 
-## 8. Work split
+## 8. Comfortable colours
+
+**Our own themes.** Dawn (light default), Linen, Dusk (dark default), Moss and Ember; the old
+purple stays as Totominal Violet. They are made in OKLCH by `docs/design/comfort-palettes.py`:
+
+- No pure black or white. Text is 9:1 to 12:1 against the background: clear, but no glare.
+- The six colours of a theme have the same lightness and moderate strength, so none shouts.
+- Backgrounds carry a slight tint. Light themes suit bright rooms, dark ones dim rooms.
+
+**The room.** iPads and iPhones with True Tone measure the light in the room and adapt the
+screen. `UIWhitePointAdaptivityStyleReading` in `Info.plist` asks for the stronger version made
+for reading. No app can read the room's colour temperature itself, so we never claim to.
+
+**The time of day.** Light and dark follow the system, as Apple advises. On top of that,
+"Warmer in the evening" drifts the active theme, of any name, towards warm:
+
+- Amount: 0 by day. It rises smoothly from 30 minutes before sunset to 2 hours after, and
+  falls from 30 minutes before sunrise to 1 hour after. The rise never starts before 17:00 or
+  after 20:30; the fall ends between 07:00 and 09:00.
+- Sunrise and sunset come from the time zone's own city (`zone1970.tab`, public domain) and the
+  date. No location permission, nothing leaves the device. Unknown zones and polar days use
+  18:30 and 07:00.
+- The amount times the `warmth` setting gives `w`. `AppTheme.warmed(by: w)` works in OKLab,
+  as in `warmed()` in the script: it keeps lightness, moves the tint of the background, text,
+  selection and separators towards warm, and nudges the other colours. Contrast floors: text
+  7:1, colours 4.5:1 unless the theme began lower, in which case never below where it began.
+- Steps are too small to notice (at most 0.02 every few minutes). Never an animation, never a
+  jump while typing. On return to the app it simply shows the right colours.
+- With Increase Contrast on, `w` is 0.
+- Setting: Evening (default), Always, Off, and a strength slider with a live preview and the
+  sentence "Night Shift warms the whole screen as well. If it feels too warm, turn one of them
+  down." Programs that pick their own exact colours aren't changed.
+- Say "comfortable", never "healthy", "protects your eyes" or "helps you sleep".
+
+## 9. Work split
 
 Agents own files; nobody edits another's. Shared settings, shortcuts and window flags are
 already in place on this branch.
@@ -250,8 +279,9 @@ already in place on this branch.
 | A Suggestions | `CompletionEngine`, `History`, `SessionController`, `followups.json`, `BottomBar`, `PaneSession`, `PaneTerminalView`, `CompletionTests` (both) |
 | B Panes and closing | `Workspace`, `PaneArea`, `PaneView`, `TabStrip`, `WorkspaceView`, `WindowState`, `ConnectionOverlay`, `Themes` separator, `WorkspaceTests` |
 | C First run, assistant, Siri | `SetupTemplate`, `AssistantFilter`, `PinnedStore`, `App/Onboarding`, `App/Assistant`, `App/Intents`, `RootView`, `HostListView`, `HostEditorView`, `InfoViews`, `SettingsView`, `AppModel`, new UI tests |
+| D Comfort | `Comfort.swift`, `suntimes.json` and its script, `App/Comfort`, `ComfortTests` |
 
-## 9. Done when
+## 10. Done when
 
 Package tests pass on Linux; the app builds without warnings; every UI test passes on iPad and
 iPhone simulators; screenshots are checked by eye in light and dark at two text sizes; store
