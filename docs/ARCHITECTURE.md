@@ -40,6 +40,9 @@ private let _$observationRegistrar = LateNotice()
 
 `scripts/lint-project.py` fails when one doesn't.
 
+A view's `onChange` can still miss the last of several changes in one frame. What must not be
+missed doesn't go through a view: `SessionController.onScreenChange` tells the terminal directly.
+
 ## Comfort
 
 `ComfortSchedule` works out sunset from the time zone's city and the date, with no location.

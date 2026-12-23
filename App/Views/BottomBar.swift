@@ -7,6 +7,7 @@ import UIKit
 struct BottomBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var heightClass
     let session: PaneSession
     /// The sparkles button at the end of the suggestion bar.
     var onAssistant: () -> Void = {}
@@ -21,7 +22,10 @@ struct BottomBar: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        // An iPhone on its side has room for only a few lines, so both share one row.
+        let isShort = heightClass == .compact
+        let layout = isShort ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+        layout {
             if model.settings.suggestionBarEnabled {
                 SuggestionBar(
                     session: session,
@@ -33,7 +37,7 @@ struct BottomBar: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.bottom, 4)
+        .padding(.bottom, isShort ? 0 : 4)
         .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in
             hasHardwareKeyboard = true
         }
@@ -48,6 +52,7 @@ struct BottomBar: View {
 /// don't resize the terminal, and nothing in it animates.
 private struct SuggestionBar: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var heightClass
     let session: PaneSession
     let accent: Color
     let onAssistant: () -> Void
@@ -83,7 +88,7 @@ private struct SuggestionBar: View {
                 .accessibilityLabel("Command Assistant")
                 .accessibilityIdentifier("bar-assistant")
             }
-            .frame(height: height)
+            .frame(height: heightClass == .compact ? height * 44 / 52 : height)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
         }
         // Larger sizes would leave no room for the command itself.

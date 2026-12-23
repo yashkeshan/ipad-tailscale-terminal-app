@@ -30,6 +30,35 @@ final class WorkspaceTests: AppTestCase {
         XCTAssertFalse(app.buttons["tab-1"].exists)
     }
 
+    func testAPhoneOnItsSideKeepsRoomForTheTerminal() throws {
+        try XCTSkipUnless(isPhone, "an iPad has room for everything")
+        launchPractice(["-ui-test-key-row"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        // The tabs share the title's row, and the keys share the suggestions' row.
+        XCTAssertTrue(element("bar-folder").waitForExistence(timeout: 10))
+        let level = expectation(for: NSPredicate { [app] _, _ in
+            guard let app else { return false }
+            return abs(app.buttons["tab-0"].frame.midY - app.buttons["more"].frame.midY) < 12
+                && abs(app.buttons["key-Escape"].frame.midY - app.buttons["bar-assistant"].frame.midY) < 12
+        }, evaluatedWith: nil)
+        wait(for: [level], timeout: 10)
+        terminal.tap()
+        run("help")
+        expectGone("Type help to see")
+        // Measured without the keyboard, which a simulator doesn't always show.
+        let screen = app.windows.firstMatch.frame
+        let keyboard = app.keyboards.firstMatch
+        let covered = keyboard.exists ? max(0, screen.maxY - keyboard.frame.minY) : 0
+        XCTAssertLessThan(screen.height - covered - terminal.frame.height, 160, "taken by bars")
+        XCTAssertGreaterThanOrEqual(transcript.label.split(separator: "\n").count, 4, transcript.label)
+        snapshot("phone-on-its-side")
+        tap(element("new-tab"))
+        tap(app.buttons["New Practice Shell"])
+        XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
+        tap(app.buttons["tab-0"])
+        expectGone("Type help to see")
+    }
+
     func testSplitPanesRunSideBySide() throws {
         try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no split buttons")
         launchPractice()

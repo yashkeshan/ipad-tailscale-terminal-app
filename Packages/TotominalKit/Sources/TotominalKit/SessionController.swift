@@ -25,10 +25,14 @@ public final class SessionController: Identifiable {
     @ObservationIgnored public var onStateChange: (@MainActor (SessionState) -> Void)?
     public private(set) var completions: Completions = .empty
     /// Dimmed text to draw at the cursor.
-    public private(set) var ghost = ""
+    public private(set) var ghost = "" {
+        didSet { onScreenChange?() }
+    }
     /// Cells between the cursor and where the dimmed text goes, while typed characters
     /// that it was trimmed by are still waiting for their echo.
-    public private(set) var ghostLead = 0
+    public private(set) var ghostLead = 0 {
+        didSet { onScreenChange?() }
+    }
     /// The shell's folder, when it says.
     public private(set) var workingDirectory: String?
     /// The window title set by the program running in the terminal.
@@ -37,7 +41,12 @@ public final class SessionController: Identifiable {
     public private(set) var bannerLinks: [URL] = []
     public private(set) var hostKeyPrompt: HostKeyPrompt?
     /// Increases after every chunk of output, for views that draw on top of the terminal.
-    public private(set) var outputRevision = 0
+    public private(set) var outputRevision = 0 {
+        didSet { onScreenChange?() }
+    }
+    /// Called after output and after the dimmed text changes. A view's `onChange` isn't enough
+    /// for this: SwiftUI skips it when the value changes again within one frame.
+    @ObservationIgnored public var onScreenChange: (@MainActor () -> Void)?
 
     public var suggestionsEnabled = true {
         didSet { refresh() }

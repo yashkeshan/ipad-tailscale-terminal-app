@@ -15,7 +15,6 @@ struct PaneView: View {
     let showsHeader: Bool
     let isEnlarged: Bool
     #if DEBUG
-    @State private var transcript = ""
     @Environment(\.colorScheme) private var colorScheme
     #endif
 
@@ -52,20 +51,6 @@ struct PaneView: View {
             .overlay(alignment: .bottom) {
                 ConnectionOverlay(window: window, pane: pane, session: session, theme: theme)
             }
-            .onChange(of: session.controller.outputRevision, initial: true) {
-                #if DEBUG
-                // Only the UI tests read this copy of the screen.
-                if UITestSupport.isActive { transcript = session.visibleText }
-                #endif
-                session.updateGhost()
-            }
-            .onChange(of: session.controller.ghost) { session.updateGhost() }
-            .onChange(of: session.scrollRevision) {
-                #if DEBUG
-                if UITestSupport.isActive { transcript = session.visibleText }
-                #endif
-                session.updateGhost()
-            }
             .overlay(alignment: .topLeading) { testProbes }
             .alert("Paste this?", isPresented: pasteBinding) {
                 Button("Paste") { session.paste(session.pendingPaste ?? "") }
@@ -85,7 +70,7 @@ struct PaneView: View {
         #if DEBUG
         if UITestSupport.isActive {
             VStack(spacing: 0) {
-                probe(transcript, "transcript")
+                probe(TestLog.shared.screens[session.id] ?? "", "transcript")
                 probe("ghost:" + session.controller.ghost, "ghost")
                 probe(colorScheme == .dark ? "scheme:dark" : "scheme:light", "scheme")
                 probe("clipboard:" + (TestLog.shared.clipboard ?? ""), "clipboard")

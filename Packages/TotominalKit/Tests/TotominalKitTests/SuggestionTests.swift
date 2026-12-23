@@ -374,6 +374,24 @@ private struct Wire {
         #expect(wire.session.ghost == "e test")
     }
 
+    @Test func theTerminalIsToldAfterTheLastChange() async {
+        let wire = await Wire(Wire.usual)
+        let session = wire.session
+        var told = ""
+        session.onScreenChange = { [weak session] in
+            guard let session else { return }
+            told = "\(session.outputRevision) \(session.ghost) \(session.ghostLead)"
+        }
+        await wire.type("ma")
+        #expect(told == "\(session.outputRevision) ke test 0")
+        wire.send("k")
+        #expect(told == "\(session.outputRevision) e test 1")
+        await wire.show("k")
+        #expect(told == "\(session.outputRevision) e test 0")
+        wire.send("x")
+        #expect(told == "\(session.outputRevision)  0")
+    }
+
     @Test func aDifferentKeyKeepsTheBarAndDropsTheDimmedText() async {
         let wire = await Wire(Wire.usual)
         await wire.type("make t")

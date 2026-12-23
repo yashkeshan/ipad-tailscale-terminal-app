@@ -29,8 +29,6 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     private(set) var searchSummary = ""
     /// The word the find bar starts with.
     private(set) var searchTerm = ""
-    /// Increases when the view scrolls, which changes what is on screen without output.
-    private(set) var scrollRevision = 0
     /// True while the app's own list of shortcuts is shown for a held Command key.
     private(set) var showsHeldShortcuts = false
     @ObservationIgnored let view: PaneTerminalView
@@ -39,6 +37,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     /// A password typed for this session. Kept in memory for reconnecting.
     @ObservationIgnored private var passwords = PasswordMemory()
     @ObservationIgnored private var ghostEnabled = true
+    @ObservationIgnored private var overlayPending = false
     @ObservationIgnored private var allowsRemoteClipboard = false
     @ObservationIgnored private var scrollback = 0
     @ObservationIgnored private var holdTask: Task<Void, Never>?
@@ -80,6 +79,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         view.onCommandHeld = { [weak self] held in self?.commandKey(held: held) }
         controller.surface = self
         controller.onStateChange = { [weak self] in self?.stateChanged($0) }
+        controller.onScreenChange = { [weak self] in self?.screenChanged() }
         oscObservation = view.observeOscEvents(codes: [0, 2, 7, 133]) { [weak self] event in
             let code = event.code
             let payload = event.payload
@@ -153,6 +153,23 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
             view.changeScrollback(settings.scrollbackLines)
         }
         updateGhost()
+    }
+
+    /// Something on screen moved: output, scrolling or the dimmed text. Many changes in a
+    /// row are drawn once, and always after the last of them.
+    private func screenChanged() {
+        guard !overlayPending else { return }
+        overlayPending = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.overlayPending = false
+                #if DEBUG
+                if UITestSupport.isActive { TestLog.shared.show(self.visibleText, in: self.id) }
+                #endif
+                self.updateGhost()
+            }
+        }
     }
 
     /// Draws the suggestion at the cursor once the emulator has drawn the cursor itself.
@@ -347,7 +364,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func scrolled(source: TerminalView, position: Double) {
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.scrollRevision &+= 1 }
+            MainActor.assumeIsolated { self?.screenChanged() }
         }
     }
 

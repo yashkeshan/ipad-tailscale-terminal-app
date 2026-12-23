@@ -6,6 +6,7 @@ struct WorkspaceView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.openWindow) private var openWindow
     let window: WindowState
     @State private var width = 0.0
@@ -13,12 +14,15 @@ struct WorkspaceView: View {
     /// Set to false to keep the tabs under the navigation bar at every width.
     private static let tabsShareToolbar = true
     /// Room left in the bar for the tools, the sidebar button and window controls.
-    private static let toolbarReserve = 360.0
+    private var toolbarReserve: Double { isPhone ? 240 : 360 }
 
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
+    /// On an iPhone only when it lies on its side, where a row of tabs would cost a third of
+    /// what the keyboard leaves.
     private var tabsInToolbar: Bool {
-        Self.tabsShareToolbar && !isPhone && sizeClass == .regular && !window.workspace.tabs.isEmpty
+        Self.tabsShareToolbar && !window.workspace.tabs.isEmpty
+            && (isPhone ? heightClass == .compact : sizeClass == .regular)
     }
 
     var body: some View {
@@ -82,7 +86,7 @@ struct WorkspaceView: View {
         if tabsInToolbar {
             ToolbarItem(placement: .principal) {
                 TabStrip(window: window, isInToolbar: true)
-                    .frame(width: max(160, width - Self.toolbarReserve), height: 44)
+                    .frame(width: max(160, width - toolbarReserve), height: 44)
             }
             // The tabs have their own glass.
             .sharedBackgroundVisibility(.hidden)

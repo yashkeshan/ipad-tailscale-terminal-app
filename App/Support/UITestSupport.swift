@@ -15,6 +15,8 @@ final class TestLog {
     private(set) var heldListShown = 0
     private(set) var heldListHidden = 0
     var clipboard: String?
+    /// The text each terminal shows, by session.
+    private(set) var screens: [UUID: String] = [:]
     @ObservationIgnored private var sequence = 0
 
     /// What the "keys" probe shows. The long name lets CI find these hooks in a binary.
@@ -28,6 +30,10 @@ final class TestLog {
         sequence += 1
         events.append("\(sequence) \(event)")
         if events.count > 20 { events.removeFirst() }
+    }
+
+    func show(_ text: String, in session: UUID) {
+        if screens[session] != text { screens[session] = text }
     }
 
     func presses(_ presses: Set<UIPress>, _ phase: String) {
@@ -118,6 +124,10 @@ enum UITestSupport {
     }
 
     static func configure(_ model: AppModel) {
+        // XCTest counts UIKit's animations and sometimes misses the end of one. It then waits a
+        // minute at every step for an app that is doing nothing. An iPhone's menus don't work
+        // without animations, and it has few such waits.
+        if UIDevice.current.userInterfaceIdiom == .pad { UIView.setAnimationsEnabled(false) }
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }
         if arguments.contains("-ui-test-key-row") { model.settings.keyRow = .always }
         // Colours stay the same at any time of day, unless a test asks for warmth.

@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var window = WindowState()
     @SceneStorage("workspace") private var savedWorkspace = Data()
     @State private var restored = false
+    @State private var rememberedWorkspace = Workspace()
     @State private var windowID = UUID()
     /// Setup was asked for from a sheet, and starts once that has gone.
     @State private var setupPending = false
@@ -82,14 +83,14 @@ struct RootView: View {
         ) { _ in
             model.reloadUnreadableStorage()
         }
-        .onChange(of: window.workspace) { _, workspace in
-            guard restored else { return }
-            savedWorkspace = (try? JSONEncoder().encode(workspace)) ?? Data()
-            model.remember(workspace)
-        }
+        .onChange(of: window.workspace) { rememberTabs() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { window.focusedSession?.commandKey(held: false) }
-            if phase == .background { model.enteredBackground() }
+            if phase == .background {
+                // Again, because SwiftUI may skip a change that follows another in one frame.
+                rememberTabs()
+                model.enteredBackground()
+            }
             if phase == .active {
                 model.enteredForeground()
                 model.reloadUnreadableStorage()
@@ -104,6 +105,14 @@ struct RootView: View {
             }
         }
         .onDisappear { router.closed(windowID) }
+    }
+
+    private func rememberTabs() {
+        // A window without tabs must not replace what another window saved.
+        guard restored, window.workspace != rememberedWorkspace else { return }
+        rememberedWorkspace = window.workspace
+        savedWorkspace = (try? JSONEncoder().encode(window.workspace)) ?? Data()
+        model.remember(window.workspace)
     }
 
     // MARK: Guided setup
