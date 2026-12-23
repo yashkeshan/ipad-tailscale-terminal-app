@@ -92,7 +92,7 @@ final class PersistenceTests: AppTestCase {
     }
 
     private func openSettings() {
-        tap(element("more"))
+        tap(app.buttons["more"])
         tap(app.buttons["App Settings"])
         XCTAssertTrue(element("settings-form").waitForExistence(timeout: 10))
     }

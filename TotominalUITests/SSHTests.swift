@@ -187,7 +187,7 @@ final class SSHTests: AppTestCase {
         XCTAssertFalse(element("password-field").exists)
         XCTAssertFalse(element("host-fingerprint").exists)
 
-        tap(element("more"))
+        tap(app.buttons["more"])
         tap(app.buttons["App Settings"])
         let toggle = app.switches["reconnect-toggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
