@@ -74,7 +74,7 @@ Totominal is an SSH terminal. It connects only to computers the user owns and ad
 
 HOW TO REVIEW WITHOUT A SERVER
 1. Open the app and tap "Try the Practice Shell". It is simulated on the device, works offline and executes nothing.
-2. Type "git " or "ls ". Suggestions appear in the bar and as grey text at the cursor. Tap one, or press Right Arrow on a keyboard. Accepting one never presses Return.
+2. Type "git " and tap a suggestion in the bar. Type "git stat" and grey text appears at the cursor: press Right Arrow on a keyboard to take it. Accepting never presses Return.
 3. Type "help" for the simulated commands. Try "colors", "unicode", "top" (press q to leave) and "password-demo" (suggestions stop at password prompts).
 4. Open a second tab, then split it. Each pane is a separate session.
 5. In Settings, choose another theme. The whole app changes colour.
