@@ -20,8 +20,6 @@ struct PaneHeader: View {
     private var isNarrow: Bool { width < 280 }
 
     var body: some View {
-        // The folder and whether a program runs arrive with output.
-        let _ = session.controller.outputRevision
         HStack(spacing: 0) {
             summary
             menu
