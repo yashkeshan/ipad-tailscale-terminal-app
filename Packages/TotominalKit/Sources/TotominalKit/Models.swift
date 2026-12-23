@@ -101,6 +101,19 @@ public struct HostProfile: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Port fields start empty with 22 behind them, so that another one is typed, not edited.
+    public static let standardPort = 22
+
+    public static func portText(_ port: Int) -> String {
+        port == standardPort ? "" : String(port)
+    }
+
+    /// Nothing typed means the standard port. Anything that isn't a number fails validation.
+    public static func port(from text: String) -> Int {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? standardPort : Int(text) ?? 0
+    }
+
     public var displayName: String { name.isEmpty ? hostname : name }
 
     public var address: String {

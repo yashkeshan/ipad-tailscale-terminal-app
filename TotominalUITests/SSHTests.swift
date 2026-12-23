@@ -21,9 +21,7 @@ final class SSHTests: AppTestCase {
     private func fillHost(name: String, port: String, user: String) {
         fill("host-name", with: name)
         fill("host-address", with: "127.0.0.1")
-        let field = element("host-port")
-        tap(field)
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + port)
+        fill("host-port", with: port)
         fill("host-user", with: user)
     }
 

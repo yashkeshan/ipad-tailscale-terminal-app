@@ -15,10 +15,11 @@ final class PersistenceTests: AppTestCase {
         let field = element(identifier)
         scrollTo(field)
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        // Tapping the far end puts the cursor after the text.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-        let old = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+        // A double tap selects the word, wherever the cursor would have gone.
+        field.tap()
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).doubleTap()
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text)
     }
 
     private func flip(_ identifier: String) {
@@ -44,11 +45,11 @@ final class PersistenceTests: AppTestCase {
         tap(app.buttons["start-add-host"])
         fill("host-name", with: "kept")
         fill("host-address", with: "kept.invalid")
-        replace("host-port", with: "2222")
+        fill("host-port", with: "2222")
         fill("host-user", with: "tester")
         scrollTo(app.switches["tmux-toggle"])
         flip("tmux-toggle")
-        replace("tmux-name", with: "work")
+        fill("tmux-name", with: "work")
         scrollTo(element("host-theme"))
         tap(element("host-theme"))
         tap(app.buttons["Dracula"])

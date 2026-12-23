@@ -198,7 +198,7 @@ public struct SetupDraft: Sendable {
         self.template = template
         route = template.suggestedRoute
         username = template.suggestedUsername
-        port = String(template.suggestedPort)
+        port = HostProfile.portText(template.suggestedPort)
         signIn = template.suggestedSignIn
         usesTmux = template.suggestedTmuxSession != nil
         themeID = template.suggestedThemeID
@@ -222,7 +222,7 @@ public struct SetupDraft: Sendable {
         let typed = name.trimmingCharacters(in: .whitespaces)
         return HostProfile(
             id: id, name: typed.isEmpty ? suggestedName : typed,
-            hostname: HostProfile.normalizedHostname(address), port: Int(port) ?? 0,
+            hostname: HostProfile.normalizedHostname(address), port: HostProfile.port(from: port),
             username: username.trimmingCharacters(in: .whitespaces), auth: auth,
             savePassword: chosen == .password && savePassword,
             tmuxSession: usesTmux ? (template.suggestedTmuxSession ?? "main") : nil, themeID: themeID)

@@ -90,6 +90,12 @@ import Testing
         }
     }
 
+    @Test func anEmptyPortFieldMeans22() {
+        #expect(HostProfile.portText(22) == "" && HostProfile.portText(2222) == "2222")
+        #expect(HostProfile.port(from: "") == 22 && HostProfile.port(from: " 2222 ") == 2222)
+        #expect(HostProfile.port(from: "ssh") == 0)
+    }
+
     @Test func computersGetDifferentBadgeColoursAndKeepThem() {
         func host(_ name: String, _ badge: Int? = nil) -> HostProfile {
             HostProfile(name: name, hostname: name, username: "me", badge: badge)

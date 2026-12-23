@@ -20,7 +20,7 @@ struct HostEditorView: View {
 
     init(host: HostProfile) {
         _host = State(initialValue: host)
-        _port = State(initialValue: String(host.port))
+        _port = State(initialValue: HostProfile.portText(host.port))
         switch host.auth {
         case .password: _method = State(initialValue: .password)
         case .none: _method = State(initialValue: .none)
@@ -29,20 +29,20 @@ struct HostEditorView: View {
             _keyID = State(initialValue: id)
         }
         _usesTmux = State(initialValue: host.tmuxSession != nil)
-        _tmuxName = State(initialValue: host.tmuxSession ?? "main")
+        _tmuxName = State(initialValue: host.tmuxSession ?? "")
     }
 
     private var result: HostProfile {
         var value = host
         value.hostname = HostProfile.normalizedHostname(host.hostname)
         value.username = host.username.trimmingCharacters(in: .whitespaces)
-        value.port = Int(port) ?? 0
+        value.port = HostProfile.port(from: port)
         switch method {
         case .password: value.auth = .password
         case .none: value.auth = .none
         case .key: value.auth = keyID.map(AuthKind.key) ?? .password
         }
-        value.tmuxSession = usesTmux ? HostProfile.sanitizedTmuxName(tmuxName) : nil
+        value.tmuxSession = usesTmux ? HostProfile.sanitizedTmuxName(tmuxName.isEmpty ? "main" : tmuxName) : nil
         return value
     }
 
@@ -54,7 +54,7 @@ struct HostEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Computer") {
+                Section {
                     field("Name", prompt: "Optional", text: $host.name, id: "host-name")
                     field("Address", prompt: "studio.local", text: $host.hostname, id: "host-address")
                         .keyboardType(.URL)
@@ -62,6 +62,13 @@ struct HostEditorView: View {
                         .keyboardType(.numbersAndPunctuation)
                     field("User name", prompt: "Your account there", text: $host.username, id: "host-user")
                         .textContentType(.username)
+                } header: {
+                    Text("Computer")
+                } footer: {
+                    // Here rather than at the end, which the keyboard covers.
+                    if let problem, !host.hostname.isEmpty {
+                        Text(problem).foregroundStyle(Color(theme.danger)).accessibilityIdentifier("host-problem")
+                    }
                 }
                 .themedRows()
                 Section {
@@ -113,9 +120,6 @@ struct HostEditorView: View {
                     .accessibilityIdentifier("host-theme")
                 }
                 .themedRows()
-                if let problem, !host.hostname.isEmpty {
-                    Text(problem).foregroundStyle(Color(theme.danger)).accessibilityIdentifier("host-problem").themedRows()
-                }
             }
             .themedPage()
             .alert("Not saved", isPresented: Binding(get: { saveProblem != nil }, set: { if !$0 { saveProblem = nil } })) {
