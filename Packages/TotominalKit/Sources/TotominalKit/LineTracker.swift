@@ -104,6 +104,12 @@ public struct LineTracker: Sendable {
     private var skipUntilReturn = false
     private var pending: Pending?
     private var mark: (row: Int, column: Int)?
+    /// True from a Return until the shell shows its prompt again, so while a command runs.
+    public private(set) var awaitingPrompt = false
+    /// Where the cursor was at that Return, and how much was written before it.
+    private var returnedAt: (row: Int, length: Int)?
+    /// The end of the last prompt a line was run from.
+    private var promptShape: (glyph: Character, spaced: Bool)?
 
     public init() {}
 
@@ -191,12 +197,27 @@ public struct LineTracker: Sendable {
         return inputs
     }
 
+    /// Whether these bytes are the emulator answering the program, not the user doing
+    /// something. A key in the kitty keyboard protocol ends in "u" and still counts.
+    public static func isEmulatorReply(_ bytes: [UInt8]) -> Bool {
+        !bytes.isEmpty && bytes.first == 0x1B && bytes.last != UInt8(ascii: "u") && parse(bytes).isEmpty
+    }
+
     /// Call with every byte sent to the shell, together with the screen as it is now,
     /// before any echo can arrive.
-    public mutating func userSent(_ bytes: [UInt8], screen: ScreenState) {
+    /// Returns true when a command line was handed to the shell.
+    @discardableResult
+    public mutating func userSent(_ bytes: [UInt8], screen: ScreenState) -> Bool {
+        var ran = false
         for input in Self.parse(bytes) {
             switch input {
             case .submit:
+                awaitingPrompt = true
+                returnedAt = (screen.cursorRow, textBeforeCursor(screen).count)
+                // A Return on an empty line, or in a program, runs no command line.
+                if skipUntilReturn || anchor.map({ isShellPrompt($0) && (!typed.isEmpty || edited) }) == true {
+                    ran = true
+                }
                 submit(screen: screen)
             case .interrupt:
                 clearLine()
@@ -217,6 +238,7 @@ public struct LineTracker: Sendable {
                 edited = true
             }
         }
+        return ran
     }
 
     private mutating func clearLine() {
@@ -255,6 +277,7 @@ public struct LineTracker: Sendable {
             skipUntilReturn = false
         }
         guard !skipUntilReturn, let anchor, !screen.isAlternate, isShellPrompt(anchor) else { return }
+        if let shape = Self.shape(anchor.prompt) { promptShape = shape }
         let shown = Self.fullLine(from: anchor, screen: screen)
         pending = Pending(
             anchor: anchor, typed: typed, edited: edited, confirmed: confirmed, lineAtEnter: shown,
@@ -278,7 +301,65 @@ public struct LineTracker: Sendable {
             pending = nil
         }
         confirm(screen: screen)
+        checkPrompt(screen: screen)
         return submitted
+    }
+
+    /// Notices that the prompt is back after a command.
+    public mutating func checkPrompt(screen: ScreenState) {
+        guard awaitingPrompt, !screen.isAlternate, let returned = returnedAt else { return }
+        // Still on the line that was sent, unless the screen was cleared under it.
+        guard screen.cursorRow != returned.row || textBeforeCursor(screen).count < returned.length,
+              hasPromptAtCursor(screen) else { return }
+        awaitingPrompt = false
+    }
+
+    /// True when the shell is at its prompt with nothing typed.
+    public func isAtEmptyPrompt(screen: ScreenState) -> Bool {
+        guard !screen.isAlternate, !awaitingPrompt, !skipUntilReturn, typed.isEmpty else { return false }
+        guard let anchor else { return hasPromptAtCursor(screen) }
+        guard isShellPrompt(anchor), let line = read(anchor, screen: screen) else { return false }
+        return line.text.isEmpty && line.isAtEnd
+    }
+
+    /// The line on screen even while echo is still on its way. Only for checking that the
+    /// echo matches what was typed; `current` is what may be completed.
+    public func shown(screen: ScreenState) -> [String] {
+        guard !screen.isAlternate, !skipUntilReturn, let anchor, isShellPrompt(anchor),
+              let line = read(anchor, screen: screen), line.isAtEnd else { return [] }
+        var texts = [line.text]
+        // In the last column the cursor stays on the character just written.
+        if let row = screen.row(screen.cursorRow), screen.cursorColumn == row.cells.count - 1 {
+            texts.append(line.text + row.text(from: screen.cursorColumn, to: row.cells.count))
+        }
+        return texts
+    }
+
+    private func textBeforeCursor(_ screen: ScreenState) -> String {
+        screen.row(screen.cursorRow)?.text(from: 0, to: screen.cursorColumn) ?? ""
+    }
+
+    /// Whether what is left of the cursor looks like the shell asking for a command.
+    private func hasPromptAtCursor(_ screen: ScreenState) -> Bool {
+        guard let row = screen.row(screen.cursorRow),
+              Self.trimmingRightPrompt(row, from: screen.cursorColumn).allSatisfy({ $0 == " " }) else { return false }
+        if let mark, mark.row == screen.cursorRow, mark.column == screen.cursorColumn { return true }
+        let before = textBeforeCursor(screen)
+        guard isShellPrompt(Anchor(row: 0, column: 0, prompt: before, marked: false)),
+              let shape = Self.shape(before) else { return false }
+        // Stricter than for a line being typed, since output can stop anywhere: the prompt
+        // must end as the last one did, and "45%" is progress, not a prompt.
+        if shape.glyph == "%", before.dropLast(shape.spaced ? 2 : 1).last?.isNumber == true { return false }
+        if !shape.spaced, promptShape?.spaced != false { return false }
+        if let last = promptShape, shape.glyph != last.glyph, shape.glyph != "#" { return false }
+        return true
+    }
+
+    private static func shape(_ prompt: String) -> (glyph: Character, spaced: Bool)? {
+        var text = Substring(prompt)
+        while text.last == " " { text = text.dropLast() }
+        guard let last = text.last else { return nil }
+        return (text.hasPrefix("➜") ? "➜" : last, prompt.last == " ")
     }
 
     private static func resolve(_ p: Pending, screen: ScreenState) -> String? {

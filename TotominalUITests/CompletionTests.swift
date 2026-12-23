@@ -3,8 +3,8 @@ import XCTest
 final class CompletionTests: AppTestCase {
     func testRightArrowTakesTheGhostText() {
         launchPractice()
-        type("git sta")
-        expectGhost("tus")
+        type("git stat")
+        expectGhost("us")
         snapshot("completion-ghost-text")
         app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
         expectTerminal("$ git status")

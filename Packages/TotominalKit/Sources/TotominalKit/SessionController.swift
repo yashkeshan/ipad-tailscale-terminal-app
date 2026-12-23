@@ -25,6 +25,11 @@ public final class SessionController: Identifiable {
     public private(set) var completions: Completions = .empty
     /// Dimmed text to draw at the cursor.
     public private(set) var ghost = ""
+    /// Cells between the cursor and where the dimmed text goes, while typed characters
+    /// that it was trimmed by are still waiting for their echo.
+    public private(set) var ghostLead = 0
+    /// The shell's folder, when it says.
+    public private(set) var workingDirectory: String?
     /// The window title set by the program running in the terminal.
     public private(set) var terminalTitle = ""
     public private(set) var bannerText = ""
@@ -34,6 +39,10 @@ public final class SessionController: Identifiable {
     public private(set) var outputRevision = 0
 
     public var suggestionsEnabled = true {
+        didSet { refresh() }
+    }
+    /// Offer a next command on an empty line.
+    public var predictsNextCommand = true {
         didSet { refresh() }
     }
 
@@ -53,11 +62,22 @@ public final class SessionController: Identifiable {
     @ObservationIgnored private var probedCommandNames = false
     @ObservationIgnored private var awaitingEcho = false
     @ObservationIgnored private var completionLine = ""
+    /// Lines the screen may show while typed characters are on their way, oldest first.
+    @ObservationIgnored private var unechoed: [String] = []
+    @ObservationIgnored private var echoTask: Task<Void, Never>?
+    /// The last command line run in this connection, and what a line being run follows.
+    @ObservationIgnored private var lastCommand: String?
+    @ObservationIgnored private var runningAfter: String?
+    @ObservationIgnored private var runningIn: String?
     @ObservationIgnored private var hostKeyContinuation: CheckedContinuation<Bool, Never>?
     @ObservationIgnored private var pendingSize: TerminalSize?
     @ObservationIgnored private var sentSize: TerminalSize?
     @ObservationIgnored private var resizeTask: Task<Void, Never>?
     @ObservationIgnored private var hasConnected = false
+
+    /// How long typed characters may go without an echo before nothing is shown: a
+    /// password prompt echoes nothing.
+    static let echoWait = Duration.milliseconds(400)
 
     public init(
         id: UUID = UUID(), historyKey: String, history: HistoryStore,
@@ -83,6 +103,10 @@ public final class SessionController: Identifiable {
         probedCommandNames = false
         probing = nil
         awaitingEcho = false
+        lastCommand = nil
+        runningAfter = nil
+        runningIn = nil
+        workingDirectory = nil
         bannerText = ""
         bannerLinks = []
         clearSuggestions()
@@ -188,7 +212,7 @@ public final class SessionController: Identifiable {
         if let screen = surface.screenState(rows: nil) {
             let extra = tracker.rowsNeeded.flatMap { surface.screenState(rows: $0) }
             if let command = tracker.update(screen: screen, resolving: extra) {
-                history.record(command, host: historyKey)
+                lastCommand = history.record(command, host: historyKey, directory: runningIn, after: runningAfter)
             }
         }
         outputRevision &+= 1
@@ -200,8 +224,18 @@ public final class SessionController: Identifiable {
     /// Sends typed or pasted bytes to the shell.
     public func send(_ bytes: [UInt8]) {
         guard state == .connected, let transport, !bytes.isEmpty else { return }
-        if let screen = surface?.screenState(rows: nil) {
-            tracker.userSent(bytes, screen: screen)
+        // Nothing on the line changes, so nothing shown should either.
+        if LineTracker.isEmulatorReply(bytes) {
+            transport.write(bytes)
+            return
+        }
+        // What the screen should come to show, worked out before anything changes.
+        let next = lineAfterTyping(bytes)
+        if let screen = surface?.screenState(rows: nil), tracker.userSent(bytes, screen: screen) {
+            // Kept until the line can be read back from the screen.
+            runningAfter = lastCommand
+            runningIn = workingDirectory
+            lastCommand = nil
         }
         if bytes.contains(0x0D) || bytes.contains(0x0A) {
             // The command may change files or branches.
@@ -209,8 +243,52 @@ public final class SessionController: Identifiable {
             context.branches = [:]
         }
         awaitingEcho = true
-        clearSuggestions()
+        if let next {
+            keepSuggestions(expecting: next)
+        } else {
+            clearSuggestions()
+        }
         transport.write(bytes)
+    }
+
+    /// The line as it will be once these bytes are echoed, when that can be told: plain
+    /// text or one Backspace while suggestions are showing.
+    private func lineAfterTyping(_ bytes: [UInt8]) -> String? {
+        guard !ghost.isEmpty || !completions.suggestions.isEmpty else { return nil }
+        let line = unechoed.last ?? completionLine
+        if bytes == [0x7F] {
+            return line.isEmpty ? nil : String(line.dropLast())
+        }
+        guard let text = String(bytes: bytes, encoding: .utf8), ShellText.isSafeCandidate(text) else { return nil }
+        return line + text
+    }
+
+    /// Keeps the bar still until the echo arrives, and trims the dimmed text by what was
+    /// typed into it. Accepting waits for the echo.
+    private func keepSuggestions(expecting next: String) {
+        let line = unechoed.last ?? completionLine
+        let typed = next.hasPrefix(line) ? String(next.dropFirst(line.count)) : ""
+        if !typed.isEmpty, ghost.unicodeScalars.starts(with: typed.unicodeScalars) {
+            ghost = String(ghost.unicodeScalars.dropFirst(typed.unicodeScalars.count))
+            ghostLead += typed.count
+        } else {
+            ghost = ""
+            ghostLead = 0
+        }
+        if unechoed.isEmpty {
+            unechoed = [completionLine]
+            waitForEcho()
+        }
+        unechoed.append(next)
+    }
+
+    private func waitForEcho() {
+        echoTask?.cancel()
+        echoTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.echoWait)
+            guard !Task.isCancelled else { return }
+            self?.clearSuggestions()
+        }
     }
 
     public func resize(_ size: TerminalSize) {
@@ -237,11 +315,17 @@ public final class SessionController: Identifiable {
             cwd.report(title: text)
         case 7: cwd.report(url: text)
         case 133:
-            if text.hasPrefix("B") { tracker.promptMarked(row: row, column: column) }
+            if text.hasPrefix("B") {
+                tracker.promptMarked(row: row, column: column)
+                if let screen = surface?.screenState(rows: nil) { tracker.checkPrompt(screen: screen) }
+            }
         default: return
         }
         if context.workingDirectory != cwd.directory {
             context.workingDirectory = cwd.directory
+            workingDirectory = cwd.directory
+            refresh()
+        } else if code == 133 {
             refresh()
         }
     }
@@ -263,12 +347,54 @@ public final class SessionController: Identifiable {
         hostKeyContinuation = nil
     }
 
+    // MARK: The prompt
+
+    /// Whether closing would end something: a full screen program, or a line that was sent
+    /// with no prompt back yet. When it can't be told, the answer is yes.
+    public var isBusy: Bool {
+        // Read so that views update as output arrives.
+        _ = outputRevision
+        guard state == .connected else { return false }
+        guard let screen = surface?.screenState(rows: nil) else { return true }
+        return screen.isAlternate || tracker.awaitingPrompt
+    }
+
+    /// Connected and at a known empty prompt.
+    public var canInsert: Bool {
+        _ = outputRevision
+        guard state == .connected, !awaitingEcho, let screen = surface?.screenState(rows: nil) else { return false }
+        return tracker.isAtEmptyPrompt(screen: screen)
+    }
+
+    /// The text typed at the prompt, "" at an empty one, or nil when it isn't known.
+    public var currentText: String? {
+        if canInsert { return "" }
+        return currentLine()?.text
+    }
+
+    /// Puts a command on the empty command line. Return is never sent.
+    @discardableResult
+    public func insert(_ command: String) -> Bool {
+        guard canInsert, command.count <= HistoryStore.maximumCommandLength, ShellText.isSafeCandidate(command),
+              !DestructiveClassifier.isDestructive(command) else { return false }
+        send(Array(command.utf8))
+        return true
+    }
+
     // MARK: Suggestions
 
     private func clearSuggestions() {
         completionLine = ""
+        forgetEcho()
         if completions != .empty { completions = .empty }
         if !ghost.isEmpty { ghost = "" }
+    }
+
+    private func forgetEcho() {
+        echoTask?.cancel()
+        echoTask = nil
+        unechoed = []
+        if ghostLead != 0 { ghostLead = 0 }
     }
 
     private func currentLine() -> TrackedLine? {
@@ -276,13 +402,52 @@ public final class SessionController: Identifiable {
         return tracker.current(screen: screen)
     }
 
+    /// True while the screen is on its way to what was typed, so nothing should change.
+    private func isStillEchoing() -> Bool {
+        guard !unechoed.isEmpty, let screen = surface?.screenState(rows: nil) else { return false }
+        let shown = tracker.shown(screen: screen)
+        guard let index = unechoed.firstIndex(where: shown.contains) else { return false }
+        if index == unechoed.count - 1 { return false }
+        if index > 0 {
+            unechoed.removeFirst(index)
+            waitForEcho()
+        }
+        ghostLead = ghost.isEmpty ? 0 : max(0, unechoed[unechoed.count - 1].count - unechoed[0].count)
+        return true
+    }
+
     private func refresh() {
-        guard suggestionsEnabled, let line = currentLine(), line.isAtEnd else {
+        guard suggestionsEnabled, state == .connected else {
             clearSuggestions()
             return
         }
-        let result = engine.complete(line: line.text, history: history.entries(host: historyKey), context: context)
-        completionLine = line.text
+        if isStillEchoing() { return }
+        forgetEcho()
+        guard !awaitingEcho, let screen = surface?.screenState(rows: nil) else {
+            clearSuggestions()
+            return
+        }
+        let line: String
+        let result: Completions
+        if let typed = tracker.current(screen: screen), !typed.text.isEmpty {
+            guard typed.isAtEnd else {
+                clearSuggestions()
+                return
+            }
+            line = typed.text
+            result = engine.complete(
+                line: line, history: history.entries(host: historyKey), context: context, previous: lastCommand,
+                blocked: history.blocked(host: historyKey))
+        } else if predictsNextCommand, let lastCommand, tracker.isAtEmptyPrompt(screen: screen) {
+            line = ""
+            result = engine.predict(
+                after: lastCommand, history: history.entries(host: historyKey), context: context,
+                blocked: history.blocked(host: historyKey))
+        } else {
+            clearSuggestions()
+            return
+        }
+        completionLine = line
         if result != completions { completions = result }
         if result.ghost != ghost { ghost = result.ghost }
         if let need = result.needs.first { run(need) }
@@ -319,15 +484,53 @@ public final class SessionController: Identifiable {
         return accept(first)
     }
 
+    /// Accepts the dimmed text up to the end of its next word.
+    @discardableResult
+    public func acceptGhostWord() -> Bool {
+        guard !ghost.isEmpty, isConfirmed() else { return false }
+        let word = Self.firstWord(of: ghost)
+        guard ShellText.isSafeCandidate(word) else { return false }
+        send(Array(word.utf8))
+        return true
+    }
+
+    /// Leading spaces and the next word, ending before a space or after a "/".
+    static func firstWord(of text: String) -> String {
+        var word = ""
+        var started = false
+        var escaped = false
+        for character in text {
+            if character == " ", !escaped, started { break }
+            word.append(character)
+            if character != " " { started = true }
+            if character == "/", !escaped { break }
+            escaped = character == "\\" && !escaped
+        }
+        return word
+    }
+
+    /// The screen still shows the line the suggestions were made for.
+    private func isConfirmed() -> Bool {
+        guard unechoed.isEmpty else { return false }
+        if completionLine.isEmpty { return canInsert }
+        guard let line = currentLine(), line.isAtEnd else { return false }
+        return line.text == completionLine
+    }
+
     /// Types a suggestion. Return is never sent.
     @discardableResult
     public func accept(_ suggestion: Suggestion) -> Bool {
         // The screen may have moved on since the suggestion was drawn.
-        guard completions.suggestions.contains(suggestion), let line = currentLine(), line.isAtEnd,
-              line.text == completionLine else { return false }
+        guard completions.suggestions.contains(suggestion), isConfirmed() else { return false }
         let bytes = suggestion.keystrokes
         guard !bytes.isEmpty, !bytes.contains(0x0D), !bytes.contains(0x0A) else { return false }
         send(bytes)
         return true
+    }
+
+    /// "Don't suggest this": forgets a history line and never offers it again.
+    public func block(_ suggestion: Suggestion) {
+        history.block(suggestion.resultingLine, host: historyKey)
+        refresh()
     }
 }
