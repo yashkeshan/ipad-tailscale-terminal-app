@@ -243,6 +243,8 @@ final class SSHTests: AppTestCase {
         openHostForm()
         tap(app.buttons["Key"])
         tap(element("manage-keys"))
+        // An iPad's sheet is shorter than the page.
+        scrollTo(app.buttons["show-import"])
         tap(app.buttons["show-import"])
         fill("import-text", with: "ssh-ed25519 AAAA example")
         tap(app.buttons["import-key"])
