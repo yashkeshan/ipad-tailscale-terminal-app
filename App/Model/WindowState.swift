@@ -4,6 +4,20 @@ import Observation
 import SwiftUI
 import UIKit
 
+/// Something the user asked to close.
+enum CloseRequest: Equatable {
+    case pane(UUID)
+    case tab(UUID)
+    case window
+}
+
+/// A close that waits for the user to agree, with what to ask.
+struct PendingClose: Equatable {
+    let request: CloseRequest
+    let title: String
+    let message: String
+}
+
 /// The tabs, splits and transient panels of one window.
 @MainActor
 @Observable
@@ -20,6 +34,11 @@ final class WindowState {
     /// The guided setup, on the first run or when asked for.
     var showingSetup = false
     var editingHost: HostProfile?
+    var pendingClose: PendingClose?
+    /// Where the panes are drawn, for refusing splits that can't fit.
+    var paneArea: PaneRect?
+    /// One pane is shown at a time, so sizes don't limit splits.
+    var isCompact = false
     var columnVisibility = NavigationSplitViewVisibility.automatic
     var compactColumn = NavigationSplitViewColumn.detail
     @ObservationIgnored weak var scene: UIWindowScene?
@@ -34,10 +53,28 @@ final class WindowState {
         return model.session(for: pane)
     }
 
-    var canSplit: Bool {
-        guard let tab = workspace.selected else { return false }
-        return tab.root.panes.count < Workspace.maximumPanesPerTab
+    /// Whether something covers the terminal or has the keyboard.
+    var hasModal: Bool {
+        showingFind || hasSheet || pendingClose != nil
     }
+
+    private var hasSheet: Bool {
+        showingSettings || showingHelp || showingKeys || showingShortcuts || showingAssistant || showingSetup
+            || editingHost != nil
+    }
+
+    /// Gives the keyboard back to the terminal after a menu, dialog or close.
+    func refocus() {
+        Task { [weak self] in
+            // The menu or alert still has the focus while it goes away.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard let self, !self.hasModal, self.model?.settings.hasSeenOnboarding == true,
+                  let session = self.focusedSession, !session.needsPassword else { return }
+            session.focus()
+        }
+    }
+
+    // MARK: Opening and arranging
 
     func open(_ target: PaneTarget) {
         guard let model else { return }
@@ -45,26 +82,78 @@ final class WindowState {
         model.session(for: pane).connect()
     }
 
-    func split(_ axis: SplitAxis) {
-        guard let model, let pane = workspace.split(axis) else { return }
-        model.session(for: pane).connect()
+    func canSplit(_ axis: SplitAxis, pane: UUID? = nil) -> Bool {
+        guard let tab = workspace.selected, tab.root.panes.count < Workspace.maximumPanesPerTab else { return false }
+        guard !isCompact, let area = paneArea else { return true }
+        return workspace.canSplit(axis, in: area, pane: pane)
     }
 
-    func close(pane id: UUID) {
-        model?.end(id)
-        workspace.closePane(id)
+    /// Splits the focused pane, or `pane`. The new one connects to the same place unless
+    /// told otherwise.
+    func split(_ axis: SplitAxis, target: PaneTarget? = nil, from pane: UUID? = nil) {
+        guard let model, canSplit(axis, pane: pane) else { return }
+        if let pane { workspace.focus(pane: pane) }
+        guard let new = workspace.split(axis, target: target) else { return }
+        model.session(for: new).connect()
+        refocus()
+    }
+
+    func canArrange(_ arrangement: PaneArrangement) -> Bool {
+        guard let area = paneArea else { return true }
+        return workspace.canArrange(arrangement, in: area)
+    }
+
+    func arrange(_ arrangement: PaneArrangement) {
+        workspace.arrange(arrangement)
+        refocus()
+    }
+
+    func equalize(split: UUID?) {
+        workspace.equalize(split: split)
+        refocus()
+    }
+
+    func swapWithNext(_ id: UUID) {
+        guard let panes = workspace.selected?.root.panes,
+              let index = panes.firstIndex(where: { $0.id == id }) else { return }
+        workspace.swap(id, panes[(index + 1) % panes.count].id)
+        refocus()
+    }
+
+    func moveToNewTab(_ id: UUID) {
+        workspace.movePaneToNewTab(id)
         showingFind = false
+        refocus()
+    }
+
+    func toggleZoom(pane: UUID? = nil) {
+        guard let id = pane ?? workspace.focusedPane?.id else { return }
+        workspace.toggleZoom(pane: id)
+        refocus()
+    }
+
+    private func reopenClosedTab() {
+        guard let model else { return }
+        let panes = workspace.reopenClosedTab { target in
+            if case .host(let id) = target { return model.host(id) != nil }
+            return true
+        }
+        for pane in panes { model.session(for: pane).connect() }
+        refocus()
+    }
+
+    // MARK: Closing
+
+    func close(pane id: UUID) {
+        requestClose(.pane(id))
+    }
+
+    func close(tab id: UUID) {
+        requestClose(.tab(id))
     }
 
     func closeFocusedPane() {
         if let pane = workspace.focusedPane { close(pane: pane.id) }
-    }
-
-    func close(tab id: UUID) {
-        guard let tab = workspace.tabs.first(where: { $0.id == id }) else { return }
-        for pane in tab.root.panes { model?.end(pane.id) }
-        workspace.closeTab(id)
-        showingFind = false
     }
 
     func closeSelectedTab() {
@@ -72,9 +161,77 @@ final class WindowState {
     }
 
     func closeWindow() {
-        guard let scene else { return }
-        for pane in workspace.allPanes { model?.end(pane.id) }
-        UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
+        requestClose(.window)
+    }
+
+    /// Every way of closing comes through here, so that all of them ask alike.
+    func requestClose(_ request: CloseRequest) {
+        guard let model, pendingClose == nil else { return }
+        let panes: [Pane] = switch request {
+        case .pane(let id): workspace.allPanes.filter { $0.id == id }
+        case .tab(let id): workspace.tabs.first { $0.id == id }?.root.panes ?? []
+        case .window: workspace.allPanes
+        }
+        guard request == .window || !panes.isEmpty else { return }
+        let busy = panes.filter { model.sessions[$0.id]?.controller.isBusy == true }
+        let asks = switch model.settings.closeConfirmation {
+        case .always: !panes.isEmpty
+        case .whenBusy: !busy.isEmpty
+        case .never: false
+        }
+        guard asks else {
+            performClose(request)
+            return
+        }
+        // The question couldn't be shown under a sheet, so nothing is closed.
+        guard !hasSheet else { return }
+        pendingClose = question(request, panes: panes, busy: busy)
+    }
+
+    private func question(_ request: CloseRequest, panes: [Pane], busy: [Pane]) -> PendingClose {
+        guard let model else { return PendingClose(request: request, title: "Close?", message: "") }
+        func keepsRunning(_ pane: Pane) -> Bool {
+            if case .host(let id) = pane.target { return model.host(id)?.tmuxSession != nil }
+            return false
+        }
+        let tmux = "Your work keeps going in tmux."
+        if panes.count == 1, let pane = panes.first {
+            let name = pane.target == .practice ? "the practice shell" : model.title(of: pane.target)
+            let message = keepsRunning(pane) ? tmux
+                : busy.isEmpty ? "Its session ends." : "A program is still running."
+            return PendingClose(request: request, title: "Close \(name)?", message: message)
+        }
+        let title = request == .window
+            ? "Close the window and its \(panes.count) sessions?" : "Close \(panes.count) sessions?"
+        let inTmux = busy.filter(keepsRunning).count
+        let lost = busy.count - inTmux
+        var message: [String] = []
+        if lost > 0 { message.append(lost == 1 ? "1 is still running a program." : "\(lost) are still running programs.") }
+        if inTmux > 0 { message.append(tmux) }
+        return PendingClose(
+            request: request, title: title,
+            message: message.isEmpty ? "Their sessions end." : message.joined(separator: " "))
+    }
+
+    /// Closes without asking. Only for `requestClose` and the question it leads to.
+    func performClose(_ request: CloseRequest) {
+        pendingClose = nil
+        switch request {
+        case .pane(let id):
+            model?.end(id)
+            workspace.closePane(id)
+        case .tab(let id):
+            guard let tab = workspace.tabs.first(where: { $0.id == id }) else { return }
+            for pane in tab.root.panes { model?.end(pane.id) }
+            workspace.closeTab(id)
+        case .window:
+            guard let scene, UIDevice.current.userInterfaceIdiom != .phone else { return }
+            for pane in workspace.allPanes { model?.end(pane.id) }
+            UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
+            return
+        }
+        showingFind = false
+        refocus()
     }
 
     private func toggleSidebar() {
@@ -106,8 +263,8 @@ final class WindowState {
         case .closePane:
             if workspace.focusedPane == nil { closeWindow() } else { closeFocusedPane() }
         case .closeTab: closeSelectedTab()
-        case .reopenClosedTab: break
-        case .enlargePane: break
+        case .reopenClosedTab: reopenClosedTab()
+        case .enlargePane: toggleZoom()
         case .assistant:
             assistantQuery = ""
             showingAssistant = true

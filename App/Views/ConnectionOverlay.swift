@@ -55,12 +55,12 @@ struct ConnectionOverlay: View {
         .frame(maxWidth: 520)
         .foregroundStyle(Color(theme.text))
         .background(Color(theme.surface), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(theme.secondaryText).opacity(0.4)))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(theme.separator)))
         .padding(12)
     }
 
     private func cardBody<Content: View>(_ content: Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) { content }
+        VStack(alignment: .leading, spacing: 8) { content }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -74,7 +74,7 @@ struct ConnectionOverlay: View {
     }
 
     private func progress(_ title: String) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ProgressView()
             Text(title).font(.headline)
         }
@@ -113,8 +113,7 @@ struct ConnectionOverlay: View {
                 Button(action: submit) { ProminentLabel("Connect") }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("password-connect")
-                Button("Close") { window.close(pane: pane.id) }
-                    .buttonStyle(.bordered)
+                closeButton
             }
         }
     }
@@ -163,7 +162,22 @@ struct ConnectionOverlay: View {
                     Text("Only do this if you know why the server's key changed. You'll be shown the new fingerprint.")
                 }
         }
-        buttons("Reconnect")
+        buttons(retryTitle(reason))
+    }
+
+    /// A shell that ended is reconnected; anything that failed is tried again.
+    private func retryTitle(_ reason: DisconnectReason) -> String {
+        !PaneStatus.isFailure(reason) || reason == .connectionLost ? "Reconnect" : "Try Again"
+    }
+
+    /// Plain, so that each card has one main button.
+    private var closeButton: some View {
+        Button {
+            window.close(pane: pane.id)
+        } label: {
+            Text("Close").frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
     }
 
     private func buttons(_ title: String) -> some View {
@@ -175,8 +189,7 @@ struct ConnectionOverlay: View {
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("reconnect")
-            Button("Close") { window.close(pane: pane.id) }
-                .buttonStyle(.bordered)
+            closeButton
                 .accessibilityIdentifier("close-pane-card")
         }
     }
