@@ -55,6 +55,29 @@ import Testing
         #expect(offered(raw)?.command == expected)
     }
 
+    @Test(arguments: ["find . -type f -exec ls -l {} \";", "echo 'hi", "ls |", "make &&", "ls \\"])
+    func unfinishedLinesAreDropped(_ command: String) {
+        #expect(offered(command) == nil)
+    }
+
+    @Test(arguments: ["find . -exec ls -l {} \\;", "echo \"it's\"", "du -ah . | sort -rh | head -n 10", "npm start &"])
+    func finishedLinesStay(_ command: String) {
+        #expect(offered(command)?.command == command)
+    }
+
+    /// The model is told only the folder's name and sometimes makes a path out of it.
+    @Test(arguments: [
+        ("du -sh /spinner", "du -sh ."), ("find /spinner -type f", "find . -type f"),
+        ("ls -l \"/spinner\"", "ls -l \".\""), ("ls /spinner/src | wc -l", "ls ./src | wc -l"),
+        ("ls /spinners", "ls /spinners"), ("ls ~/projects/spinner", "ls ~/projects/spinner"),
+        ("ls /srv/spinner", "ls /srv/spinner"), ("rm -rf /spinner", "rm -rf /spinner"),
+    ])
+    func aGuessedPathToTheCurrentFolderBecomesADot(_ raw: String, _ expected: String) {
+        let answers = [(command: raw, explanation: "")]
+        #expect(AssistantFilter.offered(answers, folder: "spinner").first?.command == expected)
+        #expect(AssistantFilter.offered(answers).first?.command == raw)
+    }
+
     @Test func duplicatesAreOfferedOnceAndAtMostThree() {
         let answers = ["ls", "$ ls", "`ls`", "pwd", "bad\nline", "date", "uname"].map { (command: $0, explanation: "") }
         #expect(AssistantFilter.offered(answers).map(\.command) == ["ls", "pwd", "date"])

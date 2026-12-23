@@ -16,6 +16,7 @@ struct ComfortSettingsSection: View {
                 Text("Off").tag(ComfortMode.off)
             }
             .accessibilityIdentifier("comfort-mode")
+            .themedMenu()
             if model.settings.comfort != .off {
                 Slider(value: warmth, in: 0...1) {
                     Text("Warmth")

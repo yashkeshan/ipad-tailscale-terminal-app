@@ -16,6 +16,8 @@ struct AssistantView: View {
     @State private var answered = false
     @State private var request: Task<Void, Never>?
     @State private var note = ""
+    /// A command was typed and the sheet is on its way out, so it stays as it was.
+    @State private var used = false
     @FocusState private var typing: Bool
 
     private let commandModel = CommandModels.current
@@ -52,7 +54,7 @@ struct AssistantView: View {
 
     var body: some View {
         let found = matches
-        let reason = copyOnlyReason
+        let reason = used ? nil : copyOnlyReason
         // One filled button: the first command on screen, when it can be used.
         let first = (answers + found.pinned + found.history + found.catalogue).first
         let filled = reason == nil && first?.warning == nil ? first?.command : nil
@@ -187,7 +189,9 @@ struct AssistantView: View {
             do {
                 let found = try await commandModel.answers(to: question, folder: folder, system: system)
                 guard !Task.isCancelled else { return }
-                answers = AssistantFilter.offered(found)
+                // A path the user typed is theirs, not the model's guess.
+                let guessable = folder.flatMap { question.contains("/" + $0) ? nil : $0 }
+                answers = AssistantFilter.offered(found, folder: guessable)
                 answered = true
             } catch {
                 guard !Task.isCancelled else { return }
@@ -262,12 +266,14 @@ struct AssistantView: View {
     }
 
     private func use(_ command: String) {
+        guard !used else { return }
         // Asked again at the moment of the tap, since output may have arrived.
         guard copyOnlyReason == nil, session?.controller.insert(command) == true else {
             AppPasteboard.string = command
             note = "The command line isn't ready, so it was copied."
             return
         }
+        used = true
         window.showingAssistant = false
     }
 

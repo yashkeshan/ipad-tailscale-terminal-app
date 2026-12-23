@@ -31,6 +31,13 @@ struct OnboardingView: View {
     @State private var password = ""
     @State private var showsAdvanced = false
     @State private var problem: String?
+    @State private var legal: LegalPage?
+
+    private enum LegalPage: Identifiable {
+        case terms, privacy
+
+        var id: Self { self }
+    }
 
     private enum Step: Int, CaseIterable {
         case welcome, what, address, signIn
@@ -74,6 +81,11 @@ struct OnboardingView: View {
             Text(problem ?? "")
         }
     }
+
+    private static let agreement: AttributedString = {
+        let text = "By continuing you agree to the [Terms of Use](\(AppInfo.terms)). See also the [Privacy Policy](\(AppInfo.privacy))."
+        return (try? AttributedString(markdown: text)) ?? AttributedString(text)
+    }()
 
     // MARK: Frame
 
@@ -123,6 +135,31 @@ struct OnboardingView: View {
                     .font(.footnote)
                     .foregroundStyle(Color(theme.secondaryText))
                     .multilineTextAlignment(.center)
+                Text(Self.agreement)
+                    .font(.footnote)
+                    .foregroundStyle(Color(theme.secondaryText))
+                    .tint(Color(theme.accent))
+                    .multilineTextAlignment(.center)
+                    // The pages open here, so they can be read without a connection.
+                    .environment(\.openURL, OpenURLAction { url in
+                        legal = url == AppInfo.terms ? .terms : .privacy
+                        return .handled
+                    })
+            }
+            .sheet(item: $legal) { page in
+                NavigationStack {
+                    Group {
+                        switch page {
+                        case .terms: TermsView()
+                        case .privacy: PrivacyView()
+                        }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { legal = nil }.accessibilityIdentifier("legal-done")
+                        }
+                    }
+                }
             }
         case .what:
             mainButton("Continue", id: "setup-continue", enabled: draft != nil) { step = .address }
@@ -273,6 +310,7 @@ struct OnboardingView: View {
                         Text("Same as app").tag(String?.none)
                         ForEach(Themes.all) { Text($0.name).tag(String?.some($0.id)) }
                     }
+                    .themedMenu()
                 }
                 .padding(.top, 8)
             }
@@ -318,6 +356,7 @@ struct OnboardingView: View {
                 ForEach(model.keys.keys) { Text($0.name).tag(UUID?.some($0.id)) }
             }
             .accessibilityIdentifier("setup-key-picker")
+            .themedMenu()
         }
         if let key = model.keys.keys.first(where: { $0.id == selection.wrappedValue }) {
             Text("Run this once on the computer, before you connect:")

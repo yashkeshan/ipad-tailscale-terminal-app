@@ -119,8 +119,9 @@ class AppTestCase: XCTestCase {
 
     /// Down the page, then back up for something passed while the page was still moving.
     func scrollTo(_ element: XCUIElement) {
-        for turn in 0..<10 where !(element.exists && element.isHittable) {
-            if turn < 6 { app.swipeUp() } else { app.swipeDown(velocity: .slow) }
+        // Slowly, since a fast swipe flies past what it looks for.
+        for turn in 0..<20 where !(element.exists && element.isHittable) {
+            if turn < 10 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
     }

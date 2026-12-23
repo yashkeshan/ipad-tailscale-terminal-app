@@ -5,16 +5,28 @@ final class HomeScreenTests: AppTestCase {
         launch()
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        // An iPad can show the icon twice, on a page and among the Dock's recent apps.
-        let icons = springboard.icons.matching(identifier: "Totominal")
+        // Read in one go, since an icon that is still sliding in can be gone a moment later.
+        func places() -> [CGRect] {
+            guard let screen = try? springboard.snapshot() else { return [] }
+            var found: [CGRect] = []
+            var waiting: [any XCUIElementSnapshot] = [screen]
+            while let next = waiting.popLast() {
+                if next.elementType == .icon, next.identifier == "Totominal",
+                   !next.frame.isEmpty, screen.frame.contains(next.frame) {
+                    found.append(next.frame)
+                }
+                waiting += next.children
+            }
+            return found
+        }
         func appears() -> Bool {
             let deadline = Date().addingTimeInterval(8)
+            var before: [CGRect] = []
             repeat {
-                // One that is still sliding in has no point to tap, and asking is an error.
-                let onScreen = icons.allElementsBoundByIndex.filter {
-                    $0.exists && springboard.frame.contains($0.frame) && !$0.frame.isEmpty
-                }
-                if onScreen.contains(where: \.isHittable) { return true }
+                let now = places()
+                // Still in the same place, so it has stopped moving.
+                if now.contains(where: before.contains) { return true }
+                before = now
                 RunLoop.current.run(until: Date().addingTimeInterval(0.5))
             } while Date() < deadline
             return false
@@ -24,7 +36,7 @@ final class HomeScreenTests: AppTestCase {
             springboard.swipeLeft()
             found = appears()
         }
-        XCTAssertTrue(found, "no hittable icon; \(icons.count) matches")
+        XCTAssertTrue(found, "no icon on the Home Screen")
         snapshot("home-screen-icon")
     }
 }

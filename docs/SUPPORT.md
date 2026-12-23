@@ -1,6 +1,9 @@
 # Totominal support
 
-**Report a problem or ask a question:**
+**Ask for help privately:** use the
+[support form](https://www.yashkeshan.com/products/totominal/support), which reaches the developer.
+
+**Report a problem in the code:**
 [open an issue](https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues). Issues are
 public, so please leave out passwords, private keys and addresses you want to keep private.
 

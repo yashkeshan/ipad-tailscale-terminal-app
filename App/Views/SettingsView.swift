@@ -28,6 +28,7 @@ struct SettingsView: View {
                         Text("Block").tag(CursorShape.block)
                         Text("Underline").tag(CursorShape.underline)
                     }
+                    .themedMenu()
                 }
                 .themedRows()
                 ComfortSettingsSection()
@@ -79,9 +80,11 @@ struct SettingsView: View {
                         Text("Never").tag(KeyRowMode.never)
                     }
                     .accessibilityIdentifier("key-row-mode")
+                    .themedMenu()
                     Picker("Scrollback lines", selection: $model.settings.scrollbackLines) {
                         ForEach([1000, 5000, 10000, 50000], id: \.self) { Text("\($0)").tag($0) }
                     }
+                    .themedMenu()
                 }
                 .themedRows()
                 Section("Safety") {
@@ -91,6 +94,7 @@ struct SettingsView: View {
                         Text("Never").tag(CloseConfirmation.never)
                     }
                     .accessibilityIdentifier("close-confirmation")
+                    .themedMenu()
                     Toggle("Ask before pasting several lines", isOn: $model.settings.confirmMultilinePaste)
                         .accessibilityIdentifier("paste-toggle")
                     Toggle("Let computers copy to the clipboard", isOn: $model.settings.allowRemoteClipboard)
@@ -98,12 +102,17 @@ struct SettingsView: View {
                         .accessibilityIdentifier("known-hosts")
                 }
                 .themedRows()
-                Section("About") {
+                Section("Help") {
                     NavigationLink("Help") { HelpView() }.accessibilityIdentifier("help-link")
                     NavigationLink("Keyboard Shortcuts") { ShortcutsView() }.accessibilityIdentifier("shortcuts-link")
-                    NavigationLink("Privacy") { PrivacyView() }.accessibilityIdentifier("privacy-link")
-                    NavigationLink("About \(AppInfo.name)") { AboutView() }.accessibilityIdentifier("about-link")
+                    Link("Get Support", destination: AppInfo.support).accessibilityIdentifier("support-link")
+                }
+                .themedRows()
+                Section("About") {
+                    NavigationLink("Privacy Policy") { PrivacyView() }.accessibilityIdentifier("privacy-link")
+                    NavigationLink("Terms of Use") { TermsView() }.accessibilityIdentifier("terms-link")
                     NavigationLink("Acknowledgements") { AcknowledgementsView() }.accessibilityIdentifier("acknowledgements-link")
+                    NavigationLink("About \(AppInfo.name)") { AboutView() }.accessibilityIdentifier("about-link")
                 }
                 .themedRows()
             }

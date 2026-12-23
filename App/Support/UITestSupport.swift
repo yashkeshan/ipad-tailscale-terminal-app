@@ -111,10 +111,16 @@ enum UITestSupport {
 
     /// Stands in for Apple Intelligence, so that no test depends on the machine's model.
     static var commandModel: (any CommandModel)? {
-        guard isActive else { return nil }
+        guard isActive, !arguments.contains("-ui-test-own-intelligence") else { return nil }
         if arguments.contains("-ui-test-no-intelligence") { return FakeCommandModel(mode: .unavailable) }
         if arguments.contains("-ui-test-failing-intelligence") { return FakeCommandModel(mode: .fails) }
         return FakeCommandModel(mode: .answers)
+    }
+
+    /// A simulator shows its on-screen keyboard now and then even while a test presses keys.
+    /// With this the terminal looks as it does when a keyboard is attached to the iPad.
+    static var hasKeyboardAttached: Bool {
+        isActive && arguments.contains("-ui-test-keyboard-attached")
     }
 
     static func closeStaleWindows() {
@@ -127,7 +133,8 @@ enum UITestSupport {
         // XCTest counts UIKit's animations and sometimes misses the end of one. It then waits a
         // minute at every step for an app that is doing nothing. An iPhone's menus don't work
         // without animations, so there only the tests that need no menu ask for this.
-        if UIDevice.current.userInterfaceIdiom == .pad || arguments.contains("-ui-test-still") {
+        let still = UIDevice.current.userInterfaceIdiom == .pad && !arguments.contains("-ui-test-moving")
+        if still || arguments.contains("-ui-test-still") {
             UIView.setAnimationsEnabled(false)
         }
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }

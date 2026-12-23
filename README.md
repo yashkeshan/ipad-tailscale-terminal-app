@@ -45,7 +45,7 @@ To upload to App Store Connect, choose **Any iOS Device** as the destination, th
 - [How it is built](docs/ARCHITECTURE.md)
 - [What is tested, and what isn't](docs/TESTING.md)
 - [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
-- [Privacy](docs/PRIVACY.md) and [support](docs/SUPPORT.md)
+- [Privacy](docs/PRIVACY.md), [terms](docs/TERMS.md) and [support](docs/SUPPORT.md)
 
 ## Licence
 

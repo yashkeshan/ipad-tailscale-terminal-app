@@ -14,8 +14,10 @@ Check every claim here against the build you upload.
 | Primary category | Developer Tools |
 | Secondary category | Utilities |
 | Price | Free, no in-app purchases |
-| Support URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/SUPPORT.md |
-| Privacy policy URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/PRIVACY.md |
+| Support URL | https://www.yashkeshan.com/products/totominal/support |
+| Marketing URL | https://www.yashkeshan.com/products/totominal |
+| Privacy policy URL | https://www.yashkeshan.com/products/totominal/privacy |
+| Licence agreement | Apple's standard one (leave as is). The app's own terms, at https://www.yashkeshan.com/products/totominal/terms, add to it |
 
 ### Keywords
 
@@ -132,6 +134,18 @@ Apple accepts 1 to 10 per device size, with no transparency.
 
 Use only practice-shell content or made-up hosts.
 
+## App previews
+
+Up to three videos per device size, 15 to 30 seconds, showing only the app.
+
+| Device | Size in pixels | File |
+| --- | --- | --- |
+| iPad 13-inch | 1600 × 1200 | `build/promo/out/app-store-ipad.mp4` |
+| iPhone 6.9-inch | 886 × 1920 | `build/promo/out/app-store-iphone.mp4` |
+
+`scripts/record-promo.sh` films the app in a simulator and `scripts/edit-promo.py` cuts the
+films. The videos are not kept in this repository.
+
 ## Owner checklist
 
 1. Done: paid Apple Developer Program membership.
@@ -139,8 +153,8 @@ Use only practice-shell content or made-up hosts.
 3. Done: the bundle ID is registered and the app record exists.
 4. Check trademarks before you submit: search "Totominal", "Toto" and
    "Tototerminal" in classes 9 and 42, in every country that matters to you.
-5. Add contact details, such as an email address, to `docs/SUPPORT.md`. Apple says the support
-   page must lead to actual contact information, and public issues alone may not be enough.
+5. Publish the website's Totominal pages before you submit. App Store Connect and the app link to
+   its support, privacy and terms pages, and the support form there is how people reach you.
 6. Fill in the copyright line with your legal name, and your contact details for App Review.
 7. In Xcode, choose your team under Signing & Capabilities.
 8. Choose Any iOS Device, then Product > Archive, then Distribute App.

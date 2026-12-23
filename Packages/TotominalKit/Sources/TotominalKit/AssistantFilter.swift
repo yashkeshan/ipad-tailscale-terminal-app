@@ -23,11 +23,15 @@ public enum AssistantFilter {
     public static let maximumCommandLength = 400
     public static let maximumExplanationLength = 160
 
-    public static func offered(_ answers: [(command: String, explanation: String)]) -> [OfferedCommand] {
+    /// `folder` is the name the model was given for the folder the shell is in.
+    public static func offered(
+        _ answers: [(command: String, explanation: String)], folder: String? = nil
+    ) -> [OfferedCommand] {
         var seen: Set<String> = []
         var result: [OfferedCommand] = []
         for answer in answers {
-            guard result.count < maximumResults, let command = clean(answer.command),
+            guard result.count < maximumResults,
+                  let command = clean(answer.command).map({ staying(in: folder, $0) }),
                   seen.insert(command).inserted else { continue }
             result.append(OfferedCommand(
                 command: command, explanation: plainText(answer.explanation, limit: maximumExplanationLength),
@@ -57,8 +61,25 @@ public enum AssistantFilter {
         while text.hasPrefix("$ ") {
             text = String(text.dropFirst(2)).trimmingCharacters(in: .whitespaces)
         }
-        guard isShowable(text), text != "$", !text.hasPrefix("#"), !text.hasPrefix("```") else { return nil }
+        guard isShowable(text), isFinished(text), text != "$", !text.hasPrefix("#"), !text.hasPrefix("```")
+        else { return nil }
         return text
+    }
+
+    /// Whether the shell would run the line, rather than wait for the rest of it.
+    static func isFinished(_ command: String) -> Bool {
+        CommandLexer.lex(command).current.quote == .none && !command.hasSuffix("|") && !command.hasSuffix("&&")
+            && !(command.hasSuffix("\\") && !command.hasSuffix("\\\\"))
+    }
+
+    /// The model knows the current folder only by name, so a path that starts at `/name` is a
+    /// guess. The shell is already there, so `.` is what was meant. A destructive line keeps the
+    /// wrong path, which does nothing, rather than gaining the right one.
+    static func staying(in folder: String?, _ command: String) -> String {
+        guard let folder, !folder.isEmpty, !DestructiveClassifier.isDestructive(command) else { return command }
+        let name = NSRegularExpression.escapedPattern(for: folder)
+        return command.replacingOccurrences(
+            of: "(?<=^|[\\s\"'=])/\(name)(?=$|[/\\s\"';|&)])", with: ".", options: .regularExpression)
     }
 
     /// Whether a line may be shown as a command at all.

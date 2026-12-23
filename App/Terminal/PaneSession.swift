@@ -62,6 +62,9 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
         view.terminalDelegate = self
         view.inputAccessoryView = nil
+        #if DEBUG
+        if UITestSupport.hasKeyboardAttached { view.inputView = UIView() }
+        #endif
         view.accessibilityIdentifier = "terminal"
         view.onAcceptGhost = { [weak self] in
             guard let self, self.ghostEnabled else { return false }

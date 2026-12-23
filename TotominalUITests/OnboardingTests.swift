@@ -18,6 +18,19 @@ final class OnboardingTests: AppTestCase {
         expectTerminal("guest@practice")
     }
 
+    func testTheTermsCanBeReadBeforeStarting() {
+        firstRun()
+        tap(app.links["Terms of Use"].firstMatch)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Suggestions can be wrong"))
+            .firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["legal-done"])
+        tap(app.links["Privacy Policy"].firstMatch)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "No data collected"))
+            .firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["legal-done"])
+        XCTAssertTrue(app.buttons["onboarding-setup"].isHittable)
+    }
+
     func testSkipAddsNothing() {
         firstRun()
         tap(app.buttons["onboarding-done"])

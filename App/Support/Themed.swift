@@ -29,6 +29,15 @@ struct ThemedRows: ViewModifier {
     }
 }
 
+/// A menu keeps the colour it was first shown in, so another theme needs a new one.
+struct ThemedMenu: ViewModifier {
+    @Environment(\.appTheme) private var theme
+
+    func body(content: Content) -> some View {
+        content.id(theme.id)
+    }
+}
+
 /// The text of a button filled with the accent colour.
 struct ProminentLabel: View {
     @Environment(\.appTheme) private var theme
@@ -46,4 +55,5 @@ struct ProminentLabel: View {
 extension View {
     func themedPage() -> some View { modifier(ThemedPage()) }
     func themedRows() -> some View { modifier(ThemedRows()) }
+    func themedMenu() -> some View { modifier(ThemedMenu()) }
 }

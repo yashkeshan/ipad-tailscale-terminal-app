@@ -1,9 +1,9 @@
 # Totominal privacy policy
 
-Effective 22 December 2026
+Effective 23 December 2026
 
 Totominal is an SSH terminal for iPad and iPhone. It has no accounts, analytics, advertising
-or tracking. **The developer collects no data from the app.**
+or tracking. **The developer, Yash Keshan, collects no data from the app.**
 
 ## What stays on your device
 
@@ -40,6 +40,13 @@ and ask for them, and Shortcuts can list your pinned commands. Turning it off re
 Delete computers, keys and pinned commands in the app, and clear history in Settings. If you
 delete the app, the system may keep its Keychain items. Totominal erases any left over if you install it again.
 
+## If you ask for support
+
+The [support form](https://www.yashkeshan.com/products/totominal/support) on the website sends what you
+type, with your email address, to the developer, who uses it only to help you. The website's
+[privacy page](https://www.yashkeshan.com/privacy) says how long it is kept and how to have it
+deleted. Issues on GitHub are public.
+
 ## Apple
 
 If you have chosen to share analytics with app developers in your device settings, Apple may
@@ -51,6 +58,7 @@ The app is a general-purpose tool and collects no data from anyone, including ch
 
 ## Changes and questions
 
-Changes to this policy are published on this page, and its history is public in this
-repository. For questions, [open an issue](https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues).
-Issues are public, so please don't include passwords, keys or private addresses.
+Changes to this policy are published on
+[the website](https://www.yashkeshan.com/products/totominal/privacy) with a new date, and its
+history is public in this repository. For questions, use the
+[support form](https://www.yashkeshan.com/products/totominal/support).

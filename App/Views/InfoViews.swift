@@ -4,7 +4,7 @@ import SwiftUI
 private struct TextPage: View {
     let title: String
     let sections: [(String, String)]
-    var link: (title: String, url: URL)?
+    var links: [(title: String, url: URL)] = []
     var action: (title: String, run: @MainActor () -> Void)?
 
     var body: some View {
@@ -22,9 +22,9 @@ private struct TextPage: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if let link {
+                ForEach(links, id: \.url) { link in
                     Link(link.title, destination: link.url)
-                        .accessibilityIdentifier("page-link")
+                        .accessibilityIdentifier("page-link-\(link.url.lastPathComponent)")
                 }
             }
             .padding()
@@ -62,23 +62,45 @@ struct HelpView: View {
             ("Practice shell", "A simulated shell that runs entirely on this device, for trying features without a computer. Nothing you type there is executed. Type help to see its commands."),
             ("Keyboard", Self.keyboardSummary),
             ("When the device sleeps", "The system suspends apps in the background, which drops connections. Turn on Resume with tmux for a computer to keep work running there."),
-        ], action: guidedSetup.map { ("Guided setup", $0.start) })
+        ], links: [("Get support", AppInfo.support)], action: guidedSetup.map { ("Guided setup", $0.start) })
     }
 }
 
-/// The same text as docs/PRIVACY.md.
+/// The same text as docs/PRIVACY.md and the website.
 struct PrivacyView: View {
     var body: some View {
-        TextPage(title: "Privacy", sections: [
-            ("No data collected", "Totominal is an SSH terminal for iPad and iPhone. It has no accounts, analytics, advertising or tracking. The developer collects no data from the app."),
+        TextPage(title: "Privacy Policy", sections: [
+            ("No data collected", "Totominal is an SSH terminal for iPad and iPhone. It has no accounts, analytics, advertising or tracking. The developer, Yash Keshan, collects no data from the app.\n\nEffective 23 December 2026."),
             ("What stays on your device", "Computers, settings, open tabs, trusted server keys, command history and pinned commands are stored in the app's private storage. They are included in your device backups. Nothing is synced between devices, and scrollback isn't saved.\n\nPrivate keys, and passwords you choose to save, are kept in the system Keychain. They can be read only on this device while it is unlocked, and are not synced to iCloud.\n\nCommand history helps the app suggest commands. Lines that look like they contain a password, token or other secret are left out, as are destructive commands. No filter is perfect, so you can clear the history at any time in Settings."),
             ("What leaves your device", "Only the SSH connections you make to the computers you add. To suggest file names, commands and Git branches, the app lists them on that computer over the same connection. The results are not sent anywhere else.\n\nIf a computer shows a web link and you tap it, the link opens in your browser.\n\nYour network or VPN provider, and the computers you connect to, have their own policies."),
             ("Apple Intelligence and Siri", "The command assistant uses Apple's model on this device only. It is given your question and, when known, the current folder's name and the kind of system, never terminal output, passwords or addresses. If Siri and Spotlight is on, the system is told the names of your computers so you can find and ask for them, and Shortcuts can list your pinned commands. Turning it off removes them."),
             ("Removing your data", "Delete computers, keys and pinned commands in the app, and clear history in Settings. If you delete the app, the system may keep its Keychain items. Totominal erases any left over if you install it again."),
+            ("If you ask for support", "The support form on the website sends what you type, with your email address, to the developer, who uses it only to help you. The website's privacy page says how long it is kept and how to have it deleted. Issues on GitHub are public."),
             ("Apple", "If you have chosen to share analytics with app developers in your device settings, Apple may give the developer crash reports and usage statistics. Apple's privacy policy covers these."),
             ("Children", "The app is a general-purpose tool and collects no data from anyone, including children."),
-            ("Changes and questions", "Changes to this policy are published with the source code, where its history is public. For questions, open an issue. Issues are public, so please don't include passwords, keys or private addresses."),
-        ], link: ("Questions", URL(string: "https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues")!))
+            ("Changes and questions", "Changes to this policy are published on the website with a new date. For questions, use the support form there."),
+        ], links: [("Privacy policy on the web", AppInfo.privacy), ("Get support", AppInfo.support)])
+    }
+}
+
+/// The same text as docs/TERMS.md and the website.
+struct TermsView: View {
+    var body: some View {
+        TextPage(title: "Terms of Use", sections: [
+            ("In short", "By using Totominal you agree to these terms. They are between you and Yash Keshan, the developer.\n\nEffective 23 December 2026."),
+            ("Your licence", "If you got Totominal from the App Store, Apple's standard licence for apps applies. These terms add to it, and where they differ, Apple's licence applies.\n\nThe source code is public under the MIT License, which covers what you may do with the code. The licences of the code and themes built in are under Acknowledgements."),
+            ("Your computers", "Connect only to computers that you own or have permission to use, and follow the rules that apply to them. You are responsible for the commands you run and for what they do. Keep backups of anything you can't afford to lose."),
+            ("Suggestions can be wrong", "Suggested commands come from your history, built-in lists and, where available, Apple Intelligence. They can be wrong or wrong for your computer. Totominal never presses Return for you: read a command before you run it. A warning about a risky command is a help, not a guarantee, and a missing warning doesn't mean a command is safe."),
+            ("Keys and passwords", "Keep your device locked and up to date. Check a computer's fingerprint before you trust it. Private keys stay on the device they were made on and can't be recovered, so keep another way to sign in."),
+            ("Connections", "Totominal doesn't provide a network, a VPN or a computer to connect to. Your network, VPN and hosting providers have their own terms. The system can end connections when the app is in the background, so don't rely on Totominal alone where a dropped connection could cause harm."),
+            ("No warranty", "Totominal is provided as is, without warranties of any kind, as far as the law allows."),
+            ("Liability", "As far as the law allows, the developer is not liable for lost data, lost profits, interruptions or indirect losses from using Totominal, or for more than you paid for it. Nothing here limits rights that can't be limited by law, such as your rights as a consumer, or liability for fraud, or for death or injury caused by negligence."),
+            ("Lawful use", "Don't use Totominal to break the law or to get into computers without permission. It contains encryption, so follow the export and sanctions laws that apply to you."),
+            ("Names", "Totominal is an independent app, not made by, affiliated with or endorsed by Tailscale Inc. or Apple Inc. Tailscale is a trademark of Tailscale Inc. Apple, iPad, iPhone, Mac and Siri are trademarks of Apple Inc. Other names belong to their owners."),
+            ("Changes and questions", "If these terms change, the new version is published on the website with a new date. If part of them can't be enforced, the rest still applies. For questions, use the support form on the website."),
+        ], links: [
+            ("Terms on the web", AppInfo.terms), ("Apple's standard licence", AppInfo.appleLicence), ("Get support", AppInfo.support),
+        ])
     }
 }
 
@@ -93,9 +115,10 @@ struct AboutView: View {
     var body: some View {
         TextPage(title: "About", sections: [
             (AppInfo.name, "An open source SSH terminal for iPad and iPhone. Version \(version)."),
-            ("Source code", "github.com/yashkeshan/ipad-tailscale-terminal-app, under the MIT License."),
-            ("Trademarks", "This app is not made by or affiliated with Tailscale."),
-        ])
+            ("Developer", "Made by Yash Keshan, an independent developer."),
+            ("Source code", "Public under the MIT License."),
+            ("Trademarks", "Totominal is not made by, affiliated with or endorsed by Tailscale Inc. or Apple Inc. All names belong to their owners."),
+        ], links: [("Website", AppInfo.website), ("Get support", AppInfo.support), ("Source code", AppInfo.source)])
     }
 }
 

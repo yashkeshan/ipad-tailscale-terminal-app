@@ -94,6 +94,7 @@ struct HostEditorView: View {
                             }
                         }
                         .accessibilityIdentifier("host-key-picker")
+                        .themedMenu()
                         NavigationLink("Manage Keys") { KeyListView() }
                             .accessibilityIdentifier("manage-keys")
                     case .none:
@@ -120,6 +121,7 @@ struct HostEditorView: View {
                         }
                     }
                     .accessibilityIdentifier("host-theme")
+                    .themedMenu()
                 }
                 .themedRows()
             }

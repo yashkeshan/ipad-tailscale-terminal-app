@@ -34,8 +34,19 @@ struct AppleIntelligenceModel: CommandModel {
     private static let instructions = """
         You suggest shell commands for someone using an SSH terminal. Answer with up to three \
         commands that do what is asked, each on one line, with a one sentence explanation. \
-        Prefer commands that only read. Never include passwords or keys. If no command fits, \
-        give none.
+        The commands run in the current folder, so write "." for it, never a path to it. \
+        Prefer short, common commands that only read. Never include passwords or keys. If no \
+        command fits, give none.
+        Commands that work well for some tasks:
+        Largest files: du -ah . | sort -rh | head -n 10
+        Files changed today: find . -type f -mtime -1
+        Search inside files: grep -rn "text" .
+        Free disk space: df -h
+        What uses a port: lsof -i :8080
+        Busiest programs: ps aux | sort -nrk 3 | head -n 10
+        Follow a log: tail -f app.log
+        Graphics card: nvidia-smi
+        Local AI models: ollama list
         """
 
     var availability: AssistantAvailability {
@@ -63,7 +74,7 @@ struct AppleIntelligenceModel: CommandModel {
         -> [(command: String, explanation: String)]
     {
         var prompt = "Task: \(question.prefix(500))"
-        if let folder { prompt += "\nName of the current folder: \(folder)" }
+        if let folder { prompt += "\nThe shell is already in a folder named \"\(folder)\"." }
         if let system { prompt += "\nSystem: \(system)" }
         let session = LanguageModelSession(instructions: Self.instructions)
         let response = try await session.respond(
