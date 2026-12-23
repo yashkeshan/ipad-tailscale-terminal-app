@@ -47,6 +47,25 @@ final class TestLog {
     }
 }
 
+/// Fixed, harmless answers. The second is dressed up, to show that answers are cleaned.
+struct FakeCommandModel: CommandModel {
+    enum Mode { case answers, unavailable, fails }
+    struct Failure: Error {}
+
+    let mode: Mode
+
+    var availability: AssistantAvailability {
+        mode == .unavailable ? .unavailable("Apple Intelligence is turned off.") : .available
+    }
+
+    func answers(to question: String, folder: String?, system: String?) async throws
+        -> [(command: String, explanation: String)]
+    {
+        if mode == .fails { throw Failure() }
+        return [("echo from-the-assistant", "Prints a line of text"), ("`$ pwd`", "Shows the current folder")]
+    }
+}
+
 /// Hooks for the UI tests. Compiled only into debug builds.
 @MainActor
 enum UITestSupport {
@@ -83,6 +102,14 @@ enum UITestSupport {
         return nil
     }
 
+    /// Stands in for Apple Intelligence, so that no test depends on the machine's model.
+    static var commandModel: (any CommandModel)? {
+        guard isActive else { return nil }
+        if arguments.contains("-ui-test-no-intelligence") { return FakeCommandModel(mode: .unavailable) }
+        if arguments.contains("-ui-test-failing-intelligence") { return FakeCommandModel(mode: .fails) }
+        return FakeCommandModel(mode: .answers)
+    }
+
     static func closeStaleWindows() {
         for session in UIApplication.shared.openSessions where session.scene == nil {
             UIApplication.shared.requestSceneSessionDestruction(session, options: nil, errorHandler: nil)
@@ -92,6 +119,13 @@ enum UITestSupport {
     static func configure(_ model: AppModel) {
         if arguments.contains("-ui-test-skip-onboarding") { model.settings.hasSeenOnboarding = true }
         if arguments.contains("-ui-test-key-row") { model.settings.keyRow = .always }
+        // Colours stay the same at any time of day, unless a test asks for warmth.
+        model.settings.comfort = .off
+        if let index = arguments.firstIndex(of: "-ui-test-warmth"), index + 1 < arguments.count,
+           let warmth = Double(arguments[index + 1]) {
+            model.settings.comfort = .always
+            model.settings.warmth = min(1, max(0, warmth))
+        }
         if arguments.contains("-ui-test-sample-hosts") {
             // Made-up computers for screenshots.
             for (name, address) in [("studio", "studio.tail0000.ts.net"), ("spark", "100.64.0.10"), ("homelab", "homelab.local")] {

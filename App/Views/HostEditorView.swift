@@ -56,7 +56,7 @@ struct HostEditorView: View {
             Form {
                 Section("Computer") {
                     field("Name (optional)", text: $host.name, id: "host-name")
-                    field("Host name or IP address", text: $host.hostname, id: "host-address")
+                    field("Address, such as studio.local", text: $host.hostname, id: "host-address")
                         .keyboardType(.URL)
                     field("Port", text: $port, id: "host-port")
                         .keyboardType(.numbersAndPunctuation)
@@ -104,7 +104,7 @@ struct HostEditorView: View {
                 }
                 .themedRows()
                 Section {
-                    Picker("Theme for this host", selection: $host.themeID) {
+                    Picker("Theme for this computer", selection: $host.themeID) {
                         Text("Same as app").tag(String?.none)
                         ForEach(Themes.all) { theme in
                             Text(theme.name).tag(String?.some(theme.id))
@@ -123,7 +123,7 @@ struct HostEditorView: View {
             } message: {
                 Text(saveProblem ?? "")
             }
-            .navigationTitle(model.host(host.id) == nil ? "New Host" : "Edit Host")
+            .navigationTitle(model.host(host.id) == nil ? "New Computer" : "Edit Computer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

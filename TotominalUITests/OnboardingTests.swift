@@ -1,0 +1,87 @@
+import XCTest
+
+/// The guided setup. Addresses end in `.invalid`, which never resolves, so nothing is reached.
+final class OnboardingTests: AppTestCase {
+    private func firstRun(_ arguments: [String] = []) {
+        launch(arguments, skipOnboarding: false)
+        XCTAssertTrue(app.buttons["onboarding-practice"].waitForExistence(timeout: 20))
+    }
+
+    private func showSidebarOnAPhone() {
+        if isPhone { tap(app.navigationBars.buttons.firstMatch) }
+    }
+
+    func testJustLookAroundOpensThePracticeShell() {
+        firstRun()
+        snapshot("setup-welcome")
+        tap(app.buttons["onboarding-practice"])
+        expectTerminal("guest@practice")
+    }
+
+    func testSkipAddsNothing() {
+        firstRun()
+        tap(app.buttons["onboarding-done"])
+        XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 20))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "start-host-")).count, 0)
+    }
+
+    func testAMacIsSetUpInFourSteps() {
+        firstRun()
+        tap(app.buttons["onboarding-setup"])
+        let next = app.buttons["setup-continue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertFalse(next.isEnabled, "nothing is chosen yet")
+        tap(app.buttons["setup-mac"])
+        snapshot("setup-what")
+        tap(next)
+        XCTAssertFalse(app.buttons["setup-continue"].isEnabled)
+        fill("setup-address", with: "studio.invalid")
+        fill("setup-user", with: "me")
+        snapshot("setup-where")
+        tap(app.buttons["setup-continue"])
+        fill("setup-password", with: "not-a-real-password")
+        XCTAssertTrue(app.buttons["onboarding-done"].exists, "Skip is always there")
+        tap(app.buttons["setup-connect"])
+        // The computer is named after its address and opened in a tab.
+        XCTAssertTrue(app.buttons["tab-0"].waitForExistence(timeout: 30))
+        showSidebarOnAPhone()
+        XCTAssertTrue(app.buttons["host-studio"].waitForExistence(timeout: 20))
+    }
+
+    func testAKeyCanBeMadeAndBackGoesBack() {
+        firstRun()
+        tap(app.buttons["onboarding-setup"])
+        tap(app.buttons["setup-workstation"])
+        let copy = app.buttons.matching(identifier: "setup-copy").firstMatch
+        tap(copy)
+        wait(for: copy, "label == %@", "Copied")
+        tap(app.buttons["setup-continue"])
+        fill("setup-address", with: "spark.invalid")
+        fill("setup-user", with: "me")
+        tap(app.buttons["setup-continue"])
+        let connect = app.buttons["setup-connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        XCTAssertFalse(connect.isEnabled, "no key yet")
+        tap(app.buttons["setup-create-key"])
+        XCTAssertTrue(app.buttons.matching(identifier: "setup-copy").firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(connect.isEnabled)
+        snapshot("setup-key")
+        tap(app.buttons["setup-back"])
+        XCTAssertTrue(element("setup-address").waitForExistence(timeout: 10))
+    }
+
+    func testSetupCanBeRepeatedFromTheSidebarAndHelp() {
+        launch()
+        XCTAssertTrue(app.buttons["open-practice"].waitForExistence(timeout: 30))
+        showSidebarOnAPhone()
+        tap(app.buttons["guided-setup"])
+        XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
+        tap(app.buttons["onboarding-done"])
+        tap(app.buttons["sidebar-practice"])
+        expectTerminal("guest@practice")
+        tap(app.buttons["more"])
+        tap(app.buttons["Help"])
+        tap(app.buttons["help-guided-setup"])
+        XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
+    }
+}

@@ -9,6 +9,10 @@ struct RootView: View {
     @State private var window = WindowState()
     @SceneStorage("workspace") private var savedWorkspace = Data()
     @State private var restored = false
+    @State private var windowID = UUID()
+    /// Setup was asked for from a sheet, and starts once that has gone.
+    @State private var setupPending = false
+    private var router: IntentRouter { IntentRouter.shared }
 
     var body: some View {
         @Bindable var window = window
@@ -28,9 +32,9 @@ struct RootView: View {
         }
         .background(WindowStyle(style: windowStyle(theme)) { [weak window] in window?.scene = $0 })
         .focusedSceneValue(\.windowState, window)
-        .sheet(isPresented: $window.showingSettings) { SettingsView() }
+        .sheet(isPresented: $window.showingSettings, onDismiss: startPendingSetup) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
-        .sheet(isPresented: $window.showingHelp) {
+        .sheet(isPresented: $window.showingHelp, onDismiss: startPendingSetup) {
             NavigationStack {
                 HelpView().toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -49,10 +53,18 @@ struct RootView: View {
             }
         }
         .sheet(item: $window.editingHost) { HostEditorView(host: $0) }
+        .sheet(isPresented: $window.showingAssistant) {
+            AssistantView(window: window)
+                .presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: onboarding) {
-            OnboardingView(openPractice: { window.open(.practice) }) {
-                model.settings.hasSeenOnboarding = true
-            }
+            OnboardingView(
+                firstRun: !model.settings.hasSeenOnboarding,
+                openPractice: {
+                    window.open(.practice)
+                    window.compactColumn = .detail
+                },
+                connect: connect, finish: finishSetup)
             .interactiveDismissDisabled()
         }
         .alert("Totominal", isPresented: noticeShown) {
@@ -62,6 +74,7 @@ struct RootView: View {
         }
         // Outside the sheets, so that they get it too.
         .environment(\.appTheme, chrome)
+        .environment(\.startGuidedSetup, startSetup)
         .onAppear(perform: restore)
         .onChange(of: model.storageReady) { restore() }
         .onReceive(NotificationCenter.default.publisher(
@@ -80,8 +93,101 @@ struct RootView: View {
             if phase == .active {
                 model.enteredForeground()
                 model.reloadUnreadableStorage()
+                router.becameFront(windowID)
+                takeRequest()
             }
         }
+        .onChange(of: router.pending) { takeRequest() }
+        .onReceive(NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)) { note in
+            if let scene = window.scene, (note.object as? UIWindow)?.windowScene === scene {
+                router.becameFront(windowID)
+            }
+        }
+        .onDisappear { router.closed(windowID) }
+    }
+
+    // MARK: Guided setup
+
+    private func startSetup() {
+        if window.showingHelp || window.showingSettings {
+            setupPending = true
+            window.showingHelp = false
+            window.showingSettings = false
+        } else {
+            window.showingSetup = true
+        }
+    }
+
+    private func startPendingSetup() {
+        guard setupPending else { return }
+        setupPending = false
+        window.showingSetup = true
+    }
+
+    private func finishSetup() {
+        model.settings.hasSeenOnboarding = true
+        window.showingSetup = false
+    }
+
+    private func connect(_ host: HostProfile, password: String) {
+        window.open(.host(host.id))
+        window.compactColumn = .detail
+        // Given to the new pane, so that it isn't asked for twice.
+        if !password.isEmpty { window.focusedSession?.connect(password: password, save: host.savePassword) }
+    }
+
+    // MARK: Siri, Spotlight and Shortcuts
+
+    private var coveringSheet: Bool {
+        window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
+            || window.editingHost != nil || window.showingSetup || !model.settings.hasSeenOnboarding
+    }
+
+    private func takeRequest() {
+        guard restored, scenePhase == .active, let request = router.take(for: windowID) else { return }
+        let wasCovered = coveringSheet
+        // Someone who asked for something specific doesn't need the welcome first.
+        finishSetup()
+        window.showingSettings = false
+        window.showingKeys = false
+        window.showingHelp = false
+        window.showingShortcuts = false
+        window.editingHost = nil
+        Task {
+            // One sheet has to leave before another can arrive.
+            if wasCovered { try? await Task.sleep(for: .milliseconds(600)) }
+            perform(request)
+        }
+    }
+
+    private func perform(_ request: IntentRequest) {
+        switch request {
+        case .connect(let id):
+            guard model.host(id) != nil else { return }
+            openFromIntent(.host(id))
+        case .practice:
+            openFromIntent(.practice)
+        case .suggest(let words):
+            window.assistantQuery = words
+            window.showingAssistant = true
+        case .typePinned(let commandID, let hostID):
+            guard model.host(hostID) != nil,
+                  let pinned = model.pinned.first(where: { $0.id == commandID }),
+                  PinnedStore.problem(with: pinned.command) == nil else {
+                model.tell("That computer or pinned command is no longer saved.")
+                return
+            }
+            openFromIntent(.host(hostID))
+            if let session = window.focusedSession { PinnedTyping.start(pinned.command, in: session, model: model) }
+        }
+    }
+
+    private func openFromIntent(_ target: PaneTarget) {
+        window.showingAssistant = false
+        window.open(target)
+        window.compactColumn = .detail
+        // The system already knows about this one.
+        if let pane = window.workspace.focusedPane { model.connectsByItself(pane.id) }
     }
 
     private func windowStyle(_ theme: AppTheme) -> UIUserInterfaceStyle {
@@ -95,6 +201,7 @@ struct RootView: View {
     /// Waits for any sheet to close, since an alert can't be shown over one from here.
     private var noticeShown: Binding<Bool> {
         let covered = window.showingSettings || window.showingKeys || window.showingHelp || window.showingShortcuts
+            || window.showingAssistant || window.showingSetup
             || window.editingHost != nil || !model.settings.hasSeenOnboarding
         return Binding(get: { !covered && !model.notices.isEmpty }, set: { if !$0 { model.dismissNotice() } })
     }
@@ -107,7 +214,9 @@ struct RootView: View {
     }
 
     private var onboarding: Binding<Bool> {
-        Binding(get: { !model.settings.hasSeenOnboarding }, set: { if !$0 { model.settings.hasSeenOnboarding = true } })
+        Binding(
+            get: { !model.settings.hasSeenOnboarding || window.showingSetup },
+            set: { if !$0 { finishSetup() } })
     }
 
     private func restore() {
@@ -131,8 +240,10 @@ struct RootView: View {
             if pane.target == .practice {
                 model.session(for: pane).connect()
             } else if model.settings.reconnectOnLaunch {
+                model.connectsByItself(pane.id)
                 model.session(for: pane).connectIfNothingToAsk()
             }
         }
+        takeRequest()
     }
 }

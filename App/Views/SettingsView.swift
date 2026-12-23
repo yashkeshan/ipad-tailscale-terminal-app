@@ -30,6 +30,7 @@ struct SettingsView: View {
                     }
                 }
                 .themedRows()
+                ComfortSettingsSection()
                 Section {
                     Toggle("Reconnect when \(AppInfo.name) opens", isOn: $model.settings.reconnectOnLaunch)
                         .accessibilityIdentifier("reconnect-toggle")
@@ -44,11 +45,31 @@ struct SettingsView: View {
                         .accessibilityIdentifier("ghost-toggle")
                     Toggle("Suggestion bar", isOn: $model.settings.suggestionBarEnabled)
                         .accessibilityIdentifier("bar-toggle")
+                    Toggle("Suggest the next command", isOn: $model.settings.predictsNextCommand)
+                        .accessibilityIdentifier("predicts-toggle")
                     Button(historyCleared ? "History cleared" : "Clear Command History") {
                         model.history.clear()
                         historyCleared = true
                     }
                     .accessibilityIdentifier("clear-history")
+                }
+                .themedRows()
+                Section {
+                    NavigationLink("Pinned Commands") { PinnedCommandsView() }
+                        .accessibilityIdentifier("pinned-link")
+                    LabeledContent("Apple Intelligence", value: intelligenceStatus)
+                        .accessibilityIdentifier("intelligence-status")
+                } header: {
+                    Text("Command assistant")
+                } footer: {
+                    Text(intelligenceDetail)
+                }
+                .themedRows()
+                Section {
+                    Toggle("Siri and Spotlight", isOn: $model.settings.sharesWithSiri)
+                        .accessibilityIdentifier("siri-toggle")
+                } footer: {
+                    Text("Lets Siri, Spotlight and Shortcuts know the names of your computers, never their addresses or your user names. Computers without a name are left out.")
                 }
                 .themedRows()
                 Section("Keyboard and terminal") {
@@ -64,6 +85,12 @@ struct SettingsView: View {
                 }
                 .themedRows()
                 Section("Safety") {
+                    Picker("Ask before closing", selection: $model.settings.closeConfirmation) {
+                        Text("When busy").tag(CloseConfirmation.whenBusy)
+                        Text("Always").tag(CloseConfirmation.always)
+                        Text("Never").tag(CloseConfirmation.never)
+                    }
+                    .accessibilityIdentifier("close-confirmation")
                     Toggle("Ask before pasting several lines", isOn: $model.settings.confirmMultilinePaste)
                         .accessibilityIdentifier("paste-toggle")
                     Toggle("Let computers copy to the clipboard", isOn: $model.settings.allowRemoteClipboard)
@@ -93,6 +120,17 @@ struct SettingsView: View {
         }
     }
 
+    private var intelligenceStatus: String {
+        CommandModels.current.availability == .available ? "Ready" : "Not available"
+    }
+
+    private var intelligenceDetail: String {
+        switch CommandModels.current.availability {
+        case .available: "Turns a description into commands, on this device only."
+        case .unavailable(let why): "\(why) The assistant still searches your commands."
+        }
+    }
+
     private func themeLink(_ title: String, selection: Binding<String>, id: String) -> some View {
         NavigationLink {
             ThemeGallery(selection: selection)
@@ -101,6 +139,40 @@ struct SettingsView: View {
             LabeledContent(title, value: Themes.theme(id: selection.wrappedValue).name)
         }
         .accessibilityIdentifier(id)
+    }
+}
+
+private struct PinnedCommandsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+    @State private var problem = ""
+
+    var body: some View {
+        List {
+            if model.pinned.isEmpty {
+                Text("No pinned commands yet. Open the command assistant and tap the pin beside one.")
+                    .themedRows()
+            }
+            ForEach(model.pinned) { pinned in
+                Text(pinned.command)
+                    .font(.body.monospaced())
+                    .swipeActions {
+                        Button("Unpin", role: .destructive) { problem = model.unpin(pinned.command) ?? "" }
+                    }
+                    .contextMenu {
+                        Button("Copy", systemImage: "doc.on.doc") { AppPasteboard.string = pinned.command }
+                        Button("Unpin", systemImage: "pin.slash", role: .destructive) {
+                            problem = model.unpin(pinned.command) ?? ""
+                        }
+                    }
+                    .themedRows()
+            }
+            if !problem.isEmpty {
+                Text(problem).foregroundStyle(Color(theme.danger)).themedRows()
+            }
+        }
+        .themedPage()
+        .navigationTitle("Pinned Commands")
     }
 }
 
