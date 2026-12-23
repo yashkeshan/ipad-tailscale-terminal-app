@@ -39,8 +39,21 @@ final class AppearanceTests: AppTestCase {
         tap(app.buttons["settings-done"])
         // On a phone the host list is behind the back button.
         if isPhone { tap(app.navigationBars.buttons.firstMatch) }
-        expectPageColour(0x282A36, not: 0xFBF4E7, of: "host-list", share: 0.15)
+        // An iPad's sidebar has the shade of a card, to stand apart from the terminal.
+        expectPageColour(isPhone ? 0x282A36 : 0x373843, not: 0xFBF4E7, of: "host-list", share: 0.15)
         snapshot("theme-host-list")
+    }
+
+    /// The colours are those of the two Totominal themes at full warmth.
+    func testEveningColoursWarmTheWholeApp() {
+        for (mode, base, warm) in [("light", 0xFBF4E7, 0xF6E7D1), ("dark", 0x122231, 0x221A15)] {
+            launchPractice(["-ui-test-\(mode)", "-ui-test-warmth", "1"])
+            expectBackground(warm)
+            snapshot("evening-\(mode)")
+            openSettings()
+            expectPageColour(warm, not: base, of: "settings-form", share: 0.1)
+            snapshot("evening-settings-\(mode)")
+        }
     }
 
     func testLargeTextKeepsControlsUsable() {

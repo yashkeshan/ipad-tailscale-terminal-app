@@ -66,9 +66,10 @@ final class PersistenceTests: AppTestCase {
         shows("tmux-name", "work")
         shows("host-theme", "Dracula")
         snapshot("host-after-relaunch")
-        app.swipeDown()
-        app.swipeDown()
+        if !element("host-user").isHittable { app.swipeDown() }
         replace("host-user", with: "edited")
+        // With changes to lose, a swipe doesn't close the form.
+        app.navigationBars["Edit Computer"].swipeDown()
         tap(app.buttons["save-host"])
 
         app.terminate()

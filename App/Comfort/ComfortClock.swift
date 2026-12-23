@@ -7,6 +7,7 @@ import UIKit
 @MainActor
 @Observable
 final class ComfortClock {
+    private let _$observationRegistrar = LateNotice()
     /// From 0 by day to 1 late at night, in steps too small to see.
     private(set) var evening: Double = 0
     /// Increase Contrast keeps every theme as designed.

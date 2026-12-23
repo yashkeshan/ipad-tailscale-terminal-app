@@ -91,4 +91,13 @@ scheme = ET.parse(root / "Totominal.xcodeproj/xcshareddata/xcschemes/Totominal.x
 for reference in scheme.iter("BuildableReference"):
     if reference.get("BlueprintIdentifier") not in objects:
         raise SystemExit(f"scheme refers to unknown target {reference.get('BlueprintName')}")
+# Without this line SwiftUI can draw the value from before a change (docs/ARCHITECTURE.md).
+notice = "private let _$observationRegistrar = LateNotice()"
+for folder in ("App", "Packages/TotominalKit/Sources"):
+    for path in sorted((root / folder).rglob("*.swift")):
+        if path.name == "LateNotice.swift":
+            continue
+        text = path.read_text()
+        if len(re.findall(r"^\s*@Observable\b", text, re.M)) != text.count(notice):
+            raise SystemExit(f"{path.relative_to(root)}: every @Observable class needs `{notice}`")
 print(f"project ok: {len(objects)} objects")

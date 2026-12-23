@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 @Observable
 final class TestLog {
+    private let _$observationRegistrar = LateNotice()
     static let shared = TestLog()
     private(set) var events: [String] = []
     private(set) var primes = 0

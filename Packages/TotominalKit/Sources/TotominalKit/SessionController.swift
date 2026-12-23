@@ -15,6 +15,7 @@ public protocol TerminalSurface: AnyObject {
 @MainActor
 @Observable
 public final class SessionController: Identifiable {
+    private let _$observationRegistrar = LateNotice()
     public typealias TransportFactory = @MainActor (_ decideHostKey: @escaping HostKeyDecider) throws -> any TerminalTransport
 
     public nonisolated let id: UUID

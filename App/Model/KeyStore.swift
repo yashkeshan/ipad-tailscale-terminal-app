@@ -18,6 +18,7 @@ enum KeyStoreError: LocalizedError {
 @MainActor
 @Observable
 final class KeyStore {
+    private let _$observationRegistrar = LateNotice()
     private(set) var keys: [SavedKey]
     @ObservationIgnored private let file: JSONFile<Entries<SavedKey>>
     @ObservationIgnored private let keychain: Keychain

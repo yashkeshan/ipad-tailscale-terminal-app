@@ -5,6 +5,7 @@ struct HostEditorView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appTheme) private var theme
+    private let original: HostProfile
     @State private var host: HostProfile
     @State private var port: String
     @State private var password = ""
@@ -19,6 +20,7 @@ struct HostEditorView: View {
     }
 
     init(host: HostProfile) {
+        original = host
         _host = State(initialValue: host)
         _port = State(initialValue: HostProfile.portText(host.port))
         switch host.auth {
@@ -122,6 +124,8 @@ struct HostEditorView: View {
                 .themedRows()
             }
             .themedPage()
+            // A swipe must not throw away what was typed. Cancel still does.
+            .interactiveDismissDisabled(result != original || !password.isEmpty)
             .alert("Not saved", isPresented: Binding(get: { saveProblem != nil }, set: { if !$0 { saveProblem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {

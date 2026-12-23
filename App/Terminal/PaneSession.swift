@@ -15,6 +15,7 @@ enum ShortcutHold {
 @MainActor
 @Observable
 final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
+    private let _$observationRegistrar = LateNotice()
     nonisolated let id: UUID
     let target: PaneTarget
     let controller: SessionController

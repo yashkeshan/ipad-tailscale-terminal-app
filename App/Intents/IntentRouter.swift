@@ -1,3 +1,4 @@
+import TotominalKit
 import Foundation
 import Observation
 
@@ -14,6 +15,7 @@ enum IntentRequest: Equatable {
 @MainActor
 @Observable
 final class IntentRouter {
+    private let _$observationRegistrar = LateNotice()
     static let shared = IntentRouter()
 
     @ObservationIgnored weak var model: AppModel?

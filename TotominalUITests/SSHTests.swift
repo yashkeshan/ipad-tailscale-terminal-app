@@ -54,6 +54,8 @@ final class SSHTests: AppTestCase {
 
     private func saveAndOpen(_ name: String) {
         tap(app.buttons["save-host"])
+        // A tap while the form is still sliding away is lost.
+        XCTAssertTrue(app.buttons["save-host"].waitForNonExistence(timeout: 10))
         tap(app.buttons["start-host-\(name)"])
     }
 

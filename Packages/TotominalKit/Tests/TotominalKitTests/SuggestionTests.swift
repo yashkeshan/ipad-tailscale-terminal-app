@@ -79,6 +79,10 @@ private func temporaryFile() -> URL {
         #expect(complete("cat r", listings: ["~": ["readme"]]).ghost == "")
         #expect(complete("cat re", listings: ["~": ["readme"]]).ghost == "adme")
         #expect(complete("cat re", listings: ["~": ["readme", "recipe"]]).ghost == "")
+        // Used once, but the only file that fits says the same.
+        #expect(complete("cat re", [entry("cat readme", 1)], listings: ["~": ["readme"]]).ghost == "adme")
+        #expect(complete("cat re", [entry("cat readme", 1)], listings: ["~": ["readme", "recipe"]]).ghost == "")
+        #expect(complete("cat re", [entry("cat readme now", 1)], listings: ["~": ["readme"]]).ghost == "adme")
     }
 
     @Test func aLineUsedOnceIsDimmedOnlyWhereItWasUsed() {

@@ -9,6 +9,7 @@ import UIKit
 @MainActor
 @Observable
 final class AppModel {
+    private let _$observationRegistrar = LateNotice()
     var settings: AppSettings {
         didSet {
             guard settings != oldValue else { return }

@@ -27,6 +27,19 @@ secret or disguised, and destructive commands can only be copied. `SessionContro
 types only at an empty prompt and never sends Return. Siri requests go through `IntentRouter`
 to the front window and use the same path.
 
+## Redrawing
+
+`@Observable` tells SwiftUI that a value is about to change, before it has. SwiftUI sometimes
+redraws at that very moment, reads the old value, and never draws the new one: a tapped computer
+opened while the screen stayed on "No open sessions". `LateNotice` tells it after the change
+instead, so every `@Observable` class declares
+
+```swift
+private let _$observationRegistrar = LateNotice()
+```
+
+`scripts/lint-project.py` fails when one doesn't.
+
 ## Comfort
 
 `ComfortSchedule` works out sunset from the time zone's city and the date, with no location.

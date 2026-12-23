@@ -201,14 +201,16 @@ public struct CompletionEngine: Sendable {
     ) -> Bool {
         guard first.isPrefix, first.deleteCount == 0, !first.insertion.isEmpty,
               !DestructiveClassifier.isDestructive(first.resultingLine) else { return false }
+        // Every word or file that fits, beside the lines used before.
+        let words = Set(ranked.filter { $0.tier == 0 && $0.suggestion.kind != .history }.map(\.suggestion.resultingLine))
+        let isOnlyWord = line.count >= 2 && current.value.count >= 2 && words == [first.resultingLine]
         if first.kind == .history {
             guard let entry = history.first(where: { $0.command == first.resultingLine }) else { return false }
             if line.count == 1 { return entry.count >= 3 }
-            return entry.count >= 2 || context.workingDirectory.map { entry.directories[$0, default: 0] > 0 } == true
+            return entry.count >= 2 || isOnlyWord
+                || context.workingDirectory.map { entry.directories[$0, default: 0] > 0 } == true
         }
-        guard line.count >= 2, current.value.count >= 2 else { return false }
-        let words = ranked.filter { $0.tier == 0 && $0.suggestion.kind != .history }
-        return Set(words.map(\.suggestion.resultingLine)).count == 1
+        return isOnlyWord
     }
 
     private func addHistory(

@@ -22,6 +22,7 @@ struct PendingClose: Equatable {
 @MainActor
 @Observable
 final class WindowState {
+    private let _$observationRegistrar = LateNotice()
     var workspace = Workspace()
     var showingSettings = false
     var showingHelp = false
