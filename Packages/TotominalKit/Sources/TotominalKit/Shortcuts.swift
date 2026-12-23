@@ -166,6 +166,16 @@ public enum Shortcuts {
         all.first { $0.command == command }!
     }
 
+    /// The command for a key pressed without Command. The terminal view would send such a
+    /// key to the shell before the system looked for a shortcut, so it asks here first.
+    public static func withoutCommand(
+        _ key: KeyCombination.Key, _ modifiers: KeyCombination.Modifiers
+    ) -> ShortcutCommand? {
+        let pressed = KeyCombination(key, modifiers)
+        guard !modifiers.contains(.command) else { return nil }
+        return all.first { $0.keys == pressed || $0.alternates.contains(pressed) }?.command
+    }
+
     public static func inMenu(_ menu: ShortcutMenu) -> [Shortcut] {
         all.filter { $0.menu == menu }
     }

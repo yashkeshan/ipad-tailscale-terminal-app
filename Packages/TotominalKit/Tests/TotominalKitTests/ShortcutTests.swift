@@ -42,6 +42,21 @@ import Testing
         #expect(!every.contains(KeyCombination("?")))
     }
 
+    @Test func onlyControlTabIsTakenFromTheShell() {
+        #expect(Shortcuts.withoutCommand(.tab, .control) == .nextTab)
+        #expect(Shortcuts.withoutCommand(.tab, [.control, .shift]) == .previousTab)
+        #expect(Shortcuts.withoutCommand(.tab, []) == nil)
+        #expect(Shortcuts.withoutCommand(.tab, .shift) == nil)
+        #expect(Shortcuts.withoutCommand(.character("t"), .command) == nil)
+        let others: [KeyCombination.Key] = "abcdefghijklmnopqrstuvwxyz0123456789[]\\/-=,.;'` "
+            .map { .character($0) } + [.left, .right, .up, .down, .delete]
+        for key in others {
+            for modifiers: KeyCombination.Modifiers in [[], .shift, .control, .option, [.control, .shift]] {
+                #expect(Shortcuts.withoutCommand(key, modifiers) == nil, "\(key) \(modifiers)")
+            }
+        }
+    }
+
     @Test func symbolsFollowApplesOrder() {
         #expect(KeyCombination("s", [.command, .control]).symbols == "⌃⌘S")
         #expect(KeyCombination(.up, [.command, .shift]).symbols == "⇧⌘↑")

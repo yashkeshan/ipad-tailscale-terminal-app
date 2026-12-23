@@ -51,11 +51,6 @@ final class KeyboardTests: AppTestCase {
         press(.rightArrow)
         type("-end\n")
         expectTerminal("\nstart-end")
-        type("thrown-away")
-        primeHardwareKeyboard()
-        press(.delete)
-        run("echo kept")
-        expectTerminal("\nkept")
         type("half")
         primeHardwareKeyboard()
         press(".")
@@ -64,6 +59,27 @@ final class KeyboardTests: AppTestCase {
         primeHardwareKeyboard()
         press("c", .control)
         expectTerminal("$ more^C")
+    }
+
+    /// ⌘⌫ on its own, because XCUITest may press Command and never send ⌫. It skips only
+    /// if the key never reached the app; if it did and the line stayed, it fails.
+    func testDeleteToStartOfLineKey() throws {
+        launchPractice()
+        type("thrown-away")
+        primeHardwareKeyboard()
+        app.typeKey("\u{8}", modifierFlags: .command)
+        // 42 is the HID code of ⌫.
+        let arrived = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "down key=42 "), object: keyLog)
+        if XCTWaiter.wait(for: [arrived], timeout: 5) != .completed {
+            let attachment = XCTAttachment(string: keyLog.label)
+            attachment.name = "keys-seen-by-the-app"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            throw XCTSkip("XCUITest never sent ⌫ to the app. Check ⌘⌫ with a physical keyboard.")
+        }
+        run("echo kept")
+        expectTerminal("\nkept")
     }
 
     func testScrollingKeys() {

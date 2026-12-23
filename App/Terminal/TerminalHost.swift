@@ -61,6 +61,34 @@ final class TerminalContainer: UIView {
         return tableKeyCommands
     }
 
+    /// Runs the shortcut for a key without Command, if there is one. The terminal view asks
+    /// before SwiftTerm, which would send the key to the shell and pass nothing on.
+    func runShortcut(for key: UIKey) -> Bool {
+        let flags = key.modifierFlags
+        guard !flags.contains(.command), let onShortcut else { return false }
+        let pressed: KeyCombination.Key
+        switch key.keyCode {
+        case .keyboardTab: pressed = .tab
+        case .keyboardLeftArrow: pressed = .left
+        case .keyboardRightArrow: pressed = .right
+        case .keyboardUpArrow: pressed = .up
+        case .keyboardDownArrow: pressed = .down
+        case .keyboardDeleteOrBackspace: pressed = .delete
+        default:
+            let characters = key.charactersIgnoringModifiers.lowercased()
+            guard characters.count == 1, let character = characters.first else { return false }
+            pressed = .character(character)
+        }
+        // Caps Lock and the number pad flag don't change which shortcut it is.
+        var modifiers = KeyCombination.Modifiers()
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.alternate) { modifiers.insert(.option) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        guard let command = Shortcuts.withoutCommand(pressed, modifiers) else { return false }
+        onShortcut(command)
+        return true
+    }
+
     #if DEBUG
     @objc private func primed() {
         TestLog.shared.prime()

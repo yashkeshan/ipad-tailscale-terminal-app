@@ -58,6 +58,11 @@ final class PaneTerminalView: TerminalView {
         TestLog.shared.presses(presses, "down")
         #endif
         onCommandHeld?(onlyCommand)
+        // ⌃Tab and the like: SwiftTerm would keep them, so the shortcut would never run.
+        if presses.count == 1, let key = presses.first?.key,
+           (superview as? TerminalContainer)?.runShortcut(for: key) == true {
+            return
+        }
         // Command keys belong to the app. A program that turns on the kitty keyboard
         // protocol would otherwise receive them, so SwiftTerm is skipped then, and only then.
         if !keyboardEnhancementFlags.isEmpty, presses.allSatisfy(Self.isCommandPress) {
