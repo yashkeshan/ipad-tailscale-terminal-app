@@ -12,24 +12,25 @@ Don't put addresses, user names or passwords in this file, because the repositor
 | Date | |
 | iPad model and iPadOS version | |
 | Keyboard model | |
-| Commit tested (`git rev-parse --short HEAD`) | |
+| Version and build, shown in TestFlight | |
 
 ## Before you start
 
-You need the iPad with iPadOS 26 or later, a keyboard with a ⌘ key, a USB cable, and the Mac
-with Xcode signed in.
+You need the iPad with iPadOS 26 or later and a keyboard with a ⌘ key.
 
-1. Connect the iPad to the Mac with the cable. If asked, tap **Trust** on the iPad.
-2. On the Mac, open `Totominal.xcodeproj` in Xcode.
-3. Choose the **Totominal** scheme and your iPad at the top of the window.
-4. In the project's **Signing & Capabilities** tab, choose your team for the **Totominal** target.
-   This changes the project file on your Mac only. Don't commit it.
-5. On the iPad, turn on **Settings > Privacy & Security > Developer Mode** if Xcode asks for it.
-   The iPad restarts.
-6. In Xcode, choose **Product > Run**. Totominal opens on the iPad.
-7. In Xcode, choose **Product > Stop**, then open Totominal from the Home Screen. That way you
-   test it as a user would.
-8. Connect the keyboard and check that it types in Notes.
+**With TestFlight (easiest)**
+
+1. In App Store Connect, open **Totominal > TestFlight** and wait until the build has finished
+   processing. Answer the encryption question if it asks.
+2. Under **Internal Testing**, create a group, add yourself and add the build.
+3. Install Apple's **TestFlight** app on the iPad, sign in, and install Totominal from it.
+
+**With Xcode**, if there is no TestFlight build: connect the iPad to the Mac with a cable, open
+`Totominal.xcodeproj`, choose your team under **Signing & Capabilities** (don't commit that
+change), choose your iPad and press **Run**. Then press **Stop** and open the app from the Home
+Screen. Turn on **Settings > Privacy & Security > Developer Mode** on the iPad if Xcode asks.
+
+Then connect the keyboard and check that it types in Notes.
 
 ## Part 1: The keys the simulator couldn't settle
 
