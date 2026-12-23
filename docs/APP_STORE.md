@@ -123,10 +123,10 @@ Use only practice-shell content or made-up hosts.
 
 1. Done: paid Apple Developer Program membership.
 2. Accept the latest agreement in App Store Connect, if it asks.
-3. Done: bundle ID registered, and app record created by the owner (22 December 2026).
-   Don't remove the app record: that would give up the name.
-4. Check trademarks. A US filing for "Totominal Studio" (serial 90461385, branding services)
-   exists; it was found by a web search and its record has not been read.
+3. Register the bundle ID and create the app record. Neither exists yet under this name. The
+   bundle ID can't be changed once a build is uploaded.
+4. Check trademarks before you create the record: search "Totominal", "Toto" and
+   "Tototerminal" in classes 9 and 42, in every country that matters to you.
 5. Add contact details, such as an email address, to `docs/SUPPORT.md`. Apple says the support
    page must lead to actual contact information, and public issues alone may not be enough.
 6. Fill in the copyright line with your legal name, and your contact details for App Review.

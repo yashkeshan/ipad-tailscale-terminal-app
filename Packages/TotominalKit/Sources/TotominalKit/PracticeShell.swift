@@ -7,7 +7,7 @@ public struct PracticeShell: Sendable {
     public static let user = "guest"
     public static let hostName = "practice"
     static let home = "/home/guest"
-    static let repository = "/home/guest/projects/lantern"
+    static let repository = "/home/guest/projects/spinner"
 
     public static let commandNames = [
         "cat", "cd", "clear", "colors", "date", "docker", "echo", "exit", "git", "help", "history",
@@ -30,7 +30,7 @@ public struct PracticeShell: Sendable {
     private var directory = PracticeShell.home
     private var directories: Set<String>
     private var files: [String: String]
-    private var branches = ["main", "feature/night-light", "fix/blink-rate"]
+    private var branches = ["main", "feature/smooth-spin", "fix/wobble-off"]
     private var branch = "main"
     private var history: [String] = []
     private var historyIndex: Int?
@@ -48,16 +48,16 @@ public struct PracticeShell: Sendable {
             "\(Self.home)/README.txt": """
             Welcome to the practice shell.
             Everything here is simulated on this device. No server, no network.
-            Try: help, ls, cd projects/lantern, git status, ollama list, colors, top
+            Try: help, ls, cd projects/spinner, git status, ollama list, colors, top
             """,
             "\(Self.home)/notes.md": "# Notes\n- A top stands up while it spins.\n",
             "\(Self.home)/.profile": "export LANG=en_US.UTF-8\n",
-            "\(Self.repository)/README.md": "# lantern\nA pretend project for trying git completion.\n",
-            "\(Self.repository)/main.py": "print(\"hello from the lantern\")\n",
+            "\(Self.repository)/README.md": "# spinner\nA pretend project for trying git completion.\n",
+            "\(Self.repository)/main.py": "print(\"hello from the spinner\")\n",
             "\(Self.repository)/requirements.txt": "httpx\n",
-            "\(Self.repository)/src/glow.py": "GLOW = \"amber\"\n",
+            "\(Self.repository)/src/spin.py": "SPEED = \"fast\"\n",
             "\(Self.home)/models/Modelfile": "FROM llama3.2\n",
-            "\(Self.home)/Documents/night log.txt": "Night 1: warm, still, many lights.\n",
+            "\(Self.home)/Documents/spin log.txt": "Spin 1: 42 seconds, a slow wobble at the end.\n",
         ]
     }
 
@@ -393,7 +393,7 @@ public struct PracticeShell: Sendable {
               seq date uname whoami hostname
               history clear exit
               git status|branch|log|switch
-                (in ~/projects/lantern)
+                (in ~/projects/spinner)
               ollama list|ps|run <model>
               nvidia-smi   docker ps
               colors  unicode  password-demo
@@ -520,7 +520,7 @@ public struct PracticeShell: Sendable {
                 let shade = cell * 240 / max(1, cells - 1)
                 return "\u{1b}[48;2;\(255 - shade);\(shade);160m "
             }.joined() + "\u{1b}[0m\r\n"
-        case "unicode": print("Wide: 蛍 ほたる\nEmoji: ✨ 🔦 🌙\nBox: ┌─┬─┐ │ └─┴─┘\nAccents: é ñ ø")
+        case "unicode": print("Wide: 独 ほたる\nEmoji: ✨ 🔦 🌙\nBox: ┌─┬─┐ │ └─┴─┘\nAccents: é ñ ø")
         case "password-demo":
             out += "Password (not shown or saved): "
             mode = .password
@@ -540,7 +540,7 @@ public struct PracticeShell: Sendable {
             out += text.replacingOccurrences(of: "\n", with: "\r\n") + "\r\n"
         }
         guard isInRepository(directory) else {
-            print("fatal: not a git repository (try: cd ~/projects/lantern)")
+            print("fatal: not a git repository (try: cd ~/projects/spinner)")
             return
         }
         let operands = args.filter { !$0.hasPrefix("-") }
@@ -549,7 +549,7 @@ public struct PracticeShell: Sendable {
         case "branch":
             print(branches.map { $0 == branch ? "* \u{1b}[32m\($0)\u{1b}[0m" : "  \($0)" }.joined(separator: "\n"))
         case "log":
-            print("\u{1b}[33m9f3c2ab\u{1b}[0m Light the lantern\n\u{1b}[33m41d8e07\u{1b}[0m Count the blinks\n\u{1b}[33mc0a51f3\u{1b}[0m First flight")
+            print("\u{1b}[33m9f3c2ab\u{1b}[0m Spin the top\n\u{1b}[33m41d8e07\u{1b}[0m Count the turns\n\u{1b}[33mc0a51f3\u{1b}[0m First spin")
         case "switch", "checkout":
             if let target = operands.dropFirst().first, branches.contains(target) {
                 branch = target

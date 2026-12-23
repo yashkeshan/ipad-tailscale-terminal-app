@@ -53,9 +53,9 @@ import Testing
 
     @Test func splitMultibyteInputIsReassembled() {
         var (surface, shell) = start()
-        let bytes = Array("echo 蛍\r".utf8)
+        let bytes = Array("echo 独\r".utf8)
         for byte in bytes { surface.feed(shell.input([byte])) }
-        #expect(lines(surface).contains("蛍"))
+        #expect(lines(surface).contains("独"))
     }
 
     @Test func refusesToRemoveThingsAndExits() {
@@ -85,8 +85,8 @@ import Testing
     @Test func answersProbes() {
         let shell = PracticeShell()
         #expect(shell.probe(.listDirectory("~")).lines.contains("projects/"))
-        #expect(shell.probe(.listDirectory("~/projects/lantern/")).lines.contains("main.py"))
-        #expect(shell.probe(.gitBranches(directory: "~/projects/lantern")).lines.contains("main"))
+        #expect(shell.probe(.listDirectory("~/projects/spinner/")).lines.contains("main.py"))
+        #expect(shell.probe(.gitBranches(directory: "~/projects/spinner")).lines.contains("main"))
         #expect(shell.probe(.commandNames).lines.contains("ollama"))
     }
 }

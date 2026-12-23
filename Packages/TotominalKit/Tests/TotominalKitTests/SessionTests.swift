@@ -47,11 +47,11 @@ struct Rig {
     @Test func connectsAndRunsCommands() async {
         let rig = await Rig()
         #expect(rig.session.state == .connected)
-        await rig.type("echo glow")
+        await rig.type("echo spin")
         await rig.enter()
         await rig.waitForPrompt()
-        #expect(rig.surface.text.contains("\nglow\n"))
-        await eventually("history") { rig.commands == ["echo glow"] }
+        #expect(rig.surface.text.contains("\nspin\n"))
+        await eventually("history") { rig.commands == ["echo spin"] }
     }
 
     @Test func offersAndAcceptsACompletionWithoutRunningIt() async {
@@ -73,7 +73,7 @@ struct Rig {
 
     @Test func followsTheWorkingDirectory() async {
         let rig = await Rig()
-        await rig.type("cd projects/lantern")
+        await rig.type("cd projects/spinner")
         await rig.enter()
         await rig.waitForPrompt()
         await rig.type("cat ma")
@@ -81,7 +81,7 @@ struct Rig {
         await rig.enter()
         await rig.waitForPrompt()
         await rig.type("git switch fea")
-        await eventually("branch") { rig.session.ghost == "ture/night-light" }
+        await eventually("branch") { rig.session.ghost == "ture/smooth-spin" }
     }
 
     @Test func tappingAFuzzyChipReplacesTheWord() async {

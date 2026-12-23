@@ -184,8 +184,8 @@ struct Shell {
     @Test func wideCharactersAreReadOnce() {
         var shell = Shell()
         shell.output("me@box:~$ ")
-        shell.type("echo 蛍 é")
-        #expect(shell.line == "echo 蛍 é")
+        shell.type("echo 独 é")
+        #expect(shell.line == "echo 独 é")
     }
 
     @Test func cursorInTheMiddleIsNotAtTheEnd() {
@@ -235,7 +235,7 @@ struct Shell {
         #expect(shell.submitted.isEmpty)
     }
 
-    @Test(arguments: ["me@box:~$ ", "root@box:/# ", "me@mac ~ % ", "❯ ", "➜  lantern git:(main) ✗ ", "me@box ~/src> "])
+    @Test(arguments: ["me@box:~$ ", "root@box:/# ", "me@mac ~ % ", "❯ ", "➜  spinner git:(main) ✗ ", "me@box ~/src> "])
     func commonShellPromptsAreRecognised(prompt: String) {
         var shell = Shell()
         shell.output(prompt)

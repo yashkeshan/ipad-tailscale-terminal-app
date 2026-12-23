@@ -8,7 +8,7 @@ final class PracticeShellTests: AppTestCase {
         run("colors")
         expectTerminal("colour 36")
         run("unicode")
-        expectTerminal("蛍")
+        expectTerminal("独")
         snapshot("practice-shell")
     }
 

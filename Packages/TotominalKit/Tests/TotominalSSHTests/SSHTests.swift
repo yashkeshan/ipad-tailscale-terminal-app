@@ -103,8 +103,8 @@ struct OpenSSHTests {
     @Test func utf8SurvivesTheRoundTrip() async throws {
         let client = Client(try Servers.request())
         try await client.start()
-        client.run("printf '%s|%s\\n' 'glow 蛍 ✨' 'é ñ ∑'")
-        await client.waitFor("glow 蛍 ✨|é ñ ∑\r\n")
+        client.run("printf '%s|%s\\n' 'spin 独 ✨' 'é ñ ∑'")
+        await client.waitFor("spin 独 ✨|é ñ ∑\r\n")
         await client.transport.close()
     }
 
@@ -252,7 +252,7 @@ struct OpenSSHTests {
     @Test @MainActor func completesAgainstARealShell() async throws {
         let folder = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }
-        try Data("glow\n".utf8).write(to: folder.appendingPathComponent("spinner notes.txt"))
+        try Data("spin\n".utf8).write(to: folder.appendingPathComponent("spinner notes.txt"))
         let request = try Servers.request()
         let history = HistoryStore()
         let surface = HeadlessSurface()
@@ -289,10 +289,10 @@ struct OpenSSHTests {
         try await type("cat spin")
         await until("path suggestion") { session.ghost == "ner\\ notes.txt" }
         #expect(session.acceptGhost())
-        await until("accepted") { surface.text.contains("cat firener\\ notes.txt") }
+        await until("accepted") { surface.text.contains("cat spinner\\ notes.txt") }
         try await run()
-        await until("file contents") { surface.text.contains("\nglow") }
-        await until("history") { history.entries(host: "ssh").contains { $0.command == "cat firener\\ notes.txt" } }
+        await until("file contents") { surface.text.contains("\nspin") }
+        await until("history") { history.entries(host: "ssh").contains { $0.command == "cat spinner\\ notes.txt" } }
 
         try await type("cat fi")
         #expect(session.completions.suggestions.first?.kind == .history)

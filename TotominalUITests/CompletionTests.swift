@@ -21,15 +21,15 @@ final class CompletionTests: AppTestCase {
         expectTerminal("$ cat README.txt")
         type("\n")
         expectTerminal("Welcome to the practice shell.")
-        run("cd projects/lantern")
+        run("cd projects/spinner")
         type("cat ma")
         XCTAssertTrue(app.buttons["suggestion-main.py"].waitForExistence(timeout: 20))
         snapshot("completion-suggestion-bar")
         tap(app.buttons["suggestion-main.py"])
         type("\n")
-        expectTerminal("hello from the lantern")
+        expectTerminal("hello from the spinner")
         type("git switch fea")
-        expectGhost("ture/night-light")
+        expectGhost("ture/smooth-spin")
     }
 
     func testHistoryIsSuggestedAndPasswordsAreNot() {

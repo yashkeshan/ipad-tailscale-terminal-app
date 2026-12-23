@@ -4,9 +4,9 @@ import XCTest
 final class StoreScreenshotTests: AppTestCase {
     func test1TabsAndSplitPanes() {
         launchPractice(["-ui-test-dark"])
-        run("cd projects/lantern")
+        run("cd projects/spinner")
         run("git log")
-        expectTerminal("First flight")
+        expectTerminal("First spin")
         tap(element("new-tab"))
         tap(app.buttons["New Practice Shell"])
         terminal.tap()
@@ -28,10 +28,10 @@ final class StoreScreenshotTests: AppTestCase {
 
     func test2Suggestion() {
         launchPractice(["-ui-test-dark"])
-        run("cd projects/lantern")
+        run("cd projects/spinner")
         run("git status")
         run("cat main.py")
-        expectTerminal("hello from the lantern")
+        expectTerminal("hello from the spinner")
         type("git sw")
         expectGhost("itch")
         snapshot("store-2-suggestions")
