@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Cuts the films from scripts/record-promo.sh into App Store previews and intro videos.
+"""Makes the App Store pictures and previews and the intro videos.
 
 usage: scripts/edit-promo.py FONT.ttf OUT [name...]     (needs ffmpeg, Pillow and numpy)
 
-App Store previews show only the app, with words over it. The intros add a title, a device
-and an end card. The music is made here from sine waves, so nobody else has rights in it.
+The films come from scripts/record-promo.sh. The stills come from StoreScreenshotTests, saved
+as build/promo/stills/DEVICE/NAME.png. App Store previews show only the app, with words over
+it. The pictures and the intros add a device, and the intros a title and an end card. The
+music is made here from sine waves, so nobody else has rights in it.
 """
 import pathlib
 import subprocess
@@ -18,6 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILMS = ROOT / "build/promo"
 FPS = 30
 CREAM, INK, DUSK, CORAL = (251, 244, 231), (18, 34, 49), (13, 25, 37), (255, 122, 69)
+SETUP = "test5Setup"  # only in the intros: previews may last 30 seconds at most
 FADE = 0.4  # seconds between scenes
 
 font_path, out_dir = sys.argv[1], pathlib.Path(sys.argv[2])
@@ -144,12 +147,12 @@ def blend(canvas, layer, at, opacity=1.0):
     canvas.paste(layer, at, layer)
 
 
-def background(size):
-    """Dusk, with a warm glow from one corner."""
+def background(size, ground=DUSK, warm=(96, 58, 44)):
+    """One colour, with a warm glow from one corner."""
     w, h = size
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     glow = np.exp(-(((x - w * 0.9) / (w * 0.7)) ** 2 + ((y - h * 0.05) / (h * 0.75)) ** 2))[..., None]
-    base = np.array(DUSK, np.float32) * (1 - glow * 0.5) + np.array((96, 58, 44), np.float32) * glow * 0.5
+    base = np.array(ground, np.float32) * (1 - glow * 0.5) + np.array(warm, np.float32) * glow * 0.5
     noise = np.random.default_rng(1).uniform(-1, 1, (h, w, 1))  # hides banding
     return Image.fromarray(np.clip(base + noise, 0, 255).astype(np.uint8))
 
@@ -159,10 +162,11 @@ def background(size):
 SCENES = {
     "ipad": [
         ("test1Suggestions", ("suggestions", 0.3), ("end", -0.35), 8.0,
-         "Type less.\nIt finishes\nyour commands.", (0.215, 0.0, 0.62)),
+         "Type less.\nIt finishes\nyour commands.", (0.2, 0.0, 0.7)),
         ("test2Panes", ("panes", 0.2), ("end", -0.35), 7.6, "Work\nside by side.", None),
         ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 7.4,
          "Ask in your\nown words,\non your device.", (0.2, 0.0, 0.6)),
+        (SETUP, ("setup", 0.6), ("end", -0.35), 7.6, "Add a\ncomputer,\nstep by step.", (0.14, 0.1, 0.72)),
         ("test4Themes", ("themes", 0.1), ("end", -0.35), 6.6,
          "Comfortable\ncolours, day\nto evening.", (0.13, 0.13, 0.74)),
     ],
@@ -170,13 +174,16 @@ SCENES = {
         ("test1Suggestions", ("suggestions", 0.3), ("end", -0.35), 8.0, "It finishes\nyour commands.", None),
         ("test2Panes", ("panes", 0.2), ("end", -0.35), 7.0, "Many computers,\nin tabs.", None),
         ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 7.4, "Ask in your\nown words.", None),
+        (SETUP, ("setup", 0.6), ("end", -0.35), 7.6, "Add a computer,\nstep by step.", None),
         ("test4Themes", ("themes", 0.1), ("end", -0.35), 6.6, "Colours for day\nand evening.", None),
     ],
 }
 
 
-def scenes(device, size):
+def scenes(device, size, leaving_out=None):
     for test, (first, a), (last, b), seconds, words, closer in SCENES[device]:
+        if test == leaving_out:
+            continue
         at = marks(device, test)
         clip, count = frames(device, test, at[first] + a, at[last] + b, seconds, size)
         yield clip, count, words, closer
@@ -257,7 +264,7 @@ def length(parts):
 
 def preview(name, device, size, label_size, label_y):
     parts = []
-    for clip, count, words, _ in scenes(device, size):
+    for clip, count, words, _ in scenes(device, size, leaving_out=SETUP):
         label = pill(words.replace("\n", " "), label_size)
         assert label.width < size[0] - 40, f"too wide: {words}"
 
@@ -346,7 +353,54 @@ def intro(name, device, size, clip_size, clip_at, words_at, words_size, centred,
     write(name, size, joined(parts), length(parts))
 
 
+# The App Store pictures in their order: still, words, and the part of an iPad's screen to
+# move closer to (left, top, width), for the pages that are small on it.
+STILLS = [
+    ("1-suggestions", {"ipad": "It finishes your commands", "iphone": "It finishes\nyour commands"}, None),
+    ("2-panes", {"ipad": "Work side by side", "iphone": "Many computers,\nin tabs"}, None),
+    ("3-assistant", {"ipad": "Ask in your own words", "iphone": "Ask in your\nown words"}, (0.2, 0.4, 0.6)),
+    ("4-add-a-computer", {"ipad": "Add a computer, step by step", "iphone": "Add a computer,\nstep by step"},
+     (0.15, 0.15, 0.7)),
+    ("5-computers", {"ipad": "All your computers in one place", "iphone": "All your computers\nin one place"}, None),
+    ("6-themes", {"ipad": "31 themes, light and dark", "iphone": "31 themes,\nlight and dark"}, (0.15, 0.15, 0.7)),
+    ("7-evening", {"ipad": "Warmer colours in the evening", "iphone": "Warmer colours\nin the evening"}, None),
+    ("8-keys", {"ipad": "Keys made on your iPad", "iphone": "Keys made\non your iPhone"}, (0.15, 0.15, 0.7)),
+]
+
+
+def pictures(device, size, width, top, words_size, bezel, radius):
+    """A still in a device under a few words. A light page stands on dusk and a dark one on cream."""
+    folder = out_dir / device
+    folder.mkdir(exist_ok=True)
+    grounds = {True: (background(size), CREAM), False: (background(size, (247, 233, 209), (255, 186, 140)), INK)}
+    for name, words, closer in STILLS:
+        still = Image.open(FILMS / "stills" / device / f"{name}.png").convert("RGB")
+        w, h = still.size
+        light = np.asarray(still.resize((64, 64))).mean() > 128
+        if closer and device == "ipad":
+            left, up, part = closer
+            still = still.crop((round(left * w), round(up * h), round((left + part) * w), round((up + part) * h)))
+        shown = (width, round(width * h / w))
+        ground, ink = grounds[light]
+        picture = ground.copy()
+        edge, mask = framed(shown, bezel, radius)
+        at = ((size[0] - width) // 2, top)
+        picture.paste(edge, (at[0] - bezel, at[1] - bezel), edge)
+        picture.paste(still.resize(shown, Image.LANCZOS), at, mask)
+        draw = ImageDraw.Draw(picture)
+        lines = words[device].split("\n")
+        step = round(words_size * 1.14)
+        for i, line in enumerate(lines):
+            y = (top - bezel) / 2 + (i - (len(lines) - 1) / 2) * step
+            assert draw.textlength(line, font=font(words_size)) < size[0] - 80, f"too wide: {line}"
+            draw.text((size[0] // 2, round(y + words_size * 0.05)), line, font=font(words_size), fill=ink, anchor="mm")
+        picture.save(folder / f"{name}.png")
+    print(f"{device}: {len(STILLS)} pictures")
+
+
 JOBS = {
+    "pictures-ipad": lambda: pictures("ipad", (2752, 2064), 2208, 330, 128, 20, 52),
+    "pictures-iphone": lambda: pictures("iphone", (1206, 2622), 954, 446, 112, 18, 128),
     "app-store-ipad": lambda: preview("app-store-ipad", "ipad", (1600, 1200), 44, 0.83),
     "app-store-iphone": lambda: preview("app-store-iphone", "iphone", (886, 1920), 42, 0.92),
     "intro-wide": lambda: intro("intro-wide", "ipad", (1920, 1080), (1200, 900), (642, 90), (78, 540), 64,

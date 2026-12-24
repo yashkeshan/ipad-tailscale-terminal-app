@@ -60,9 +60,14 @@ final class PromoVideoTests: AppTestCase {
         beat(0.7)
         type("\n")
         beat(0.8)
-        type("cat ma")
+        // A tool the app found on the computer.
+        type("oll")
         beat(1.2)
-        tap(app.buttons["suggestion-main.py"], timeout: 5)
+        if isPhone { tap(app.buttons["suggestion-ollama"].firstMatch, timeout: 5) } else { take() }
+        beat(0.4)
+        type(" li")
+        beat(1.2)
+        if isPhone { tap(app.buttons["suggestion-list"].firstMatch, timeout: 5) } else { take() }
         beat(0.5)
         type("\n")
         beat(2)
@@ -119,7 +124,7 @@ final class PromoVideoTests: AppTestCase {
         beat(1)
         mark("assistant")
         tap(app.buttons["bar-assistant"])
-        fill("assistant-field", with: "find the biggest files here")
+        fill("assistant-field", with: ProcessInfo.processInfo.environment["TOTOMINAL_QUESTION"] ?? "find the biggest files here")
         beat(0.6)
         let ask = app.buttons["assistant-ask"]
         guard ask.waitForExistence(timeout: 8) else {
@@ -138,12 +143,12 @@ final class PromoVideoTests: AppTestCase {
 
     func test4Themes() throws {
         try begin()
-        launchPractice(filming + ["-ui-test-dark", "-ui-test-sample-hosts"])
+        launchPractice(filming + ["-ui-test-dark", "-ui-test-sample-hosts", "-ui-test-warmth", "0.05"])
         primeHardwareKeyboard()
         zoom(4)
         enter("cd projects/spinner")
         enter("git log")
-        enter("colors")
+        enter("ls")
         beat(1)
         openSettings("appearance-link")
         tap(app.switches["match-system"].switches.firstMatch)
@@ -158,15 +163,11 @@ final class PromoVideoTests: AppTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         beat(0.5)
         mark("evening")
-        let mode = element("comfort-mode")
-        scrollTo(mode)
-        tap(mode)
-        tap(app.buttons["Always"])
-        beat(0.6)
         let warmth = app.sliders["comfort-warmth"]
         scrollTo(warmth)
-        warmth.adjust(toNormalizedSliderPosition: 0.05)
-        beat(0.4)
+        // The preview's words cover the lower edge of an iPhone.
+        if isPhone { app.swipeUp(velocity: .slow) }
+        beat(0.6)
         warmth.adjust(toNormalizedSliderPosition: 0.95)
         beat(1.2)
         tap(app.buttons["settings-done"])

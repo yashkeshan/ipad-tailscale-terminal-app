@@ -132,7 +132,23 @@ Apple accepts 1 to 10 per device size, with no transparency.
 | iPad 13-inch (required) | 2064 × 2752 or 2752 × 2064 |
 | iPhone, medium display (required) | 1206 × 2622 |
 
-Use only practice-shell content or made-up hosts.
+Use only practice-shell content or made-up hosts. There are eight pictures for each device, in
+this order, in `build/promo/store/ipad` and `build/promo/store/iphone`:
+
+| File | Words on the picture |
+| --- | --- |
+| `1-suggestions.png` | It finishes your commands |
+| `2-panes.png` | Work side by side (iPhone: Many computers, in tabs) |
+| `3-assistant.png` | Ask in your own words |
+| `4-add-a-computer.png` | Add a computer, step by step |
+| `5-computers.png` | All your computers in one place |
+| `6-themes.png` | 31 themes, light and dark |
+| `7-evening.png` | Warmer colours in the evening |
+| `8-keys.png` | Keys made on your iPad (or iPhone) |
+
+`StoreScreenshotTests` takes the screens in a simulator and `scripts/edit-promo.py` adds the
+words and the device. The answers in the third picture come from Apple Intelligence, so read
+them before you use a new one.
 
 ## App previews
 
@@ -144,7 +160,7 @@ Up to three videos per device size, 15 to 30 seconds, showing only the app.
 | iPhone 6.9-inch | 886 × 1920 | `build/promo/out/app-store-iphone.mp4` |
 
 `scripts/record-promo.sh` films the app in a simulator and `scripts/edit-promo.py` cuts the
-films. The videos are not kept in this repository.
+films. The pictures and videos are not kept in this repository.
 
 ## Owner checklist
 
