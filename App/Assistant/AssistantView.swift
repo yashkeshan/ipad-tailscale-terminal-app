@@ -122,7 +122,7 @@ struct AssistantView: View {
                 section("Commands", found.catalogue, reason: reason, filled: filled)
                 if query.isEmpty {
                     examples
-                } else if found.isEmpty && answers.isEmpty {
+                } else if found.isEmpty && answers.isEmpty && !asking {
                     Text("Nothing you've used matches.")
                         .foregroundStyle(Color(theme.secondaryText))
                         .themedRows()

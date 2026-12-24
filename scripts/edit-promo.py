@@ -158,14 +158,15 @@ def background(size, ground=DUSK, warm=(96, 58, 44)):
 
 
 # What each scene shows: film, first and last mark (with an offset), length, words with their
-# line breaks, and the part of the screen the wide film moves closer to (left, top, width).
+# line breaks, and the part of the screen the wide film moves closer to (left, top, width), with
+# another top and the second at which it moves there, if what it shows moves.
 SCENES = {
     "ipad": [
         ("test1Suggestions", ("suggestions", 0.3), ("end", -0.35), 8.0,
          "Type less.\nIt finishes\nyour commands.", (0.2, 0.0, 0.7)),
         ("test2Panes", ("panes", 0.2), ("end", -0.35), 7.6, "Work\nside by side.", None),
-        ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 7.4,
-         "Ask in your\nown words,\non your device.", (0.2, 0.0, 0.6)),
+        ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 8.4,
+         "Ask in your\nown words,\non your device.", (0.2, 0.0, 0.6, 0.4, 4.7)),
         (SETUP, ("setup", 0.6), ("end", -0.35), 7.6, "Add a\ncomputer,\nstep by step.", (0.14, 0.1, 0.72)),
         ("test4Themes", ("themes", 0.1), ("end", -0.35), 6.6,
          "Comfortable\ncolours, day\nto evening.", (0.13, 0.13, 0.74)),
@@ -173,7 +174,7 @@ SCENES = {
     "iphone": [
         ("test1Suggestions", ("suggestions", 0.3), ("end", -0.35), 8.0, "It finishes\nyour commands.", None),
         ("test2Panes", ("panes", 0.2), ("end", -0.35), 7.0, "Many computers,\nin tabs.", None),
-        ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 7.4, "Ask in your\nown words.", None),
+        ("test3Assistant", ("assistant", 0.2), ("end", -0.35), 8.4, "Ask in your\nown words.", None),
         (SETUP, ("setup", 0.6), ("end", -0.35), 7.6, "Add a computer,\nstep by step.", None),
         ("test4Themes", ("themes", 0.1), ("end", -0.35), 6.6, "Colours for day\nand evening.", None),
     ],
@@ -311,7 +312,10 @@ def closer_by(clip, i, count, region, size):
     if region:
         much = ease((i / FPS - 0.5) / 1.0) * ease((count / FPS - 0.9 - i / FPS) / 0.9)
         w, h = picture.size
-        left, top, part = (r * much for r in (region[0], region[1], 1 - region[2]))
+        left, top, part = region[:3]
+        if len(region) > 3:
+            top += (region[3] - top) * ease((i / FPS - region[4]) / 0.6)
+        left, top, part = left * much, top * much, (1 - part) * much
         picture = picture.resize(size, Image.BICUBIC, (left * w, top * h, (left + 1 - part) * w, (top + 1 - part) * h))
     return picture if picture.size == size else picture.resize(size, Image.LANCZOS)
 

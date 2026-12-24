@@ -124,7 +124,11 @@ final class PromoVideoTests: AppTestCase {
         beat(1)
         mark("assistant")
         tap(app.buttons["bar-assistant"])
-        fill("assistant-field", with: ProcessInfo.processInfo.environment["TOTOMINAL_QUESTION"] ?? "find the biggest files here")
+        // The cursor is already there, and a tap on it would bring up the AutoFill menu.
+        let field = element("assistant-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        beat(0.6)
+        field.typeText(ProcessInfo.processInfo.environment["TOTOMINAL_QUESTION"] ?? "find the biggest files here")
         beat(0.6)
         let ask = app.buttons["assistant-ask"]
         guard ask.waitForExistence(timeout: 8) else {
