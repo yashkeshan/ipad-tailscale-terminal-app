@@ -19,12 +19,13 @@ integration tests start `sshd` and run on Linux only. UI tests (`TotominalUITest
 | Find and scrollback | | `TerminalTests` |
 | Paste confirmation | `pasteConfirmation` | `TerminalTests/testRiskyPasteAsksFirst` (iPad) |
 | Keyboard shortcuts, shortcuts panel, list while Command is held | `ShortcutTests` | `KeyboardTests` (iPad), kitty protocol in the key sign-in test |
+| No keyboard for a terminal under a page | | `testAMenuInSettingsLeavesTheTerminalsKeyboardAway` |
 | Extra key row | `keyRowBytes` | `TerminalTests/testKeyRowSendsControlAndArrows` |
 | Tabs, restore, reconnect | `WorkspaceTests`, `SessionTests` | `WorkspaceTests` |
 | Split panes and windows | `PaneTests`, `layoutTilesTheAreaWithoutOverlap` | `WorkspaceTests` (iPad only) |
 | Closing questions, reopening tabs | `PaneTests`, `PromptTests` | `testClosingABusySessionAsksAndCanBeReopened` |
 | Completion: ghost, bar, history, next command, typing slips, paths, branches | `CompletionEngineTests`, `SuggestionTests`, `TrackerTests`, `SessionTests` | `CompletionTests` |
-| Command assistant and pinned commands | `AssistantFilterTests`, `PinnedStoreTests` | `AssistantTests` (iPad, with a stand-in for the model) |
+| Command assistant and pinned commands | `AssistantFilterTests`, `AssistantExamplesTests`, `PinnedStoreTests` | `AssistantTests` (with a stand-in for the model) |
 | Tools installed on the computer | `InstalledToolsTests` | `PageTourTests/testStartWithComputersAndAssistant` |
 | Guided setup and the ways to it | `SetupTemplateTests` | `OnboardingTests` |
 | Every page of Settings, Help, keys and setup can be reached | | `PageTourTests`, with a picture of each |

@@ -132,7 +132,7 @@ A sheet (iPad: `.presentationDetents([.medium, .large])`) with one text field an
 
 - **Matches** from pinned commands, this host's history and the catalogue, as you type.
 - **Describe it**: "Ask Apple Intelligence" sends the words to the on-device
-  `SystemLanguageModel` and shows up to 3 commands, each with a one-line explanation.
+  `SystemLanguageModel` and shows the command that does it, with a one-line explanation.
 - Tapping puts the command on the command line. It is **never run**; the user presses Return.
   If the line isn't empty, offer Copy only. If a program is running, offer Copy only.
 - A destructive command is shown with a warning, can only be copied, and says why.
@@ -145,7 +145,8 @@ Rules for the model:
 - Check `availability` and `supportsLocale()`. If unavailable, say why in one sentence
   (not supported, turned off in Settings, still downloading) and keep Matches working.
 - Use `@Generable` structured output, low randomness, a short fixed instruction, and a new session per
-  question. Send only the question, the folder name and the system family if known. Never
+  question. Send only the question, the system family if known, and the folder name and
+  installed tools when the question mentions them. Never
   terminal output, passwords, host names or addresses.
 - Treat the answer as untrusted: single line, `ShellText.isSafeCandidate`, length limit,
   `DestructiveClassifier`, `SecretDetector`. This filter is `AssistantFilter` in the package.

@@ -133,7 +133,7 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 | 5.6 | Use **Split** at the top, then drag the line between the panes and double tap it | The panes resize smoothly, then become even | |
 | 5.7 | Choose **Split > Arrange > Stacked**, then tap the close button of one pane | The panes stack; one closes and the keyboard still works in the other | |
 | 5.8 | Run `top`, then tap the tab's close button | It asks first. **Cancel** keeps it open. Press q | |
-| 5.9 | Press ⌘J and type `list files by size`. If **Ask Apple Intelligence** is there, tap it | Up to three commands, labelled as made by Apple Intelligence | |
+| 5.9 | Press ⌘J and type `list files by size`. If **Ask Apple Intelligence** is there, tap it | The on-screen keyboard goes away and a command appears, labelled as made by Apple Intelligence | |
 | 5.10 | Tap **Use** on one that only lists | It is typed at the prompt and not run. Press ⌃C | |
 | 5.11 | With a named computer saved, say "Connect to *name* in Totominal" to Siri | Totominal opens and connects, or asks for the password | |
 | 5.12 | In Settings > Appearance, set **Warmer colours** to **Always** and move the slider | The whole app grows warmer, and text stays easy to read. Set it back to **Evening** | |
@@ -141,6 +141,7 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 | 5.14 | Connect to a computer that has an AI tool such as Claude Code or Ollama. Type its first two letters | The tool is suggested. One that isn't installed there is not | |
 | 5.15 | Take the suggestion for the tool and type a space, but don't press Return | What people usually type next is offered. Press ⌃C | |
 | 5.16 | Open every page in Settings and Help, and tap one web link | Each page is easy to read, and the link opens in the browser | |
+| 5.17 | Without a keyboard attached, open Settings > Appearance and change **Warmer colours** a few times | The on-screen keyboard never comes up behind the page | |
 
 ## Tidy up
 

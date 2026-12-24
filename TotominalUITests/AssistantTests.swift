@@ -4,20 +4,19 @@ import XCTest
 /// prints, and none is ever run.
 final class AssistantTests: AppTestCase {
     private func openAssistant() {
-        primeHardwareKeyboard()
-        app.typeKey("j", modifierFlags: .command)
+        if isPhone {
+            tap(app.buttons["bar-assistant"])
+        } else {
+            primeHardwareKeyboard()
+            app.typeKey("j", modifierFlags: .command)
+        }
         XCTAssertTrue(element("assistant-field").waitForExistence(timeout: 10))
-    }
-
-    private func start(_ arguments: [String] = []) throws {
-        try XCTSkipIf(isPhone, "opens the assistant with Command-J")
-        launchPractice(arguments)
     }
 
     private var use: XCUIElement { app.buttons["assistant-use-echo from-the-assistant"] }
 
-    func testUseTypesTheCommandWithoutRunningIt() throws {
-        try start()
+    func testUseTypesTheCommandWithoutRunningIt() {
+        launchPractice()
         openAssistant()
         fill("assistant-field", with: "print some words")
         tap(app.buttons["assistant-ask"])
@@ -31,8 +30,33 @@ final class AssistantTests: AppTestCase {
         expectNotInTerminal("\nfrom-the-assistant")
     }
 
-    func testAStartedLineOnlyAllowsCopying() throws {
-        try start()
+    func testTheKeyboardMakesRoomForTheAnswers() {
+        launchPractice()
+        tap(app.buttons["bar-assistant"])
+        fill("assistant-field", with: "print some words")
+        // An iPad's simulator may think it has a keyboard attached, and then shows none.
+        let keyboard = app.keyboards.firstMatch
+        let hadKeyboard = keyboard.exists
+        if isPhone { XCTAssertTrue(hadKeyboard) }
+        tap(app.buttons["assistant-ask"])
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(use.isHittable)
+        snapshot("assistant-answers")
+        tap(app.buttons["assistant-clear"])
+        if hadKeyboard { XCTAssertTrue(keyboard.waitForExistence(timeout: 5)) }
+        fill("assistant-field", with: "print some words")
+        tap(app.buttons["assistant-ask"])
+        tap(use)
+        expectTerminal("$ echo from-the-assistant")
+        // The terminal has the keys again.
+        if hadKeyboard { XCTAssertTrue(keyboard.waitForExistence(timeout: 5)) }
+        type(" typed-after")
+        expectTerminal("$ echo from-the-assistant typed-after")
+    }
+
+    func testAStartedLineOnlyAllowsCopying() {
+        launchPractice()
         type("echo half")
         openAssistant()
         fill("assistant-field", with: "print some words")
@@ -42,8 +66,8 @@ final class AssistantTests: AppTestCase {
         XCTAssertTrue(element("assistant-reason").exists)
     }
 
-    func testMatchesWorkWithoutAppleIntelligence() throws {
-        try start(["-ui-test-no-intelligence"])
+    func testMatchesWorkWithoutAppleIntelligence() {
+        launchPractice(["-ui-test-no-intelligence"])
         openAssistant()
         XCTAssertTrue(element("assistant-unavailable").waitForExistence(timeout: 10))
         fill("assistant-field", with: "git status")
@@ -51,8 +75,8 @@ final class AssistantTests: AppTestCase {
         XCTAssertFalse(app.buttons["assistant-ask"].exists)
     }
 
-    func testAFailureCanBeRetried() throws {
-        try start(["-ui-test-failing-intelligence"])
+    func testAFailureCanBeRetried() {
+        launchPractice(["-ui-test-failing-intelligence"])
         openAssistant()
         fill("assistant-field", with: "print some words")
         tap(app.buttons["assistant-ask"])
@@ -61,8 +85,8 @@ final class AssistantTests: AppTestCase {
         XCTAssertTrue(element("assistant-error").waitForExistence(timeout: 10))
     }
 
-    func testAPinnedCommandIsListedInSettings() throws {
-        try start()
+    func testAPinnedCommandIsListedInSettings() {
+        launchPractice()
         openAssistant()
         fill("assistant-field", with: "print some words")
         tap(app.buttons["assistant-ask"])

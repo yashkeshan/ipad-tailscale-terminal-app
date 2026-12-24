@@ -92,7 +92,10 @@ struct AssistantView: View {
                     .onSubmit(ask)
                     .accessibilityIdentifier("assistant-field")
                 if !query.isEmpty {
-                    Button { query = "" } label: {
+                    Button {
+                        query = ""
+                        typing = true
+                    } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Color(theme.secondaryText))
                             .frame(width: 32, height: 32)
@@ -232,6 +235,8 @@ struct AssistantView: View {
         guard !question.isEmpty, commandModel.availability == .available else { return }
         forget()
         asking = true
+        // On a phone the keyboard would cover the answers.
+        typing = false
         // Only the question, the folder's name, the kind of system and which well-known tools
         // are installed are given to the model.
         let path = session?.controller.workingDirectory
@@ -246,7 +251,7 @@ struct AssistantView: View {
                 guard !Task.isCancelled else { return }
                 // A path the user typed is theirs, not the model's guess.
                 let guessable = folder.flatMap { question.contains("/" + $0) ? nil : $0 }
-                answers = AssistantFilter.offered(found, folder: guessable)
+                answers = AssistantFilter.offered(found, folder: guessable, question: question)
                 answered = true
             } catch {
                 guard !Task.isCancelled else { return }

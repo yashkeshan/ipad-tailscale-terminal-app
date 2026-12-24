@@ -27,6 +27,13 @@ secret or disguised, and destructive commands can only be copied. `SessionContro
 types only at an empty prompt and never sends Return. Siri requests go through `IntentRouter`
 to the front window and use the same path.
 
+The on-device model is small and copies what it is shown, so `AssistantExamples` picks the few
+requests in `examples.json` that are closest to the question, with commands known to be right.
+It is asked for one command, since a second answer was wrong as often as right. The filter then
+puts small slips right, drops commands that can't work, programs it has never heard of and
+destructive commands nobody asked for, and the model gets one more try if nothing is left.
+Commands in `examples.json` use single quotes: a double quote ends the model's answer early.
+
 ## Redrawing
 
 `@Observable` tells SwiftUI that a value is about to change, before it has. SwiftUI sometimes

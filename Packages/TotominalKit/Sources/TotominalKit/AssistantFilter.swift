@@ -23,19 +23,23 @@ public enum AssistantFilter {
     public static let maximumCommandLength = 400
     public static let maximumExplanationLength = 160
 
-    /// `folder` is the name the model was given for the folder the shell is in.
+    /// `folder` is the name the model was given for the folder the shell is in. With the
+    /// `question`, a destructive command is offered only if that is what was asked for.
     public static func offered(
-        _ answers: [(command: String, explanation: String)], folder: String? = nil
+        _ answers: [(command: String, explanation: String)], folder: String? = nil, question: String? = nil
     ) -> [OfferedCommand] {
+        let mayDestroy = question.map(asksToDestroy) ?? true
         var seen: Set<String> = []
         var result: [OfferedCommand] = []
         for answer in answers {
             guard result.count < maximumResults,
-                  let command = clean(answer.command).map({ staying(in: folder, $0) }),
-                  seen.insert(command).inserted else { continue }
+                  let command = clean(answer.command).map({ tidied(staying(in: folder, $0)) }),
+                  hasWhatItNeeds(command), seen.insert(command).inserted else { continue }
+            let warning = warning(for: command)
+            guard mayDestroy || !isDestructive(command) else { continue }
             result.append(OfferedCommand(
                 command: command, explanation: plainText(answer.explanation, limit: maximumExplanationLength),
-                warning: warning(for: command)))
+                warning: warning))
         }
         return result
     }
@@ -80,6 +84,145 @@ public enum AssistantFilter {
         let name = NSRegularExpression.escapedPattern(for: folder)
         return command.replacingOccurrences(
             of: "(?<=^|[\\s\"'=])/\(name)(?=$|[/\\s\"';|&)])", with: ".", options: .regularExpression)
+    }
+
+    // MARK: Slips a model makes
+
+    /// Small slips put right. A sentence's full stop at the end of a command would become part
+    /// of its last word. A pattern without quotes is replaced by the names it matches before
+    /// `find` or `grep` sees it, and one with quotes is never replaced for `mv` or `ls`. A
+    /// destructive line is left as it is, whatever is wrong with it.
+    static func tidied(_ command: String) -> String {
+        guard !DestructiveClassifier.isDestructive(command) else { return command }
+        var command = command
+        func replace(_ pattern: String, _ replacement: String) {
+            command = command.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)
+        }
+        replace(#"(?<=[A-Za-z0-9])\.$"#, "")
+        // `kill` takes the numbers alone, not the table `lsof` prints around them.
+        replace(#"(?<=kill \$\(lsof )-i(?= ?:)"#, "-ti")
+        // `tail -f` already waits for new lines, and never ends for `watch` to run it again.
+        replace(#"^watch (-n ?\d+ )?(?=tail -[fF] )"#, "")
+        // A folder copied into itself never ends.
+        replace(#"^(cp -[A-Za-z]*[rR][A-Za-z]* \.) (?![./~$"'])(\S+)$"#, "$1 ../$2")
+        let pattern = #"([^\s"'\\]*[*?][^\s"'\\]*)"#
+        replace(#"(?<= )(-i?(?:name|path) |--(?:include|exclude)=)"# + pattern, "$1'$2'")
+        if ["mv", "cp", "ls", "cat", "du", "wc", "head", "tail"].contains(command.prefix { $0 != " " }), !command.contains("|") {
+            replace(#"(?<= )(["'])"# + pattern + #"\1(?= |$)"#, "$2")
+        }
+        return command
+    }
+
+    /// Whether every command in the line has the words it can't do without. `grep -rn` with
+    /// nothing to look for only prints its usage, and `docker logs` needs a container.
+    static func hasWhatItNeeds(_ line: String) -> Bool {
+        let commands = CommandLexer.commands(in: line)
+        // The rest of the words come from another command.
+        let isFed = line.contains("xargs ") || line.contains("$(") || line.contains("`")
+        if let first = commands.first, readsWhatIsTyped(first) { return false }
+        return commands.allSatisfy { words in
+            let name = (words[0] as NSString).lastPathComponent
+            guard exists(words[0]) else { return false }
+            let arguments = words.dropFirst().filter { !$0.hasPrefix("-") }
+            if words.contains(where: { ["--help", "--version"].contains($0) }) { return true }
+            if ["grep", "egrep", "fgrep", "rg"].contains(name) {
+                return !arguments.isEmpty || words.contains { ["-e", "-f", "--files"].contains($0) }
+            }
+            if name == "find" {
+                if ["-name", "-iname", "-path", "-type", "-size", "-mtime", "-mmin", "-newer", "-maxdepth", "-exec", "-o"]
+                    .contains(words.last) { return false }
+                return !words.contains("-exec") || [";", "+"].contains(words.last)
+            }
+            // The one tool here that small models invent commands for.
+            if name == "ollama", let sub = arguments.first, !ollamaCommands.contains(sub) { return false }
+            if isFed { return true }
+            if let sub = arguments.first, let needed = needs["\(name) \(sub)"] { return arguments.count > needed }
+            return arguments.count >= needs[name, default: 0]
+        }
+    }
+
+    /// Whether this is a program the app has heard of. A small model that doesn't know the
+    /// answer makes one up.
+    private static func exists(_ name: String) -> Bool {
+        // A path, a script or something worked out by the shell could be anything.
+        name.contains { "/.$`".contains($0) } || Catalogue.bundled.commands[name] != nil || others.contains(name)
+    }
+
+    private static let others: Set<String> = {
+        let names = """
+            [ [[ if then else elif fi for while until do done case esac time test true false : . alias unalias export unset set
+            source eval exec exit read printf type hash umask ulimit wait jobs fg bg nohup disown trap history clear reset
+            arch awk gawk base64 basename dirname bc bzip2 bunzip2 xz unxz zstd gunzip gzip zcat zless cal caffeinate
+            chgrp chown chsh cmp comm column cut dig nslookup host whois traceroute mtr ip ifconfig netstat ss lsof nc nmap
+            arp route networkQuality networksetup scutil airport iperf3 speedtest speedtest-cli fast dd diff patch
+            diskutil hdiutil dmesg lsblk blkid mount umount fdisk egrep fgrep expand fold fmt nl od xxd hexdump strings
+            file finger fuser getent groups id passwd last lastlog logname w users who whoami hostname hostnamectl
+            timedatectl localectl loginctl iostat vmstat mpstat sar iotop powertop sensors lscpu lspci lsusb lsmod lshw
+            dmidecode inxi neofetch fastfetch ipconfig join killall pkill pgrep pidof pstree lp lpr lsattr stat
+            memory_pressure vm_stat powermetrics mktemp more less most mkfifo ncdu dust duf nice renice open pbcopy pbpaste
+            xclip paste ping ping6 printenv ps pwd readlink realpath rename rev tac say screencapture seq shasum md5 md5sum
+            sha256sum cksum shuf sleep split csplit su sudo doas sw_vers softwareupdate sync sysctl system_profiler tee
+            timeout touch tput tr truncate tty uname uniq unlink uptime vim vi nano emacs micro watch wget whereis which xargs
+            yes zip zipinfo unzip unrar 7z 7za free crontab at launchctl service systemctl journalctl dpkg rpm snap flatpak
+            zypper apk nvtop gpustat radeontop rocm-smi intel_gpu_top intel_gpu_time mdfind mdls plutil defaults sips
+            ffmpeg ffprobe convert magick identify exiftool yt-dlp aria2c sftp ftp telnet ssh-keygen ssh-copy-id ssh-add
+            openssl gpg perl ruby java javac php lua R julia sqlite3 psql mysql redis-cli mongosh gcc g++ clang cc ld
+            jupyter jupyter-lab ipython streamlit uvicorn gunicorn flask pytest accelerate torchrun
+            """
+        return Set(names.split(whereSeparator: \.isWhitespace).map(String.init))
+            .union(AssistantExamples.all.flatMap { CommandLexer.commands(in: $0.command).map { $0[0] } })
+    }()
+
+    /// Whether a command at the start of a line has no file, and so waits for something to be typed.
+    private static func readsWhatIsTyped(_ words: [String]) -> Bool {
+        let needed = ["cat": 1, "head": 1, "tail": 1, "less": 1, "wc": 1, "sort": 1, "uniq": 1, "sed": 2, "awk": 2]
+        guard let count = needed[(words[0] as NSString).lastPathComponent] else { return false }
+        var files = 0
+        var isValue = false
+        for word in words.dropFirst() {
+            if isValue { isValue = false } else if word.hasPrefix("-") { isValue = ["-n", "-c", "-k", "-t", "-F"].contains(word) } else { files += 1 }
+        }
+        // `sed -n '1,5p' file` and `sort -n file`: there the option has no value.
+        if ["sed", "sort", "uniq", "wc", "cat", "less"].contains(words[0]) {
+            files = words.dropFirst().filter { !$0.hasPrefix("-") }.count
+        }
+        return files < count
+    }
+
+    private static let ollamaCommands: Set<String> = [
+        "serve", "create", "show", "run", "stop", "pull", "push", "signin", "signout", "list", "ls", "ps", "cp", "rm",
+        "launch", "help",
+    ]
+
+    /// How many words besides options a command needs at least.
+    private static let needs: [String: Int] = {
+        var needs = ["mv": 2, "cp": 2, "scp": 2, "rsync": 2, "chmod": 2, "chown": 2]
+        for name in [
+            "mkdir", "rmdir", "rm", "touch", "ln", "ssh", "ping", "which", "unzip", "gunzip", "kill", "pkill", "killall",
+            "man", "source", "docker logs", "docker top", "docker restart", "docker start", "docker stop", "docker exec",
+            "docker inspect", "docker rm", "docker run", "docker pull", "git clone", "pip install", "pip3 install",
+            "ollama run", "ollama pull", "ollama show", "ollama stop", "ollama rm",
+        ] {
+            needs[name] = 1
+        }
+        return needs
+    }()
+
+    /// Whether the words ask for something to go, stop or be undone.
+    static func asksToDestroy(_ question: String) -> Bool {
+        let stems = [
+            "delet", "remov", "eras", "wip", "clean", "clear", "kill", "stop", "end", "quit", "terminat", "shut", "turn off",
+            "power off", "restart", "reboot", "uninstall", "discard", "throw", "drop", "reset", "rid", "format", "overwrit",
+            "force", "prun", "purg", "trash", "empt", "disabl", "undo", "undid", "revert", "abort", "cancel", "free up", "sync",
+        ]
+        return question.range(
+            of: #"\b("# + stems.joined(separator: "|") + ")", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Also `kill`, which may be typed at the prompt but not suggested for anything else.
+    static func isDestructive(_ command: String) -> Bool {
+        DestructiveClassifier.isDestructive(command)
+            || CommandLexer.commands(in: command).contains { ($0[0] as NSString).lastPathComponent == "kill" }
     }
 
     /// Whether a line may be shown as a command at all.

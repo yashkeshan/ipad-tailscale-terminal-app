@@ -51,6 +51,25 @@ final class AppearanceTests: AppTestCase {
         }
     }
 
+    /// Closing a menu gives the keyboard back to whatever had it, which was the terminal.
+    func testAMenuInSettingsLeavesTheTerminalsKeyboardAway() {
+        launchPractice()
+        terminal.tap()
+        openSettings("appearance-link")
+        for choice in ["Always", "Off"] {
+            let menu = element("comfort-mode")
+            scrollTo(menu)
+            tap(menu)
+            tap(app.buttons[choice].firstMatch)
+            let end = Date().addingTimeInterval(1.5)
+            while Date() < end { XCTAssertFalse(app.keyboards.firstMatch.exists) }
+        }
+        tap(app.buttons["settings-done"])
+        run("echo keys-are-back")
+        expectTerminal("\nkeys-are-back")
+        XCTAssertEqual(keyCount("focus under a page"), 0)
+    }
+
     func testLargeTextKeepsControlsUsable() {
         launchPractice(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         snapshot("large-text-terminal")

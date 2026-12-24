@@ -39,6 +39,7 @@ struct PaneView: View {
         TerminalHost(
             session: session, theme: theme, fontSize: model.settings.fontSize,
             cursor: model.settings.cursorShape, isFocused: isFocused && !isModalOpen,
+            isCovered: window.hasSheet || !model.settings.hasSeenOnboarding,
             onFocus: { [window, pane] in
                 if window.workspace.focusedPane?.id != pane.id { window.workspace.focus(pane: pane.id) }
             }, onShortcut: { [weak window] command in

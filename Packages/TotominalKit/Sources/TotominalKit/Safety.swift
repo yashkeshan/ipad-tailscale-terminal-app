@@ -71,6 +71,7 @@ public enum DestructiveClassifier {
             return recursive && args.contains { $0 == "/" || $0 == "~" || $0.hasPrefix("/etc") || $0.hasPrefix("/usr") || $0 == "/*" }
         case "find": return has("-delete") || (has("-exec", "-execdir") && args.contains { ($0 as NSString).lastPathComponent == "rm" })
         case "mv": return args.last == "/dev/null"
+        case "rsync": return args.contains { $0.hasPrefix("--delete") || $0 == "--remove-source-files" }
         default: return false
         }
     }

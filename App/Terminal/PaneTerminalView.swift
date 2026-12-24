@@ -11,6 +11,9 @@ final class PaneTerminalView: TerminalView {
     var onAcceptGhostWord: (() -> Bool)?
     var onRiskyPaste: ((String) -> Void)?
     var confirmsRiskyPaste = true
+    /// A page is over the terminal. When a menu on the page closes, UIKit gives the keyboard to
+    /// the view that had it last, which is this one, so until the page goes it takes no keys.
+    var isCovered = false
     /// Command pressed on its own (true), or anything that ends that (false).
     var onCommandHeld: ((Bool) -> Void)?
     private(set) var appliedTheme: AppTheme?
@@ -37,8 +40,13 @@ final class PaneTerminalView: TerminalView {
         scrollUp(lines: above)
     }
 
+    override var canBecomeFirstResponder: Bool { !isCovered && super.canBecomeFirstResponder }
+
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
+        #if DEBUG
+        if became, isCovered { TestLog.shared.add("focus under a page") }
+        #endif
         if became { onFocus?() }
         return became
     }

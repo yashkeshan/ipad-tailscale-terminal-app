@@ -81,16 +81,7 @@ final class StoreScreenshotTests: AppTestCase {
         fill("assistant-field", with: ProcessInfo.processInfo.environment["TOTOMINAL_QUESTION"] ?? "find the biggest files here")
         tap(app.buttons["assistant-ask"])
         XCTAssertTrue(element("assistant-label").waitForExistence(timeout: 60))
-        let hide = app.keyboards.buttons["Hide keyboard"]
-        if hide.exists {
-            hide.tap()
-        } else if app.keyboards.firstMatch.exists {
-            // Dragging the answers down over the keyboard puts it away. At the top of the list
-            // the same drag would close the sheet, so scroll a little first.
-            func at(_ y: Double) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: y)) }
-            at(0.5).press(forDuration: 0.05, thenDragTo: at(0.35), withVelocity: .slow, thenHoldForDuration: 0.2)
-            at(0.36).press(forDuration: 0.05, thenDragTo: at(0.95), withVelocity: .slow, thenHoldForDuration: 0.1)
-        }
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         settle(2)
         snapshot("store-3-assistant")
     }

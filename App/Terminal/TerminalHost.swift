@@ -9,6 +9,7 @@ struct TerminalHost: UIViewRepresentable {
     let fontSize: Double
     let cursor: CursorShape
     let isFocused: Bool
+    let isCovered: Bool
     let onFocus: () -> Void
     let onShortcut: (ShortcutCommand) -> Void
 
@@ -19,6 +20,7 @@ struct TerminalHost: UIViewRepresentable {
     func updateUIView(_ container: TerminalContainer, context: Context) {
         session.view.apply(theme: theme, fontSize: fontSize, cursor: cursor)
         session.view.onFocus = onFocus
+        session.view.isCovered = isCovered
         container.onShortcut = { [weak session] command in
             session?.commandKey(held: false)
             onShortcut(command)

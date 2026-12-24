@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import TotominalKit
 
 enum AssistantAvailability: Equatable {
     case available
@@ -18,37 +19,24 @@ protocol CommandModel: Sendable {
 
 @Generable
 struct GeneratedCommand {
-    @Guide(description: "One shell command on a single line, with no prompt sign and no code fence")
+    @Guide(description: "The complete shell command on a single line, with no prompt sign, code fence or full stop")
     var command: String
     @Guide(description: "What the command does, in one short sentence")
     var explanation: String
 }
 
-@Generable
-struct GeneratedCommands {
-    @Guide(description: "Up to three commands that do what was asked, the best first")
-    var commands: [GeneratedCommand]
-}
-
 /// Apple's model on this device only, never a server, so that nothing typed leaves it.
 struct AppleIntelligenceModel: CommandModel {
+    // One command, because this model's second answer to a question is wrong as often as right.
+    // It writes into a quoted text, which a double quote in the command would end early.
     private static let instructions = """
-        You suggest shell commands for someone using an SSH terminal. Answer with up to three \
-        commands that do what is asked, each on one line, with a one sentence explanation. \
-        The commands run in the current folder, so write "." for it, never a path to it. \
-        Prefer short, common commands that only read. Never include passwords or keys. If no \
-        command fits, give none. If tools are listed as installed, use those where they fit, \
-        and never one that would have to be installed first unless that is what was asked.
-        Commands that work well for some tasks:
-        Largest files: du -ah . | sort -rh | head -n 10
-        Files changed today: find . -type f -mtime -1
-        Search inside files: grep -rn "text" .
-        Free disk space: df -h
-        What uses a port: lsof -i :8080
-        Busiest programs: ps aux | sort -nrk 3 | head -n 10
-        Follow a log: tail -f app.log
-        Graphics card: nvidia-smi
-        Local AI models: ollama list
+        You turn a request into the one shell command that is usual for it, for someone using \
+        an SSH terminal, and explain it in one short sentence. The command does exactly what \
+        the request says and nothing else, with the names that are in the request. It is \
+        complete, on one line, and does not end with a full stop. It runs in the current folder. \
+        Never use double quotes, only single quotes. Never delete, stop or overwrite anything \
+        unless that is the request. Never include passwords or keys. The explanation says what \
+        the command shows or does, in plain words.
         """
 
     var availability: AssistantAvailability {
@@ -75,14 +63,44 @@ struct AppleIntelligenceModel: CommandModel {
     func answers(to question: String, folder: String?, system: String?, tools: [String]) async throws
         -> [(command: String, explanation: String)]
     {
-        var prompt = "Task: \(question.prefix(500))"
-        if let folder { prompt += "\nThe shell is already in a folder named \"\(folder)\"." }
-        if let system { prompt += "\nSystem: \(system)" }
-        if !tools.isEmpty { prompt += "\nInstalled: \(tools.joined(separator: ", "))" }
+        let question = String(question.prefix(500))
+        let prompt = Self.prompt(question, folder: folder, system: system, tools: tools)
+        // The likeliest words first. If they lead nowhere, one more try with a little chance in it.
+        if let answer = try? await answer(to: prompt, Self.likeliest),
+           !AssistantFilter.offered([answer], folder: folder, question: question).isEmpty {
+            return [answer]
+        }
+        try Task.checkCancellation()
+        return [try await answer(to: prompt, GenerationOptions(temperature: 0.4, maximumResponseTokens: 300))]
+    }
+
+    static let likeliest = GenerationOptions(sampling: .greedy, maximumResponseTokens: 300)
+
+    static func prompt(_ question: String, folder: String?, system: String?, tools: [String]) -> String {
+        var prompt = ""
+        let examples = AssistantExamples.nearest(to: question, system: system, tools: tools)
+        if !examples.isEmpty {
+            prompt += "Commands that are right for similar requests:\n"
+            for example in examples { prompt += "\(example.request): \(example.command)\n" }
+            prompt += "\n"
+        }
+        if let system { prompt += "System: \(system)\n" }
+        // A small model puts whatever it is told into the answer, so only what the question is about.
+        let asked = question.lowercased()
+        if let folder, asked.contains(folder.lowercased()) {
+            prompt += "The shell is already in the folder named '\(folder)'.\n"
+        }
+        let named = tools.filter { asked.contains($0) }
+        if !named.isEmpty { prompt += "Installed: \(named.joined(separator: ", "))\n" }
+        return prompt + "Request: \(question)"
+    }
+
+    func answer(to prompt: String, _ options: GenerationOptions) async throws
+        -> (command: String, explanation: String)
+    {
         let session = LanguageModelSession(instructions: Self.instructions)
-        let response = try await session.respond(
-            to: prompt, generating: GeneratedCommands.self, options: GenerationOptions(temperature: 0.2))
-        return response.content.commands.map { ($0.command, $0.explanation) }
+        let answer = try await session.respond(to: prompt, generating: GeneratedCommand.self, options: options).content
+        return (answer.command, answer.explanation)
     }
 }
 

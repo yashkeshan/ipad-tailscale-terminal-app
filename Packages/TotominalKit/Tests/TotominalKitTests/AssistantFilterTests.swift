@@ -41,8 +41,8 @@ import Testing
 
     @Test func longLinesAreDroppedNotShortened() {
         let limit = AssistantFilter.maximumCommandLength
-        #expect(offered(String(repeating: "a", count: limit))?.command.count == limit)
-        #expect(offered(String(repeating: "a", count: limit + 1)) == nil)
+        #expect(offered("echo " + String(repeating: "a", count: limit - 5))?.command.count == limit)
+        #expect(offered("echo " + String(repeating: "a", count: limit - 4)) == nil)
     }
 
     @Test(arguments: [
@@ -76,6 +76,54 @@ import Testing
         let answers = [(command: raw, explanation: "")]
         #expect(AssistantFilter.offered(answers, folder: "spinner").first?.command == expected)
         #expect(AssistantFilter.offered(answers).first?.command == raw)
+    }
+
+    @Test(arguments: [
+        ("uptime.", "uptime"), ("tail -f app.log.", "tail -f app.log"), ("du -sh .", "du -sh ."), ("ls ..", "ls .."),
+        ("find . -name *.py", "find . -name '*.py'"), ("find . -name '*.py'", "find . -name '*.py'"),
+        ("grep -rn --include=*.py x .", "grep -rn --include='*.py' x ."),
+        ("mv '*.jpg' images/", "mv *.jpg images/"), ("ls \"*.png\"", "ls *.png"), ("mv 'my file' x", "mv 'my file' x"),
+        ("kill $(lsof -i :3000)", "kill $(lsof -ti :3000)"), ("kill $(lsof -ti :3000)", "kill $(lsof -ti :3000)"),
+        ("cp -R . backup", "cp -R . ../backup"), ("cp -R . ../backup", "cp -R . ../backup"), ("cp -R . /srv/b", "cp -R . /srv/b"),
+        ("watch -n 1 tail -f app.log", "tail -f app.log"), ("watch -n 1 nvidia-smi", "watch -n 1 nvidia-smi"),
+        // A line that can destroy something is never improved.
+        ("find . -name *.log -delete", "find . -name *.log -delete"),
+    ])
+    func smallSlipsArePutRight(_ raw: String, _ expected: String) {
+        #expect(offered(raw)?.command == expected)
+    }
+
+    @Test(arguments: [
+        "grep -rn", "grep -c", "find . -name", "find . -type f -exec grep -l", "docker logs", "docker logs -f", "docker top",
+        "ollama run", "ollama restart", "ollama chat qwen3", "tail -n 50", "head -n 10", "wc -l", "cat", "mv old.txt", "mkdir",
+        "none", "None", "jef --check-status", "q", "chat-with-model gemma",
+    ])
+    func commandsThatCannotWorkAreDropped(_ command: String) {
+        #expect(offered(command) == nil)
+    }
+
+    @Test(arguments: [
+        "grep --help", "ps aux | grep python", "ls | wc -l", "ls | head -n 5", "find . -type d -empty", "docker ps",
+        "docker logs -f web", "ollama list", "ollama run gemma3", "history | tail -n 20", "find . -name '*.txt' | xargs rm -i",
+        "docker stop $(docker ps -q)", "sed -n '10,20p' notes.txt", "sort -u names.txt", "sort -t , -k 2 data.csv",
+        "for f in *.txt; do echo $f; done", "./run.sh", "/usr/local/bin/tool.sh -v", "sudo systemctl restart nginx", "FOO=1 make",
+    ])
+    func commandsThatWorkStay(_ command: String) {
+        #expect(offered(command)?.command == command)
+    }
+
+    @Test func destructiveLinesAreOfferedOnlyWhenAskedFor() {
+        func offered(_ command: String, for question: String) -> OfferedCommand? {
+            AssistantFilter.offered([(command: command, explanation: "")], question: question).first
+        }
+        #expect(offered("find . -type f -exec rm {} +", for: "find duplicate files") == nil)
+        #expect(offered("git reset --hard", for: "show my last commit") == nil)
+        #expect(offered("kill $(lsof -ti :8080)", for: "which process uses port 8080") == nil)
+        #expect(offered("rsync -av --delete a/ b/", for: "copy a to b") == nil)
+        #expect(offered("find . -name '*.log' -delete", for: "Delete all log files")?.warning != nil)
+        #expect(offered("git restore .", for: "undo my changes")?.warning != nil)
+        #expect(offered("kill $(lsof -ti :8080)", for: "stop the process on port 8080") != nil)
+        #expect(offered("ls -la", for: "find duplicate files") != nil)
     }
 
     @Test func duplicatesAreOfferedOnceAndAtMostThree() {
