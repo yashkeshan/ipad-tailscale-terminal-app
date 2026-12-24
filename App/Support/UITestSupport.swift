@@ -88,6 +88,11 @@ enum UITestSupport {
         isActive && arguments.contains("-ui-test-fast-hold") ? .milliseconds(200) : nil
     }
 
+    /// Seconds between the echo and the output of a practice command, as over a network.
+    static var replyPause: TimeInterval {
+        isActive ? environment["TOTOMINAL_TEST_REPLY_PAUSE"].flatMap(TimeInterval.init) ?? 0 : 0
+    }
+
     /// Shows the list without any key, only so that a test can take its picture.
     static var keepsHeldList: Bool {
         isActive && arguments.contains("-ui-test-keep-held-list")

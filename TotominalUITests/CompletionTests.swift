@@ -1,7 +1,8 @@
 import XCTest
 
 final class CompletionTests: AppTestCase {
-    func testRightArrowTakesTheGhostText() {
+    func testRightArrowTakesTheGhostText() throws {
+        try XCTSkipUnless(hasHardwareKeys, "needs hardware keys")
         launchPractice()
         type("git stat")
         expectGhost("us")
@@ -38,7 +39,11 @@ final class CompletionTests: AppTestCase {
         expectTerminal("\nremember-this")
         type("ec")
         expectGhost("ho remember-this")
-        app.typeKey("c", modifierFlags: .control)
+        if hasHardwareKeys {
+            app.typeKey("c", modifierFlags: .control)
+        } else {
+            type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
+        }
         run("password-demo")
         expectTerminal("not shown")
         type("opensesame")

@@ -76,7 +76,7 @@ final class PageTourTests: AppTestCase {
         snapshot("more-menu")
         tap(app.buttons["App Settings"])
         tap(app.buttons["settings-done"])
-        if isPhone {
+        if isNarrow {
             goBack()
             settle()
             snapshot("sidebar-empty")
@@ -106,7 +106,7 @@ final class PageTourTests: AppTestCase {
         XCTAssertTrue(app.buttons["start-add-host"].waitForExistence(timeout: 20))
         settle()
         snapshot("start-computers")
-        if isPhone {
+        if isNarrow {
             goBack()
             settle()
             snapshot("sidebar-computers")

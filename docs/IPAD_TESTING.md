@@ -101,23 +101,26 @@ for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done
 | 4.8 | Type `cd ` and wait | Folder names from the computer are suggested | |
 | 4.9 | Swipe Totominal away and open it again. Tap **Connect** or **Reconnect** in the tab | It connects without asking for the password or the fingerprint | |
 | 4.10 | Switch to another app for 10 seconds and come back | The session still works | |
-| 4.11 | Type `exit` | It says the shell ended and offers **Reconnect** | |
+| 4.11 | Type `seq 300`, swipe down to scroll back, then type `clear` and press Return | The screen is empty except for the prompt at the top. Nothing has to be scrolled | |
+| 4.12 | Type `seq 300`, scroll back, then press an arrow key or tap a suggestion | The view returns to the prompt | |
+| 4.13 | Type a long line without pressing Return, then turn the iPad and turn it back | The whole line is still there. Press ⌃C | |
+| 4.14 | Type `exit` | It says the shell ended and offers **Reconnect** | |
 
 ### Signing in with a key
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 4.12 | Edit the computer, choose **Key**, tap **Manage Keys**, name a key and tap **Generate Ed25519 Key** | The key is listed | |
-| 4.13 | Open the key and tap **Copy Command**. Run that command once in a session on the computer | It finishes with no error | |
-| 4.14 | Choose the key for the computer, save, and connect | It signs in with no password | |
-| 4.15 | Repeat 4.12 to 4.14 with **Generate in Secure Enclave (P-256)** | It signs in with no password | |
+| 4.15 | Edit the computer, choose **Key**, tap **Manage Keys**, name a key and tap **Generate Ed25519 Key** | The key is listed | |
+| 4.16 | Open the key and tap **Copy Command**. Run that command once in a session on the computer | It finishes with no error | |
+| 4.17 | Choose the key for the computer, save, and connect | It signs in with no password | |
+| 4.18 | Repeat 4.15 to 4.17 with **Generate in Secure Enclave (P-256)** | It signs in with no password | |
 
 ### Over Tailscale (optional)
 
 | # | Do this | You should see | Result |
 | --- | --- | --- | --- |
-| 4.16 | Turn off Wi-Fi so the iPad uses mobile data or another network. Connect Tailscale, then connect to the computer's `100.x` address | You get the computer's prompt | |
-| 4.17 | If the computer uses Tailscale SSH, add it with **Tailscale SSH** chosen | It signs in, or shows a link to approve in the browser | |
+| 4.19 | Turn off Wi-Fi so the iPad uses mobile data or another network. Connect Tailscale, then connect to the computer's `100.x` address | You get the computer's prompt | |
+| 4.20 | If the computer uses Tailscale SSH, add it with **Tailscale SSH** chosen | It signs in, or shows a link to approve in the browser | |
 
 ## Part 5: The new design
 
@@ -142,11 +145,12 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 | 5.15 | Take the suggestion for the tool and type a space, but don't press Return | What people usually type next is offered. Press ⌃C | |
 | 5.16 | Open every page in Settings and Help, and tap one web link | Each page is easy to read, and the link opens in the browser | |
 | 5.17 | Without a keyboard attached, open Settings > Appearance and change **Warmer colours** a few times | The on-screen keyboard never comes up behind the page | |
+| 5.18 | On an iPhone Duo only: open a practice shell while it is folded, unfold it, use **Split**, then fold and unfold it again | The session goes on. The panes, the sidebar button and the tabs appear when it is open, and one pane shows when it is folded | |
 
 ## Tidy up
 
 1. On the computer, remove the test keys: open `~/.ssh/authorized_keys` in a text editor and
-   delete only the lines you added in 4.13 and 4.15.
+   delete only the lines you added in 4.16 and 4.18.
 2. Turn **Remote Login** off again if it was off before.
 3. In Totominal, delete the test computers and keys you don't want to keep.
 
@@ -159,5 +163,5 @@ Use the practice shell unless a test says otherwise. Every command here only pri
 | Approved for upload (yes or no) | |
 | Name and date | |
 
-Approve it only if every test in parts 1 to 3 and 5, and 4.1 to 4.14, passed. 4.15 can be skipped only
+Approve it only if every test in parts 1 to 3 and 5, and 4.1 to 4.17, passed. 4.18 can be skipped only
 if it isn't offered on your iPad.

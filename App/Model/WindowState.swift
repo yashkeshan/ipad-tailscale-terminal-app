@@ -40,7 +40,9 @@ final class WindowState {
     var paneArea: PaneRect?
     /// One pane is shown at a time, so sizes don't limit splits.
     var isCompact = false
-    var columnVisibility = NavigationSplitViewVisibility.automatic
+    /// On an iPhone the terminal needs the room more, also when an iPhone Duo is opened.
+    var columnVisibility: NavigationSplitViewVisibility =
+        UIDevice.current.userInterfaceIdiom == .phone ? .detailOnly : .automatic
     var compactColumn = NavigationSplitViewColumn.detail
     @ObservationIgnored weak var scene: UIWindowScene?
     @ObservationIgnored private weak var model: AppModel?
@@ -227,7 +229,7 @@ final class WindowState {
             for pane in tab.root.panes { model?.end(pane.id) }
             workspace.closeTab(id)
         case .window:
-            guard let scene, UIDevice.current.userInterfaceIdiom != .phone else { return }
+            guard let scene, UIApplication.shared.supportsMultipleScenes else { return }
             for pane in workspace.allPanes { model?.end(pane.id) }
             UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil, errorHandler: nil)
             return

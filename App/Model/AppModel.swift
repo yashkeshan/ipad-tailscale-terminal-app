@@ -304,7 +304,11 @@ final class AppModel {
         { [unowned self] decide in
             switch target {
             case .practice:
+                #if DEBUG
+                return PracticeTransport(replyPause: UITestSupport.replyPause)
+                #else
                 return PracticeTransport()
+                #endif
             case .host(let id):
                 guard let host = host(id) else { throw DisconnectReason.failed("This computer was removed.") }
                 let credential: SSHCredential

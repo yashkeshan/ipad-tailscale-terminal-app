@@ -28,12 +28,16 @@ final class PersistenceTests: AppTestCase {
         tap(toggle.switches.firstMatch)
     }
 
+    /// The keyboard leaves little of a page on an iPhone Duo, and an open one doesn't scroll to
+    /// what it covers. Return goes on to the next field, and closes it after the last.
+    private func closeKeyboard(returns: Int) {
+        if XCUIDevice.shared.hinge != nil { app.typeText(String(repeating: "\n", count: returns)) }
+    }
+
     /// Opens the menu of a computer in the sidebar, showing the sidebar first if needed.
     private func hostMenu(_ name: String, _ action: String) {
         let row = app.buttons["host-\(name)"]
-        if !row.waitForExistence(timeout: 5) {
-            app.navigationBars.buttons.firstMatch.tap()
-        }
+        if !row.waitForExistence(timeout: 5) { showComputers() }
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.press(forDuration: 1.2)
         tap(app.buttons[action])
@@ -47,13 +51,17 @@ final class PersistenceTests: AppTestCase {
         fill("host-address", with: "kept.invalid")
         fill("host-port", with: "2222")
         fill("host-user", with: "tester")
+        closeKeyboard(returns: 2)
         scrollTo(app.switches["tmux-toggle"])
         flip("tmux-toggle")
         scrollTo(element("tmux-name"))
         fill("tmux-name", with: "work")
+        closeKeyboard(returns: 1)
         scrollTo(element("host-theme"))
         tap(element("host-theme"))
         tap(app.buttons["Dracula"])
+        // A closed iPhone Duo folds the bar away while a page is scrolled.
+        if !app.buttons["save-host"].exists { app.swipeDown(velocity: .slow) }
         tap(app.buttons["save-host"])
 
         app.terminate()
@@ -66,6 +74,7 @@ final class PersistenceTests: AppTestCase {
         shows("host-user", "tester")
         // While it is on screen; the rest is further down.
         replace("host-user", with: "edited")
+        closeKeyboard(returns: 2)
         shows("tmux-name", "work")
         shows("host-theme", "Dracula")
         snapshot("host-after-relaunch")
@@ -95,7 +104,7 @@ final class PersistenceTests: AppTestCase {
         flip("match-system")
         tap(element("theme"))
         tap(element("theme-dracula"))
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         let larger = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "Increment")).firstMatch
         scrollTo(larger)
         tap(larger)
@@ -123,7 +132,7 @@ final class PersistenceTests: AppTestCase {
     }
 
     func testSplitLayoutSurvivesRelaunch() throws {
-        try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no split buttons")
+        try XCTSkipIf(isNarrow, "iPhone shows one pane at a time and has no split buttons")
         let state = ["TOTOMINAL_TEST_STATE": UUID().uuidString]
         launchPractice(environment: state)
         split("split-right")

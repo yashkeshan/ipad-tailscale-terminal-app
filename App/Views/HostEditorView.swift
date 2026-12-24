@@ -14,6 +14,7 @@ struct HostEditorView: View {
     @State private var usesTmux: Bool
     @State private var tmuxName: String
     @State private var saveProblem: String?
+    @FocusState private var focus: String?
 
     private enum Method: Hashable {
         case password, key, none
@@ -57,12 +58,12 @@ struct HostEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    field("Name", prompt: "Optional", text: $host.name, id: "host-name")
-                    field("Address", prompt: "studio.local", text: $host.hostname, id: "host-address")
+                    field("Name", prompt: "Optional", text: $host.name, id: "host-name", next: "host-address")
+                    field("Address", prompt: "studio.local", text: $host.hostname, id: "host-address", next: "host-port")
                         .keyboardType(.URL)
-                    field("Port", prompt: "22", text: $port, id: "host-port")
+                    field("Port", prompt: "22", text: $port, id: "host-port", next: "host-user")
                         .keyboardType(.numbersAndPunctuation)
-                    field("User name", prompt: "Your account there", text: $host.username, id: "host-user")
+                    field("User name", prompt: "Your account there", text: $host.username, id: "host-user", next: method == .password ? "host-password" : nil)
                         .textContentType(.username)
                 } header: {
                     GroupTitle("Computer")
@@ -84,6 +85,7 @@ struct HostEditorView: View {
                     switch method {
                     case .password:
                         SecureField(model.savedPassword(host.id) == nil ? "Password" : "Saved password (unchanged)", text: $password)
+                            .focused($focus, equals: "host-password")
                             .accessibilityIdentifier("host-password")
                         Toggle("Save password on this device", isOn: $host.savePassword)
                     case .key:
@@ -176,13 +178,19 @@ struct HostEditorView: View {
         }
     }
 
-    /// The label stays in view once something is typed.
-    private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
+    /// The label stays in view once something is typed. Return goes on to the `next` field,
+    /// which the keyboard may cover.
+    private func field(
+        _ label: String, prompt: String, text: Binding<String>, id: String, next: String? = nil
+    ) -> some View {
         LabeledContent(label) {
             TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Color(theme.secondaryText).opacity(0.8)))
                 .multilineTextAlignment(.trailing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($focus, equals: id)
+                .submitLabel(next == nil ? .done : .next)
+                .onSubmit { focus = next }
                 .accessibilityIdentifier(id)
         }
     }

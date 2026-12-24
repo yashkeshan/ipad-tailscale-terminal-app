@@ -5,7 +5,7 @@ import XCTest
 final class StoreScreenshotTests: AppTestCase {
     private let ownIntelligence = ProcessInfo.processInfo.environment["TOTOMINAL_PROMO"] != nil
     private var asInUse: [String] {
-        ["-ui-test-sample-hosts"] + (isPhone ? [] : ["-ui-test-keyboard-attached"])
+        ["-ui-test-sample-hosts"] + (isNarrow ? [] : ["-ui-test-keyboard-attached"])
     }
 
     private func settle(_ seconds: TimeInterval = 1) {
@@ -14,8 +14,9 @@ final class StoreScreenshotTests: AppTestCase {
 
     /// Large enough to read in a small picture.
     private func zoom(_ steps: Int) {
-        guard !isPhone else { return }
-        for _ in 0..<steps { app.typeKey("+", modifierFlags: .command) }
+        guard !isNarrow else { return }
+        // An iPhone Duo has less room than an iPad.
+        for _ in 0..<(isOpenDuo ? steps / 2 : steps) { app.typeKey("+", modifierFlags: .command) }
         settle(0.5)
     }
 
@@ -26,7 +27,7 @@ final class StoreScreenshotTests: AppTestCase {
         run("ollama list")
         run("cd projects/spinner")
         // These would break in the middle of a word on a narrow screen.
-        if !isPhone {
+        if !isNarrow {
             run("git status")
             run("git branch")
         }
@@ -48,7 +49,7 @@ final class StoreScreenshotTests: AppTestCase {
         expectTerminal("First spin")
         run("cat main.py")
         run("git status")
-        if isPhone {
+        if isNarrow {
             tap(element("new-tab"))
             tap(app.buttons["New Practice Shell"])
             terminal.tap()
@@ -59,7 +60,7 @@ final class StoreScreenshotTests: AppTestCase {
         run("ollama list")
         expectTerminal("llama3.2")
         run("ollama ps")
-        if !isPhone {
+        if !isNarrow {
             split("split-down")
             expectTerminal("guest@practice")
         }

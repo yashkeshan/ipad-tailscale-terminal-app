@@ -4,6 +4,10 @@ import SwiftUI
 extension EnvironmentValues {
     /// The theme of everything around the terminal. A host's own theme only affects its tabs.
     @Entry var appTheme: AppTheme = Themes.theme(id: "totominal-dusk")
+    /// Whether the window has room for the sidebar beside the terminal, splits and tabs in the
+    /// bar: on an iPad unless the window is narrow, and on an open iPhone Duo. Set once for the
+    /// window, because a sidebar's own size class is always compact.
+    @Entry var isRoomy = false
     /// Set for a sheet of several pages, so that each of them can close it.
     @Entry var closeSheet: CloseSheet?
 }

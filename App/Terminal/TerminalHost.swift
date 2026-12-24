@@ -38,6 +38,9 @@ final class TerminalContainer: UIView {
     var onCommandReleased: (() -> Void)?
     private weak var terminal: PaneTerminalView?
     private var wantsFocus = false
+    private var narrowing: Task<Void, Never>?
+    /// The terminal has its size from here, rather than from where it was before.
+    private var hasLaidOut = false
 
     // MARK: Shortcuts
 
@@ -186,6 +189,18 @@ final class TerminalContainer: UIView {
         }
     }
 
+    #if DEBUG
+    /// Where the view really is, for the tests: rows above the newest, and points left below.
+    override var accessibilityValue: String? {
+        get {
+            guard UITestSupport.isActive, let terminal else { return nil }
+            let below = terminal.contentSize.height - terminal.bounds.height - terminal.contentOffset.y
+            return "\(terminal.rowsAboveBottom) \(Int(max(0, below).rounded()))"
+        }
+        set {}
+    }
+    #endif
+
     // MARK: Layout
 
     func show(_ view: PaneTerminalView, focus: Bool) {
@@ -194,6 +209,9 @@ final class TerminalContainer: UIView {
             view.removeFromSuperview()
             addSubview(view)
             terminal = view
+            clipsToBounds = true
+            accessibilityIdentifier = "terminal-place"
+            hasLaidOut = false
             wantsFocus = false
             setNeedsLayout()
         }
@@ -216,12 +234,39 @@ final class TerminalContainer: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if let terminal, terminal.superview === self, bounds.width > 0, bounds.height > 0 {
-            let frame = bounds.insetBy(dx: 8, dy: 4)
-            if terminal.frame != frame {
-                terminal.keepingScrollPosition { terminal.frame = frame }
+        if let terminal, hasLaidOut, bounds.width > 0, terminalFrame.width < terminal.frame.width {
+            place(width: terminal.frame.width)
+            if narrowing == nil {
+                narrowing = Task { [weak self] in
+                    try? await Task.sleep(for: Self.passingWidth)
+                    guard let self, !Task.isCancelled else { return }
+                    self.narrowing = nil
+                    self.place(width: self.terminalFrame.width)
+                }
             }
-            terminal.positionGhost()
+        } else {
+            narrowing?.cancel()
+            narrowing = nil
+            place(width: terminalFrame.width)
         }
+    }
+
+    /// SwiftTerm cuts the line being typed when the terminal gets narrower, and leaves it to the
+    /// program to draw it again. Turning or folding the device and opening the sidebar go through
+    /// widths that last only an instant. If the width then ends where it began, no program hears
+    /// of it and the line stays cut. So a narrower width must last this long before it counts.
+    private static let passingWidth = Duration.milliseconds(200)
+
+    private var terminalFrame: CGRect { bounds.insetBy(dx: 8, dy: 4) }
+
+    private func place(width: Double) {
+        guard let terminal, terminal.superview === self, bounds.width > 0, bounds.height > 0 else { return }
+        var frame = terminalFrame
+        frame.size.width = width
+        if terminal.frame != frame {
+            terminal.keepingScrollPosition { terminal.frame = frame }
+        }
+        hasLaidOut = true
+        terminal.positionGhost()
     }
 }

@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILMS = ROOT / "build/promo"
@@ -122,8 +122,13 @@ def ease(x):
 
 
 def rounded(size, radius):
-    mask = Image.new("L", (size[0] * 2, size[1] * 2), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] * 2 - 1, size[1] * 2 - 1), radius * 2, fill=255)
+    """One radius, or two: for the left corners and for the right."""
+    w, h = size[0] * 2, size[1] * 2
+    mask = Image.new("L", (w, h), 0)
+    left, right = radius if isinstance(radius, tuple) else (radius, radius)
+    draw = ImageDraw.Draw(mask)
+    draw.rounded_rectangle((0, 0, w // 2, h - 1), left * 2, fill=255, corners=(True, False, False, True))
+    draw.rounded_rectangle((w // 2, 0, w - 1, h - 1), right * 2, fill=255, corners=(False, True, True, False))
     return mask.resize(size, Image.LANCZOS)
 
 
@@ -181,10 +186,15 @@ SCENES = {
 }
 
 
-def scenes(device, size, leaving_out=None):
-    for test, (first, a), (last, b), seconds, words, closer in SCENES[device]:
+def scenes(device, size, leaving_out=None, lengths=None):
+    for number, (test, (first, a), (last, b), seconds, words, closer) in enumerate(SCENES[device]):
         if test == leaving_out:
             continue
+        if lengths:
+            # A move to another part of the screen keeps its place in the shorter scene.
+            if closer and len(closer) > 3:
+                closer = closer[:4] + (closer[4] * lengths[number] / seconds,)
+            seconds = lengths[number]
         at = marks(device, test)
         clip, count = frames(device, test, at[first] + a, at[last] + b, seconds, size)
         yield clip, count, words, closer
@@ -302,7 +312,8 @@ def framed(clip_size, bezel, radius):
     """A dark device edge around a clip."""
     w, h = clip_size[0] + bezel * 2, clip_size[1] + bezel * 2
     edge = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    edge.paste(Image.new("RGBA", (w, h), (48, 62, 78, 255)), (0, 0), rounded((w, h), radius + bezel))
+    outer = tuple(r + bezel for r in radius) if isinstance(radius, tuple) else radius + bezel
+    edge.paste(Image.new("RGBA", (w, h), (48, 62, 78, 255)), (0, 0), rounded((w, h), outer))
     return edge, rounded(clip_size, radius)
 
 
@@ -320,27 +331,37 @@ def closer_by(clip, i, count, region, size):
     return picture if picture.size == size else picture.resize(size, Image.LANCZOS)
 
 
-def intro(name, device, size, clip_size, clip_at, words_at, words_size, centred, bezel, radius):
+# The intros cut for the App Store: a preview may last 30 seconds at most. Seconds for the title,
+# each of the five scenes, and the end card.
+STORE_CUT = (1.8, (6.2, 5.0, 6.6, 5.2, 4.6), 2.4)
+
+
+def intro(name, device, size, clip_size, clip_at, words_at, words_size, centred, bezel, radius,
+          store=False, one_line=False):
     wide = size[0] > size[1]
     unit = 1.0 if wide else 0.92
     opening = card(size, [("Totominal", round(118 * unit), CREAM),
                           ("The terminal that helps you type less", round(46 * unit), (201, 193, 179))], round(250 * unit), 46)
-    closing = card(size, [("Totominal", round(104 * unit), CREAM),
-                          ("Coming to the App Store for iPad and iPhone", round(42 * unit), (201, 193, 179)),
-                          ("yashkeshan.com/products/totominal", round(38 * unit), CORAL),
+    # On the App Store itself, "coming to the App Store" and a web address make no sense.
+    where = ([("For iPad and iPhone", round(42 * unit), (201, 193, 179))] if store else
+             [("Coming to the App Store for iPad and iPhone", round(42 * unit), (201, 193, 179)),
+              ("yashkeshan.com/products/totominal", round(38 * unit), CORAL)])
+    closing = card(size, [("Totominal", round(104 * unit), CREAM), *where,
                           ("Recorded in the app's simulated practice shell", round(26 * unit), (150, 146, 140))],
                    round(220 * unit), 40)
-    parts = [still(opening, 2.6)]
+    title_seconds, lengths, end_seconds = STORE_CUT if store else (2.6, None, 4.0)
+    parts = [still(opening, title_seconds)]
     ground = background(size)
     edge, mask = framed(clip_size, bezel, radius)
     ground.paste(edge, (clip_at[0] - bezel, clip_at[1] - bezel), edge)
     face = font(words_size)
     # Larger than shown, so that moving closer stays sharp.
     source = (clip_size[0] * 5 // 3, clip_size[1] * 5 // 3) if wide else clip_size
-    for clip, count, words, region in scenes(device, source):
+    for clip, count, words, region in scenes(device, source, lengths=lengths):
         base = ground.copy()
         draw = ImageDraw.Draw(base)
-        lines = words.split("\n")
+        lines = [words.replace("\n", " ")] if one_line else words.split("\n")
+        assert all(draw.textlength(line, font=face) < size[0] - 40 for line in lines), f"too wide: {words}"
         step = round(words_size * 1.16)
         y = words_at[1] - step * len(lines) // 2
         for line in lines:
@@ -353,12 +374,13 @@ def intro(name, device, size, clip_size, clip_at, words_at, words_size, centred,
             return picture
 
         parts.append((render, count))
-    parts.append(still(closing, 4.0))
+    parts.append(still(closing, end_seconds))
     write(name, size, joined(parts), length(parts))
 
 
 # The App Store pictures in their order: still, words, and the part of an iPad's screen to
-# move closer to (left, top, width), for the pages that are small on it.
+# move closer to (left, top, width), for the pages that are small on it. Folded, an iPhone Duo
+# has the words of an iPhone; unfolded those of an iPad, unless it has its own.
 STILLS = [
     ("1-suggestions", {"ipad": "It finishes your commands", "iphone": "It finishes\nyour commands"}, None),
     ("2-panes", {"ipad": "Work side by side", "iphone": "Many computers,\nin tabs"}, None),
@@ -368,7 +390,8 @@ STILLS = [
     ("5-computers", {"ipad": "All your computers in one place", "iphone": "All your computers\nin one place"}, None),
     ("6-themes", {"ipad": "31 themes, light and dark", "iphone": "31 themes,\nlight and dark"}, (0.15, 0.15, 0.7)),
     ("7-evening", {"ipad": "Warmer colours in the evening", "iphone": "Warmer colours\nin the evening"}, None),
-    ("8-keys", {"ipad": "Keys made on your iPad", "iphone": "Keys made\non your iPhone"}, (0.15, 0.15, 0.7)),
+    ("8-keys", {"ipad": "Keys made on your iPad", "iphone": "Keys made\non your iPhone",
+                "duo-inner": "Keys made on your iPhone"}, (0.15, 0.15, 0.7)),
 ]
 
 
@@ -378,7 +401,7 @@ def pictures(device, size, width, top, words_size, bezel, radius):
     folder.mkdir(exist_ok=True)
     grounds = {True: (background(size), CREAM), False: (background(size, (247, 233, 209), (255, 186, 140)), INK)}
     for name, words, closer in STILLS:
-        still = Image.open(FILMS / "stills" / device / f"{name}.png").convert("RGB")
+        still = ImageOps.exif_transpose(Image.open(FILMS / "stills" / device / f"{name}.png")).convert("RGB")
         w, h = still.size
         light = np.asarray(still.resize((64, 64))).mean() > 128
         if closer and device == "ipad":
@@ -392,7 +415,7 @@ def pictures(device, size, width, top, words_size, bezel, radius):
         picture.paste(edge, (at[0] - bezel, at[1] - bezel), edge)
         picture.paste(still.resize(shown, Image.LANCZOS), at, mask)
         draw = ImageDraw.Draw(picture)
-        lines = words[device].split("\n")
+        lines = words.get(device, words["ipad" if device == "duo-inner" else "iphone"]).split("\n")
         step = round(words_size * 1.14)
         for i, line in enumerate(lines):
             y = (top - bezel) / 2 + (i - (len(lines) - 1) / 2) * step
@@ -405,12 +428,18 @@ def pictures(device, size, width, top, words_size, bezel, radius):
 JOBS = {
     "pictures-ipad": lambda: pictures("ipad", (2752, 2064), 2208, 330, 128, 20, 52),
     "pictures-iphone": lambda: pictures("iphone", (1206, 2622), 954, 446, 112, 18, 128),
+    "pictures-duo-outer": lambda: pictures("duo-outer", (1398, 2034), 1092, 376, 112, 18, (19, 139)),
+    "pictures-duo-inner": lambda: pictures("duo-inner", (2853, 2007), 2320, 306, 128, 20, 130),
     "app-store-ipad": lambda: preview("app-store-ipad", "ipad", (1600, 1200), 44, 0.83),
     "app-store-iphone": lambda: preview("app-store-iphone", "iphone", (886, 1920), 42, 0.92),
     "intro-wide": lambda: intro("intro-wide", "ipad", (1920, 1080), (1200, 900), (642, 90), (78, 540), 64,
                                 False, 14, 26),
     "intro-tall": lambda: intro("intro-tall", "iphone", (1080, 1920), (690, 1500), (195, 330), (540, 176), 80,
                                 True, 14, 84),
+    "app-store-intro-ipad": lambda: intro("app-store-intro-ipad", "ipad", (1600, 1200), (1320, 990), (140, 178),
+                                          (800, 82), 62, True, 14, 26, store=True, one_line=True),
+    "app-store-intro-iphone": lambda: intro("app-store-intro-iphone", "iphone", (886, 1920), (690, 1500), (98, 330),
+                                            (443, 176), 76, True, 14, 84, store=True),
 }
 for job in wanted or JOBS:
     JOBS[job]()

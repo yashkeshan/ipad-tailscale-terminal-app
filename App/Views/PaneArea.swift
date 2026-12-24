@@ -2,19 +2,17 @@ import TotominalKit
 import SwiftUI
 import UIKit
 
-/// The panes of the selected tab. In a narrow window, on iPhone and while a pane is
-/// enlarged only one is shown.
+/// The panes of the selected tab. Without room for more, and while a pane is enlarged, only
+/// one is shown.
 struct PaneArea: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isRoomy) private var isRoomy
     let window: WindowState
     let tab: WorkspaceTab
     let chromeTheme: AppTheme
 
-    private var isCompact: Bool {
-        sizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
-    }
+    private var isCompact: Bool { !isRoomy }
 
     var body: some View {
         GeometryReader { proxy in

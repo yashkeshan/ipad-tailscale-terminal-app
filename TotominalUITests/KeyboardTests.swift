@@ -15,10 +15,6 @@ final class KeyboardTests: AppTestCase {
         app.typeKey(key, modifierFlags: modifiers)
     }
 
-    private var unfocusedPanes: XCUIElementQuery {
-        app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
-    }
-
     private func openSettingsByKey() {
         press(",", [.command, .option])
         XCTAssertTrue(app.buttons["settings-done"].waitForExistence(timeout: 10))

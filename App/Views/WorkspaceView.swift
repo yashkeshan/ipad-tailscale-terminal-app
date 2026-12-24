@@ -5,24 +5,45 @@ import UIKit
 struct WorkspaceView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isRoomy) private var isRoomy
     @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     let window: WindowState
-    @State private var width = 0.0
+    @State private var space = Space()
+
+    private struct Space: Equatable {
+        var width = 0.0
+        /// iPhone Duo mostly stands the tools beside the terminal, below the clock, which
+        /// leaves the bar to the tabs. The room they take is too narrow to be the sidebar's.
+        /// Other iPhones keep room for the camera, but on both sides.
+        var toolsStandAside = false
+        /// Its button is in the bar while it is hidden.
+        var showsSidebar = false
+
+        init() {}
+
+        init(_ proxy: GeometryProxy, isRoomy: Bool) {
+            width = proxy.size.width
+            let sides = [proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing]
+            showsSidebar = sides.contains { $0 >= 200 }
+            toolsStandAside = sides.contains { (1..<200).contains($0) } && (isRoomy || sides.contains(0))
+        }
+    }
 
     /// Set to false to keep the tabs under the navigation bar at every width.
     private static let tabsShareToolbar = true
     /// Room left in the bar for the tools, the sidebar button and window controls.
-    private var toolbarReserve: Double { isPhone ? 240 : 360 }
+    private var toolbarReserve: Double {
+        guard space.toolsStandAside else { return isRoomy ? 360 : 240 }
+        return isRoomy && !space.showsSidebar ? 120 : 24
+    }
 
-    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
-
-    /// On an iPhone only when it lies on its side, where a row of tabs would cost a third of
-    /// what the keyboard leaves.
+    /// Without much room only when an iPhone lies on its side, where a row of tabs would cost
+    /// a third of what the keyboard leaves, or when nothing else is in the bar.
     private var tabsInToolbar: Bool {
         Self.tabsShareToolbar && !window.workspace.tabs.isEmpty
-            && (isPhone ? heightClass == .compact : sizeClass == .regular)
+            && (isRoomy || heightClass == .compact || space.toolsStandAside)
     }
 
     var body: some View {
@@ -39,7 +60,7 @@ struct WorkspaceView: View {
                 StartView(window: window, theme: theme)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: Space.self) { [isRoomy] in Space($0, isRoomy: isRoomy) } action: { space = $0 }
         .safeAreaBar(edge: .top) {
             VStack(spacing: 0) {
                 if !tabsInToolbar && !window.workspace.tabs.isEmpty {
@@ -68,7 +89,7 @@ struct WorkspaceView: View {
         .navigationSubtitle(tabsInToolbar ? "" : session?.controller.terminalTitle ?? "")
         .navigationBarTitleDisplayMode(.inline)
         // The sidebar beside it has the app's name already.
-        .toolbar(removing: !isPhone && window.workspace.tabs.isEmpty ? .title : nil)
+        .toolbar(removing: isRoomy && window.workspace.tabs.isEmpty ? .title : nil)
         .toolbar { bar(session: session) }
         // An alert rather than a popover, so that Cancel is always there.
         .alert(
@@ -86,13 +107,13 @@ struct WorkspaceView: View {
         if tabsInToolbar {
             ToolbarItem(placement: .principal) {
                 TabStrip(window: window, isInToolbar: true)
-                    .frame(width: max(160, width - toolbarReserve), height: 44)
+                    .frame(width: max(160, space.width - toolbarReserve), height: 44)
             }
             // The tabs have their own glass.
             .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            if !isPhone && sizeClass == .regular {
+            if isRoomy {
                 SplitMenu(window: window)
             }
             Button("Find", systemImage: "magnifyingglass") { window.showingFind.toggle() }
@@ -110,7 +131,8 @@ struct WorkspaceView: View {
     private func moreMenu(session: PaneSession?) -> some View {
         Menu("More", systemImage: "ellipsis") {
             Menu("New Tab", systemImage: "plus.square.on.square") { NewTabMenu(window: window) }
-            if !isPhone {
+            // A closed iPhone Duo can't open windows.
+            if supportsMultipleWindows && (isRoomy || UIDevice.current.userInterfaceIdiom != .phone) {
                 Button("New Window", systemImage: "macwindow.badge.plus") { openWindow(id: "main") }
             }
             Button("Reopen Closed Tab", systemImage: "arrow.uturn.backward") {
@@ -123,7 +145,7 @@ struct WorkspaceView: View {
                     window.workspace.cyclePane(by: 1)
                     window.refocus()
                 }
-                if !isPhone && sizeClass == .regular {
+                if isRoomy {
                     Button(
                         window.workspace.selected?.zoomedPane == nil ? "Enlarge Pane" : "Show All Panes",
                         systemImage: "arrow.up.left.and.arrow.down.right"

@@ -30,7 +30,8 @@ struct AssistantTip: Tip {
 /// The tips of the practice shell, shown one at a time by `PracticeTipCard`.
 @MainActor
 enum PracticeTips {
-    /// A phone has no splits, and a tip with nowhere to appear would hold up the rest.
+    /// A phone has no splits, or only while it is open, and a tip with nowhere to appear would
+    /// hold up the rest.
     private static let group: TipGroup = {
         if UIDevice.current.userInterfaceIdiom == .phone {
             return TipGroup(.ordered) {

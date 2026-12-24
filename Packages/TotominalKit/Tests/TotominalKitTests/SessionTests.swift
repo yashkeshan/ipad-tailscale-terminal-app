@@ -54,6 +54,36 @@ struct Rig {
         await eventually("history") { rig.commands == ["echo spin"] }
     }
 
+    /// Everything the user sends brings a scrolled view back to the prompt, but the emulator's
+    /// answers to the program don't.
+    @Test func reportsInputFromTheUserOnly() async {
+        let rig = await Rig()
+        var count = 0
+        rig.session.onUserInput = { count += 1 }
+        rig.session.send(Array("\u{1b}[1;1R".utf8))
+        #expect(count == 0)
+        rig.session.send(Array("\u{1b}[A".utf8))
+        #expect(count == 1)
+        await rig.type("git stat")
+        #expect(rig.session.acceptGhost())
+        #expect(count == 10)
+    }
+
+    /// A shell draws its line again after a new width, and what was typed stays known.
+    @Test(arguments: [30, 60, 120]) func keepsTheLineWhenTheWidthChanges(columns: Int) async {
+        let rig = await Rig()
+        await rig.type("echo a line that is longer than the prompt")
+        let revision = rig.session.outputRevision
+        rig.surface.resize(columns: columns)
+        rig.session.resize(rig.surface.size)
+        await eventually("redrawn") { rig.session.outputRevision != revision }
+        #expect(rig.surface.joined.contains("guest@practice:~$ echo a line that is longer than the prompt"))
+        #expect(rig.surface.joined.components(separatedBy: "guest@practice").count == 2)
+        #expect(rig.session.currentText == "echo a line that is longer than the prompt")
+        await rig.enter()
+        await eventually("history") { rig.commands == ["echo a line that is longer than the prompt"] }
+    }
+
     @Test func offersAndAcceptsACompletionWithoutRunningIt() async {
         let rig = await Rig()
         await rig.type("git stat")

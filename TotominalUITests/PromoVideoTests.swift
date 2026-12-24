@@ -164,7 +164,7 @@ final class PromoVideoTests: AppTestCase {
             tap(app.buttons["theme-" + name])
             beat(0.9)
         }
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         beat(0.5)
         mark("evening")
         let warmth = app.sliders["comfort-warmth"]

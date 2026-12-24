@@ -26,7 +26,11 @@ final class ReviewWalkthroughTests: AppTestCase {
         expectTerminal("not a git repository")
         type("git stat")
         wait(for: ghost, "label == %@", "ghost:us")
-        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        if hasHardwareKeys {
+            app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        } else {
+            type("us")
+        }
         wait(for: ghost, "label == %@", "ghost:")
         type("\n")
 
@@ -54,7 +58,7 @@ final class ReviewWalkthroughTests: AppTestCase {
         tap(app.buttons["New Practice Shell"])
         XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 10))
         expectGone("Nothing was stored")
-        if !isPhone {
+        if !isNarrow {
             split("split-right")
             expectTerminal("guest@practice")
             terminal.tap()
@@ -68,7 +72,7 @@ final class ReviewWalkthroughTests: AppTestCase {
         let dracula = app.buttons["theme-dracula"]
         scrollTo(dracula)
         tap(dracula)
-        tap(app.buttons["settings-done"])
+        closeSettings()
         expectBackground(0x282A36)
         snapshot("review-walkthrough")
     }

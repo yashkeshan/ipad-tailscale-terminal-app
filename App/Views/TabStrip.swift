@@ -4,7 +4,7 @@ import SwiftUI
 struct TabStrip: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isRoomy) private var isRoomy
     @Environment(\.appTheme) private var chrome
     let window: WindowState
     /// Sharing the navigation bar, which has its own margins.
@@ -12,13 +12,9 @@ struct TabStrip: View {
     @Namespace private var glass
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize = 20.0
 
-    private var isCompact: Bool {
-        sizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
-    }
-
     var body: some View {
         HStack(spacing: 0) {
-            if isCompact, let tab = window.workspace.selected, tab.root.panes.count > 1 {
+            if !isRoomy, let tab = window.workspace.selected, tab.root.panes.count > 1 {
                 paneSwitcher(tab)
                     .padding(.leading, 8)
             }

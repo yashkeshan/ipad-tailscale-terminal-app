@@ -83,6 +83,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
         controller.surface = self
         controller.onStateChange = { [weak self] in self?.stateChanged($0) }
         controller.onScreenChange = { [weak self] in self?.screenChanged() }
+        controller.onUserInput = { [weak self] in self?.view.showNewest() }
         oscObservation = view.observeOscEvents(codes: [0, 2, 7, 133]) { [weak self] event in
             let code = event.code
             let payload = event.payload
@@ -111,6 +112,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
             }
         }
         needsPassword = false
+        view.showNewest()
         controller.connect()
     }
 
@@ -237,6 +239,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
     /// Clears the scrollback and asks the shell to redraw.
     func clear() {
         view.clearScrollback()
+        view.showNewest()
         controller.send([0x0C])
     }
 
@@ -329,6 +332,7 @@ final class PaneSession: Identifiable, TerminalSurface, TerminalViewDelegate {
 
     func feed(_ bytes: [UInt8]) {
         view.feed(byteArray: bytes[...])
+        view.leaveErasedHistory()
     }
 
     func screenState(rows: Range<Int>?) -> ScreenState? {

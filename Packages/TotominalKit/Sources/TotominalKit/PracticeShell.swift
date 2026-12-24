@@ -11,7 +11,7 @@ public struct PracticeShell: Sendable {
 
     public static let commandNames = [
         "cat", "cd", "clear", "colors", "date", "docker", "echo", "exit", "git", "help", "history",
-        "hostname", "ls", "mkdir", "nvidia-smi", "ollama", "password-demo", "pwd", "seq", "top",
+        "hostname", "ls", "mkdir", "nvidia-smi", "ollama", "password-demo", "pwd", "reset", "seq", "top",
         "touch", "uname", "unicode", "whoami",
     ]
 
@@ -69,8 +69,17 @@ public struct PracticeShell: Sendable {
         return Array(out.utf8)
     }
 
-    public mutating func resize(columns: Int) {
+    /// Draws the command line again, as shells do for a new width. Until then its rows are as
+    /// they were, cut where they no longer fit.
+    public mutating func resize(columns: Int) -> [UInt8] {
+        let old = self.columns
         self.columns = max(10, columns)
+        guard self.columns != old, exitStatus == nil, mode != .fullScreen, mode != .password else { return [] }
+        let above = (promptPrefix.count + cursorCells) / old
+        var out = above > 0 ? "\u{1b}[\(above)A" : ""
+        out += "\r\u{1b}[J" + prompt()
+        redraw(into: &out, fromStart: true)
+        return Array(out.utf8)
     }
 
     public var workingDirectory: String { directory }
@@ -268,10 +277,10 @@ public struct PracticeShell: Sendable {
     private mutating func redraw(into out: inout String, fromStart: Bool = false) {
         let base = promptPrefix.count
         if !fromStart { out += travel(from: base + cursorCells, to: base) }
-        out += String(line)
+        // Erased first: afterwards it would undo the wrap of a line that just filled its row.
+        out += "\u{1b}[J" + String(line)
         let end = base + cells(line.count)
         if !line.isEmpty, end % columns == 0 { out += " \r" }
-        out += "\u{1b}[J"
         cursorCells = cells(cursor)
         out += travel(from: end, to: base + cursorCells)
     }
@@ -391,7 +400,7 @@ public struct PracticeShell: Sendable {
             Simulated commands:
               ls cd pwd cat echo mkdir touch
               seq date uname whoami hostname
-              history clear exit
+              history clear reset exit
               git status|branch|log|switch
                 (in ~/projects/spinner)
               ollama list|ps|run <model>
@@ -470,6 +479,7 @@ public struct PracticeShell: Sendable {
         case "hostname": print(Self.hostName)
         case "history": print(history.enumerated().map { "  \($0.offset + 1)  \($0.element)" }.joined(separator: "\n"))
         case "clear": out += "\u{1b}[H\u{1b}[2J\u{1b}[3J"
+        case "reset": out += "\u{1b}c"
         case "exit", "logout": exitStatus = 0
         case "git": git(args, into: &out)
         case "ollama":

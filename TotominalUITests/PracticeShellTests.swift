@@ -37,7 +37,8 @@ final class PracticeShellTests: AppTestCase {
     }
 
     /// The one test that changes the simulator's appearance, to cover following the system.
-    func testFollowsTheSystemAppearance() {
+    func testFollowsTheSystemAppearance() throws {
+        try XCTSkipIf(isPhone, "on an iPhone simulator the setting arrives late, or only at the next launch")
         XCUIDevice.shared.appearance = .dark
         defer { XCUIDevice.shared.appearance = .light }
         launchPractice()

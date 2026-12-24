@@ -35,13 +35,17 @@ struct AppCommands: Commands {
     let model: AppModel
     @FocusedValue(\.windowState) private var window
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
     // Only coarse conditions disable an item: a menu that lags behind a connection's state
     // would swallow its shortcut.
     private var hasPane: Bool { window?.workspace.focusedPane != nil }
     private var hasSplit: Bool { (window?.workspace.selected?.root.panes.count ?? 0) > 1 }
     private var tabCount: Int { window?.workspace.tabs.count ?? 0 }
-    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    /// An iPhone Duo has splits, and can open windows, only while it is open.
+    private var hasRoom: Bool {
+        UIDevice.current.userInterfaceIdiom != .phone || window?.isCompact == false
+    }
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
@@ -51,7 +55,7 @@ struct AppCommands: Commands {
             item(.newTab)
             Button(Shortcuts.of(.newWindow).title) { openWindow(id: "main") }
                 .keyboardShortcut(Shortcuts.of(.newWindow).keys?.keyboardShortcut)
-                .disabled(isPhone)
+                .disabled(!supportsMultipleWindows || !hasRoom)
             item(.addHost)
             Menu("Open Computer in New Tab") {
                 ForEach(model.hosts) { host in
@@ -62,7 +66,7 @@ struct AppCommands: Commands {
             Divider()
             item(.closePane, enabled: hasPane)
             item(.closeTab, enabled: hasPane)
-            item(.closeWindow, enabled: !isPhone)
+            item(.closeWindow, enabled: supportsMultipleWindows)
             item(.reopenClosedTab)
         }
         CommandGroup(after: .textEditing) {
@@ -84,8 +88,8 @@ struct AppCommands: Commands {
             item(.scrollToBottom, enabled: hasPane)
         }
         CommandMenu(ShortcutMenu.shell.rawValue) {
-            item(.splitRight, enabled: hasPane && !isPhone)
-            item(.splitDown, enabled: hasPane && !isPhone)
+            item(.splitRight, enabled: hasPane && hasRoom)
+            item(.splitDown, enabled: hasPane && hasRoom)
             item(.nextPane, enabled: hasSplit)
             item(.previousPane, enabled: hasSplit)
             item(.focusLeft, enabled: hasSplit)

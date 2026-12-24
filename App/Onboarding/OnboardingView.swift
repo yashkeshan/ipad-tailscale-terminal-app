@@ -20,6 +20,10 @@ extension EnvironmentValues {
 /// sign in. It saves through the same checks as the computer form, and nothing is added until
 /// Connect.
 struct OnboardingView: View {
+    @Environment(\.isRoomy) private var isRoomy
+    /// An iPhone Duo is short: closed, and also open on its side.
+    @State private var isShort = false
+    @FocusState private var focus: String?
     @Environment(AppModel.self) private var model
     @Environment(\.appTheme) private var theme
     private let firstRun: Bool
@@ -77,6 +81,10 @@ struct OnboardingView: View {
                 .padding(24)
                 .frame(maxWidth: 560, alignment: .leading)
                 .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 430 } action: { short in
+                // The keyboard makes the other steps short too, but only the welcome changes.
+                if step == .welcome { isShort = short }
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(step == .welcome ? .center : .top, for: .alignment)
@@ -222,30 +230,33 @@ struct OnboardingView: View {
     // MARK: Steps
 
     private var welcome: some View {
-        VStack(spacing: 16) {
-            AppMark(size: 88)
-            Text("Welcome to \(AppInfo.name)").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        VStack(spacing: isShort ? 12 : 16) {
+            AppMark(size: isShort ? 44 : 88)
+            Text("Welcome to \(AppInfo.name)").font(isShort ? .title.bold() : .largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
             Text("Reach your own computers from this device, over your home network or your VPN.")
                 .foregroundStyle(Color(theme.secondaryText))
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: isShort ? 8 : 20) {
                 point("text.cursor", .green, "Suggestions as you type", "From your own history, the folder you are in and the tools you have there.")
-                point("rectangle.on.rectangle", .blue, "Many sessions at once", UIDevice.current.userInterfaceIdiom == .phone
-                      ? "Keep several computers open in tabs." : "In tabs, side by side, or stacked.")
+                point("rectangle.on.rectangle", .blue, "Many sessions at once", isRoomy
+                      ? "In tabs, side by side, or stacked." : "Keep several computers open in tabs.")
                 point("lock.fill", .yellow, "Yours alone", "No account and no tracking. Passwords and keys stay on this device.")
             }
             .multilineTextAlignment(.leading)
-            .padding(.top, 16)
+            .padding(.top, isShort ? 4 : 16)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }
 
     private func point(_ symbol: String, _ tone: Tone, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            IconTile(symbol: symbol, tone: tone, size: 36)
+        HStack(alignment: isShort ? .center : .top, spacing: 16) {
+            IconTile(symbol: symbol, tone: tone, size: isShort ? 32 : 36)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
+                if !isShort {
+                    Text(detail).font(.subheadline).foregroundStyle(Color(theme.secondaryText))
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -322,12 +333,12 @@ struct OnboardingView: View {
             GroupNote(draft.route.detail)
             field(
                 "Address", prompt: "Such as \(draft.template.routeExample(draft.route))", text: binding.address,
-                id: "setup-address")
+                id: "setup-address", next: "setup-user")
                 .keyboardType(.URL)
             if let advice = draft.route.advice(for: draft.address) {
                 Text(advice).font(.footnote).foregroundStyle(Color(theme.warning)).accessibilityIdentifier("setup-advice")
             }
-            field("User name", prompt: "The account you use there", text: binding.username, id: "setup-user")
+            field("User name", prompt: "The account you use there", text: binding.username, id: "setup-user", next: "setup-name")
                 .textContentType(.username)
             GroupNote(draft.template.usernameHint)
             field(
@@ -434,13 +445,19 @@ struct OnboardingView: View {
     }
 
     /// The label stays in view once something is typed.
-    private func field(_ label: String, prompt: String, text: Binding<String>, id: String) -> some View {
+    /// Return goes on to the `next` field, which the keyboard may cover.
+    private func field(
+        _ label: String, prompt: String, text: Binding<String>, id: String, next: String? = nil
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.subheadline.weight(.medium)).accessibilityHidden(true)
             TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Color(theme.secondaryText).opacity(0.8)))
                 .themedField()
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($focus, equals: id)
+                .submitLabel(next == nil ? .done : .next)
+                .onSubmit { focus = next }
                 .accessibilityIdentifier(id)
         }
     }

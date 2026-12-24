@@ -2,12 +2,15 @@ import XCTest
 
 @MainActor
 class AppTestCase: XCTestCase {
+    /// Seconds between the echo and the output of a practice command.
+    static let replyPause = "TOTOMINAL_TEST_REPLY_PAUSE"
     var app: XCUIApplication!
 
     override func setUp() async throws {
         continueAfterFailure = false
         // One hung test must not block the whole run.
         executionTimeAllowance = 300
+        XCUIDevice.shared.hinge?.angle = isOpenDuo ? .pi : 0
         // Landscape keeps the host list beside the terminal on a large iPad.
         XCUIDevice.shared.orientation = isPhone ? .portrait : .landscapeLeft
     }
@@ -16,6 +19,10 @@ class AppTestCase: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-ui-testing"] + (skipOnboarding ? ["-ui-test-skip-onboarding"] : []) + arguments
         app.launchEnvironment = environment
+        // TEST_RUNNER_TOTOMINAL_REPLY_PAUSE=0.3 runs any test as if over a network.
+        if let pause = ProcessInfo.processInfo.environment["TOTOMINAL_REPLY_PAUSE"], environment[Self.replyPause] == nil {
+            app.launchEnvironment[Self.replyPause] = pause
+        }
         app.launch()
     }
 
@@ -98,8 +105,24 @@ class AppTestCase: XCTestCase {
 
     var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
+    /// TEST_RUNNER_TOTOMINAL_DUO_OPEN=1 runs the tests on the inner screen of an iPhone Duo.
+    var isOpenDuo: Bool {
+        XCUIDevice.shared.hinge != nil && ProcessInfo.processInfo.environment["TOTOMINAL_DUO_OPEN"] != nil
+    }
+
+    /// Whether `typeKey` reaches apps. On an iPhone Duo simulator it reaches none, not even
+    /// Contacts.
+    var hasHardwareKeys: Bool { XCUIDevice.shared.hinge == nil }
+
+    /// One pane at a time, and the computers on a page of their own.
+    var isNarrow: Bool { isPhone && !isOpenDuo }
+
     var terminal: XCUIElement {
         app.descendants(matching: .any).matching(identifier: "terminal").firstMatch
+    }
+
+    var unfocusedPanes: XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
     }
 
     var transcript: XCUIElement {
@@ -157,7 +180,10 @@ class AppTestCase: XCTestCase {
     /// Opens the settings, and one of their pages.
     func openSettings(_ page: String? = nil) {
         tap(app.buttons["more"])
-        tap(app.buttons["App Settings"])
+        let settings = app.buttons["App Settings"]
+        // With large text the menu scrolls.
+        if !settings.waitForExistence(timeout: 5) { app.buttons["Clear"].swipeUp() }
+        tap(settings)
         XCTAssertTrue(element("settings-form").waitForExistence(timeout: 10))
         guard let page else { return }
         let row = element(page)
@@ -182,8 +208,27 @@ class AppTestCase: XCTestCase {
         XCTAssertTrue(element("public-key").waitForExistence(timeout: 20))
     }
 
+    /// On a phone the computers are behind the back button, and on an open iPhone Duo behind
+    /// the sidebar's.
+    func showComputers() {
+        let sidebar = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "sidebar")).firstMatch
+        if isOpenDuo { tap(sidebar) } else if isPhone { goBack() }
+    }
+
+    /// A closed iPhone Duo folds the bar away while a page is scrolled. The page before has it.
+    func closeSettings() {
+        if !app.buttons["settings-done"].waitForExistence(timeout: 3) { goBack() }
+        tap(app.buttons["settings-done"])
+    }
+
     func goBack() {
-        tap(app.navigationBars.buttons.firstMatch)
+        // An iPhone Duo has the button in the column below the clock, and the one of the page
+        // in front comes last.
+        let aside = app.buttons.matching(identifier: "BackButton")
+        guard XCUIDevice.shared.hinge != nil, aside.firstMatch.waitForExistence(timeout: 5) else {
+            return tap(app.navigationBars.buttons.firstMatch)
+        }
+        tap(aside.element(boundBy: aside.count - 1))
     }
 
     /// From the button that adds a computer to the plain form, through the guide.
@@ -206,6 +251,9 @@ class AppTestCase: XCTestCase {
     func fill(_ identifier: String, with text: String) {
         let field = element(identifier)
         tap(field)
+        // On the inner screen of an iPhone Duo little of a page is left above the keyboard, and
+        // it doesn't scroll at its top (Contacts doesn't either). Return goes to the next field.
+        if isOpenDuo, field.value(forKey: "hasKeyboardFocus") as? Bool != true { app.typeText("\n") }
         field.typeText(text)
     }
 
@@ -265,6 +313,41 @@ class AppTestCase: XCTestCase {
     /// An empty part of the terminal, near its bottom trailing corner.
     func expectBackground(_ hex: Int, file: StaticString = #filePath, line: UInt = #line) {
         expectColour(hex, of: terminal, at: { ($0.width - 24, $0.height - 24) }, file: file, line: line)
+    }
+
+    /// Waits until text is drawn in the terminal's first rows. Looks at the picture, because
+    /// the transcript comes from the emulator and is right even when the view shows another place.
+    func expectTextDrawnAtTheTop(file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(10)
+        var drawn = 0
+        repeat {
+            drawn = pixelsDrawnAtTheTop()
+            if drawn > 60 { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        } while Date() < deadline
+        snapshot("nothing-at-the-top")
+        XCTFail("only \(drawn) pixels are drawn at the top of the terminal", file: file, line: line)
+    }
+
+    private func pixelsDrawnAtTheTop() -> Int {
+        let picture = terminal.screenshot().image
+        let width = Int(picture.size.width / 2), height = 40
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // Drawn again, since the picture of an iPad on its side may be stored upright.
+        let strip = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { _ in
+            picture.draw(in: CGRect(origin: .zero, size: picture.size))
+        }
+        guard let image = strip.cgImage, let context = CGContext(
+            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return -1 }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let empty = bytes.suffix(4).map { Int($0) }
+        return stride(from: 0, to: bytes.count, by: 4).count { start in
+            (0..<3).reduce(0) { $0 + abs(Int(bytes[start + $1]) - empty[$1]) } > 90
+        }
     }
 
     /// The page colour of a list or form, judged by how much of the element's own picture has

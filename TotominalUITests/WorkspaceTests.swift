@@ -1,10 +1,6 @@
 import XCTest
 
 final class WorkspaceTests: AppTestCase {
-    private var unfocusedPanes: XCUIElementQuery {
-        app.descendants(matching: .any).matching(identifier: "terminal-unfocused")
-    }
-
     func testTabsKeepIndependentSessions() {
         launchPractice(["-ui-test-light"])
         run("cd projects")
@@ -31,7 +27,7 @@ final class WorkspaceTests: AppTestCase {
     }
 
     func testAPhoneOnItsSideKeepsRoomForTheTerminal() throws {
-        try XCTSkipUnless(isPhone, "an iPad has room for everything")
+        try XCTSkipUnless(isPhone && XCUIDevice.shared.hinge == nil, "only an iPhone that doesn't fold is this low")
         launchPractice(["-ui-test-key-row"])
         XCUIDevice.shared.orientation = .landscapeLeft
         // The tabs share the title's row, and the keys share the suggestions' row.
@@ -60,7 +56,7 @@ final class WorkspaceTests: AppTestCase {
     }
 
     func testSplitPanesRunSideBySide() throws {
-        try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no split buttons")
+        try XCTSkipIf(isNarrow, "iPhone shows one pane at a time and has no split buttons")
         launchPractice()
         run("echo left-pane")
         expectTerminal("\nleft-pane")
@@ -75,6 +71,7 @@ final class WorkspaceTests: AppTestCase {
         expectTerminal("colour 36")
         expectCount(2, of: unfocusedPanes)
         snapshot("split-panes")
+        guard hasHardwareKeys else { return }
         primeHardwareKeyboard()
         app.typeKey("]", modifierFlags: .command)
         expectTerminal("left-pane")
@@ -84,7 +81,7 @@ final class WorkspaceTests: AppTestCase {
     }
 
     func testPaneHeaderEnlargesAndCloses() throws {
-        try XCTSkipIf(isPhone, "iPhone shows one pane at a time and has no pane headers")
+        try XCTSkipIf(isNarrow, "iPhone shows one pane at a time and has no pane headers")
         launchPractice()
         XCTAssertFalse(element("pane-header-0").exists, "a single pane has no header")
         run("echo left-pane")

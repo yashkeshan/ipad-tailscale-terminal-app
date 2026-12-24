@@ -35,6 +35,16 @@ final class HeadlessSurface: TerminalSurface {
         terminal.terminalLock.withLock { terminal.feed(buffer: bytes[...]) }
     }
 
+    func resize(columns: Int) {
+        terminal.terminalLock.withLock { terminal.resize(cols: columns, rows: size.rows) }
+        size = TerminalSize(cols: columns, rows: size.rows)
+    }
+
+    /// The text without the breaks between rows.
+    var joined: String {
+        terminal.contentSnapshot(region: .all).rows.map(\.text).joined()
+    }
+
     func feed(_ text: String) {
         feed(Array(text.utf8))
     }

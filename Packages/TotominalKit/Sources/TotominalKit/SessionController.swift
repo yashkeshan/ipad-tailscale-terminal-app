@@ -47,6 +47,9 @@ public final class SessionController: Identifiable {
     /// Called after output and after the dimmed text changes. A view's `onChange` isn't enough
     /// for this: SwiftUI skips it when the value changes again within one frame.
     @ObservationIgnored public var onScreenChange: (@MainActor () -> Void)?
+    /// Called when the user sends anything, however it was entered, but not for the emulator's
+    /// own answers. A view that was scrolled back returns to the prompt then.
+    @ObservationIgnored public var onUserInput: (@MainActor () -> Void)?
 
     public var suggestionsEnabled = true {
         didSet { refresh() }
@@ -242,6 +245,7 @@ public final class SessionController: Identifiable {
             transport.write(bytes)
             return
         }
+        onUserInput?()
         // What the screen should come to show, worked out before anything changes.
         let next = lineAfterTyping(bytes)
         if let screen = surface?.screenState(rows: nil), tracker.userSent(bytes, screen: screen) {

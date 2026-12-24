@@ -131,14 +131,19 @@ Apple accepts 1 to 10 per device size, with no transparency.
 | --- | --- |
 | iPad 13-inch (required) | 2064 × 2752 or 2752 × 2064 |
 | iPhone, medium display (required) | 1206 × 2622 |
+| iPhone Duo, outer display (optional) | 1398 × 2034 |
+| iPhone Duo, inner display (optional) | 2853 × 2007 |
+
+Apple will require the iPhone Duo pictures from April 2027 for apps built with the iOS 27.1 SDK or
+later.
 
 Use only practice-shell content or made-up hosts. There are eight pictures for each device, in
-this order, in `build/promo/store/ipad` and `build/promo/store/iphone`:
+this order, in `build/promo/store/` under `ipad`, `iphone`, `duo-outer` and `duo-inner`:
 
 | File | Words on the picture |
 | --- | --- |
 | `1-suggestions.png` | It finishes your commands |
-| `2-panes.png` | Work side by side (iPhone: Many computers, in tabs) |
+| `2-panes.png` | Work side by side (iPhone and folded Duo: Many computers, in tabs) |
 | `3-assistant.png` | Ask in your own words |
 | `4-add-a-computer.png` | Add a computer, step by step |
 | `5-computers.png` | All your computers in one place |

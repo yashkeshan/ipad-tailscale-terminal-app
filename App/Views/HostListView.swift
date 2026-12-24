@@ -198,22 +198,21 @@ struct HostListView: View {
     }
 }
 
-@MainActor private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
-
-/// Cards on a phone. A sidebar marks only the row you are in, as system apps do.
+/// Cards on a page of its own. A sidebar marks only the row you are in, as system apps do.
 private struct SidebarRow: ViewModifier {
     @Environment(\.appTheme) private var theme
+    @Environment(\.isRoomy) private var isSidebar
     var isCurrent = false
 
     func body(content: Content) -> some View {
-        if isPhone {
-            content.listRowBackground(Color(isCurrent ? theme.accent : theme.surface).opacity(isCurrent ? 0.2 : 1))
-        } else {
+        if isSidebar {
             content
                 .listRowSeparator(.hidden)
                 .listRowBackground(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Color(theme.accent).opacity(isCurrent ? 0.2 : 0)))
+        } else {
+            content.listRowBackground(Color(isCurrent ? theme.accent : theme.surface).opacity(isCurrent ? 0.2 : 1))
         }
     }
 }
@@ -221,9 +220,10 @@ private struct SidebarRow: ViewModifier {
 /// Beside a terminal, the sidebar has its own shade and an edge.
 private struct SidebarPage: ViewModifier {
     @Environment(\.appTheme) private var theme
+    @Environment(\.isRoomy) private var isSidebar
 
     func body(content: Content) -> some View {
-        if isPhone {
+        if !isSidebar {
             content.themedPage()
         } else {
             content

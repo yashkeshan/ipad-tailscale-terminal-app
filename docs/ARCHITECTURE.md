@@ -50,6 +50,29 @@ private let _$observationRegistrar = LateNotice()
 A view's `onChange` can still miss the last of several changes in one frame. What must not be
 missed doesn't go through a view: `SessionController.onScreenChange` tells the terminal directly.
 
+## Where the terminal looks
+
+SwiftTerm keeps a view that was scrolled back where it is, whatever happens below. The app moves
+it to the newest line in three cases: the user sends something (`SessionController.onUserInput`,
+which the emulator's own answers don't trigger), the program erased the history the view was
+showing (`leaveErasedHistory`), and the view was at the newest line before its size changed
+(`keepingScrollPosition`).
+
+SwiftTerm also cuts the line being typed when the terminal gets narrower, and leaves it to the
+program to draw it again. Turning, folding and opening the sidebar pass through widths that last
+an instant and that no program hears of, so `TerminalHost` waits 200 ms before it accepts a
+narrower one.
+
+## Room
+
+`isRoomy` in the environment says whether the window has room for the sidebar, splits and tabs in
+the bar. It is true on an iPad unless the window is narrow, and on an open iPhone Duo. Use it
+instead of asking whether the device is a phone. On an iPhone Duo the bar's tools often stand
+beside the terminal, which `WorkspaceView.Space` recognises.
+
+On the Duo's inner screen a sheet's page doesn't scroll from its top while the keyboard is up.
+Apple's Contacts behaves the same. So Return goes to the next field in every form.
+
 ## Comfort
 
 `ComfortSchedule` works out sunset from the time zone's city and the date, with no location.

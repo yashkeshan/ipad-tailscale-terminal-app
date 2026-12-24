@@ -6,6 +6,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
     @State private var window = WindowState()
     @SceneStorage("workspace") private var savedWorkspace = Data()
     @State private var restored = false
@@ -15,6 +17,8 @@ struct RootView: View {
     @State private var setupPending = false
     /// The plain form was asked for from the guide, and opens once that has gone.
     @State private var formPending = false
+    /// Such as an iPhone Duo's outer screen, where half the height can't hold an answer.
+    @State private var isShort = false
     private var router: IntentRouter { IntentRouter.shared }
 
     var body: some View {
@@ -35,6 +39,10 @@ struct RootView: View {
         }
         .background(WindowStyle(style: windowStyle(theme)) { [weak window] in window?.scene = $0 })
         .focusedSceneValue(\.windowState, window)
+        .onGeometryChange(for: Bool.self) {
+            // The keyboard is part of the safe area, and doesn't make the screen shorter.
+            $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom < 700
+        } action: { isShort = $0 }
         .sheet(isPresented: $window.showingSettings, onDismiss: startPendingSetup) { SettingsView() }
         .sheet(isPresented: $window.showingKeys) { KeysSheet() }
         .sheet(isPresented: $window.showingHelp, onDismiss: startPendingSetup) {
@@ -48,7 +56,7 @@ struct RootView: View {
         .sheet(item: $window.editingHost) { HostEditorView(host: $0) }
         .sheet(isPresented: $window.showingAssistant) {
             AssistantView(window: window)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([isShort ? .fraction(0.75) : .medium, .large])
         }
         .sheet(isPresented: onboarding, onDismiss: openPendingForm) {
             OnboardingView(
@@ -71,6 +79,7 @@ struct RootView: View {
         }
         // Outside the sheets, so that they get it too.
         .environment(\.appTheme, chrome)
+        .environment(\.isRoomy, widthClass == .regular && heightClass == .regular)
         .environment(\.guidedSetup, GuidedSetupAction(window: windowID, start: startSetup))
         .onAppear(perform: restore)
         .onChange(of: model.storageReady) { restore() }

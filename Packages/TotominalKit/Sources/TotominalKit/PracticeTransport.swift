@@ -6,9 +6,14 @@ public final class PracticeTransport: TerminalTransport, @unchecked Sendable {
     private var shell = PracticeShell()
     private var started = false
     private let queue = TransportEventQueue()
+    private let replyPause: TimeInterval
+    private let replies = DispatchQueue(label: "practice-replies")
     public let events: AsyncStream<TransportEvent>
 
-    public init() {
+    /// A real computer shows what was typed first and a command's output a moment later. The
+    /// UI tests ask for such a pause, because everything at once hides mistakes in drawing.
+    public init(replyPause: TimeInterval = 0) {
+        self.replyPause = replyPause
         events = queue.makeStream()
     }
 
@@ -25,17 +30,33 @@ public final class PracticeTransport: TerminalTransport, @unchecked Sendable {
         locked {
             guard started, shell.exitStatus == nil else { return }
             let output = shell.input(bytes)
-            if !output.isEmpty { queue.push(.output(output)) }
-            if let status = shell.exitStatus {
-                queue.push(.exit(status))
-                queue.push(.state(.disconnected(.exited(status: status))))
-                queue.finish()
+            let status = shell.exitStatus
+            guard replyPause > 0 else { return reply(output, status: status) }
+            let echo = output.firstIndex(of: 0x0A).map { output[...$0] } ?? output[...]
+            replies.async { [self] in
+                reply(Array(echo), status: nil)
+                if echo.count < output.count { Thread.sleep(forTimeInterval: replyPause) }
+                reply(Array(output[echo.endIndex...]), status: status)
             }
         }
     }
 
+    private func reply(_ output: [UInt8], status: Int?) {
+        if !output.isEmpty { queue.push(.output(output)) }
+        if let status {
+            queue.push(.exit(status))
+            queue.push(.state(.disconnected(.exited(status: status))))
+            queue.finish()
+        }
+    }
+
     public func resize(_ size: TerminalSize) {
-        locked { shell.resize(columns: size.cols) }
+        locked {
+            guard started else { return }
+            let output = shell.resize(columns: size.cols)
+            guard replyPause > 0 else { return reply(output, status: nil) }
+            replies.async { [self] in reply(output, status: nil) }
+        }
     }
 
     public func probe(_ probe: ReadOnlyProbe) async throws -> ProbeResult {

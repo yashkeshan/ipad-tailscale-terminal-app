@@ -29,12 +29,29 @@ final class PaneTerminalView: TerminalView {
         return max(0, shown.liveTopRow - top)
     }
 
+    /// Goes to the newest output and follows it from there.
+    func showNewest() {
+        scrollTo(row: .max, notifyAccessibility: false)
+    }
+
+    /// `clear` erases the history too. SwiftTerm then leaves the view where the erased lines
+    /// were, below all that is left, so the screen stays empty until something else scrolls.
+    func leaveErasedHistory() {
+        guard contentSize.height > bounds.height, !canScroll else { return }
+        showNewest()
+    }
+
     /// Resizing can make UIKit move the view to the bottom, so put back where the user was.
+    /// At the bottom, SwiftTerm stays put if the height changes by less than a row, which would
+    /// cut off part of the last line.
     func keepingScrollPosition(_ resize: () -> Void) {
         let above = rowsAboveBottom
         resize()
-        guard above > 0 else { return }
         layoutIfNeeded()
+        guard above > 0 else {
+            if canScroll { showNewest() }
+            return
+        }
         guard rowsAboveBottom != above else { return }
         scrollTo(row: .max, notifyAccessibility: false)
         scrollUp(lines: above)

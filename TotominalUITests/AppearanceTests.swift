@@ -32,10 +32,9 @@ final class AppearanceTests: AppTestCase {
         expectPageColour(0x282A36, not: 0xFBF4E7, of: "settings-form", share: 0.1)
         snapshot("theme-settings")
         tap(app.buttons["settings-done"])
-        // On a phone the host list is behind the back button.
-        if isPhone { tap(app.navigationBars.buttons.firstMatch) }
+        showComputers()
         // An iPad's sidebar has the shade of a card, to stand apart from the terminal.
-        expectPageColour(isPhone ? 0x282A36 : 0x373843, not: 0xFBF4E7, of: "host-list", share: 0.15)
+        expectPageColour(isNarrow ? 0x282A36 : 0x373843, not: 0xFBF4E7, of: "host-list", share: 0.15)
         snapshot("theme-host-list")
     }
 
@@ -64,7 +63,7 @@ final class AppearanceTests: AppTestCase {
             let end = Date().addingTimeInterval(1.5)
             while Date() < end { XCTAssertFalse(app.keyboards.firstMatch.exists) }
         }
-        tap(app.buttons["settings-done"])
+        closeSettings()
         run("echo keys-are-back")
         expectTerminal("\nkeys-are-back")
         XCTAssertEqual(keyCount("focus under a page"), 0)
@@ -110,14 +109,14 @@ final class AppearanceTests: AppTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "No data collected"))
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("privacy")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         let terms = element("terms-link")
         scrollTo(terms)
         tap(terms)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Suggestions can be wrong"))
             .firstMatch.waitForExistence(timeout: 10))
         snapshot("terms")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         let about = element("about-link")
         scrollTo(about)
         tap(about)

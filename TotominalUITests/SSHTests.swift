@@ -33,8 +33,8 @@ final class SSHTests: AppTestCase {
         let publicKey = element("public-key")
         let line = publicKey.label
         snapshot("key-detail")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
+        goBack()
         tap(element("host-key-picker"))
         tap(app.buttons[name])
         return line

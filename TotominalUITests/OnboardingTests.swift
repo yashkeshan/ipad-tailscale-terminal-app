@@ -7,10 +7,6 @@ final class OnboardingTests: AppTestCase {
         XCTAssertTrue(app.buttons["onboarding-practice"].waitForExistence(timeout: 20))
     }
 
-    private func showSidebarOnAPhone() {
-        if isPhone { tap(app.navigationBars.buttons.firstMatch) }
-    }
-
     func testJustLookAroundOpensThePracticeShell() {
         firstRun()
         snapshot("setup-welcome")
@@ -29,6 +25,34 @@ final class OnboardingTests: AppTestCase {
             .firstMatch.waitForExistence(timeout: 10))
         tap(app.buttons["legal-done"])
         XCTAssertTrue(app.buttons["onboarding-setup"].isHittable)
+    }
+
+    func testReturnGoesToTheNextField() {
+        firstRun()
+        tap(app.buttons["onboarding-setup"])
+        tap(app.buttons["setup-workstation"])
+        tap(app.buttons["setup-continue"])
+        tap(app.buttons["setup-continue"])
+        fill("setup-address", with: "spark.invalid\n")
+        app.typeText("me\n")
+        app.typeText("Spark\n")
+        snapshot("setup-filled")
+        for (field, text) in [("setup-address", "spark.invalid"), ("setup-user", "me"), ("setup-name", "Spark")] {
+            XCTAssertEqual(element(field).value as? String, text)
+        }
+    }
+
+    func testReturnGoesThroughTheComputerForm() {
+        launch()
+        tap(app.buttons["start-add-host"])
+        tap(app.buttons["setup-manual"])
+        fill("host-name", with: "Spark\n")
+        for text in ["spark.invalid\n", "\n", "me\n", "not-a-real-password"] { app.typeText(text) }
+        for (field, text) in [("host-name", "Spark"), ("host-address", "spark.invalid"), ("host-user", "me")] {
+            XCTAssertEqual(element(field).value as? String, text)
+        }
+        XCTAssertNotEqual(element("host-password").value as? String, "Password")
+        snapshot("form-filled")
     }
 
     func testSkipAddsNothing() {
@@ -63,7 +87,7 @@ final class OnboardingTests: AppTestCase {
         tap(app.buttons["setup-connect"])
         // The computer is named after its address and opened in a tab.
         XCTAssertTrue(app.buttons["tab-0"].waitForExistence(timeout: 30))
-        showSidebarOnAPhone()
+        showComputers()
         XCTAssertTrue(app.buttons["host-studio"].waitForExistence(timeout: 20))
     }
 
@@ -110,13 +134,13 @@ final class OnboardingTests: AppTestCase {
         tap(app.buttons["settings-guided-setup"])
         XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
         tap(app.buttons["onboarding-done"])
-        showSidebarOnAPhone()
+        showComputers()
         tap(app.buttons["add-host"])
         XCTAssertTrue(app.buttons["setup-mac"].waitForExistence(timeout: 10))
         tap(app.buttons["onboarding-done"])
         tap(app.buttons["sidebar-practice"])
         expectTerminal("guest@practice")
-        if isPhone {
+        if isNarrow {
             tap(app.buttons["more"])
             tap(app.buttons["Help"])
         } else {
