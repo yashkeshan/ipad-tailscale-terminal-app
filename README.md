@@ -1,8 +1,22 @@
 # Totominal
 
-An open source SSH terminal for iPad and iPhone that helps you type less. It reaches your own
-computers over the network the device is already on, including a VPN such as Tailscale.
-Totominal is not made by or affiliated with Tailscale.
+An open source SSH terminal for iPhone and iPad. Get a long command right on a small keyboard, switch between hosts and keep the final keystroke in your hands.
+
+[App overview](https://www.yashkeshan.com/products/totominal) · [Build with Xcode](#build-and-install-with-xcode) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
+
+## Try it without a server
+
+After building the app, open the offline practice shell. Start typing a command and accept a suggestion. You can still edit the line before pressing Return. Try opening a second pane to see how sessions stay separate.
+
+For a live session, your device needs a network route to a computer you control. That can be your home network or a VPN such as Tailscale. Totominal is independent of Tailscale.
+
+## Where to contribute
+
+- **Command completion** — Found a suggestion that is awkward on a touchscreen? Share a short example with fictional paths, what you typed and what you expected.
+- **Core behavior** — Start in [TotominalKit](Packages/TotominalKit). Include a focused test with a change to completion or session handling.
+- **Interface and accessibility** — For layout or keyboard issues, include the device, OS version and whether you used touch or a hardware keyboard. Omit credentials, hostnames and private terminal output.
+
+Read the [contributor guide](CONTRIBUTING.md) for local testing and the [test coverage notes](docs/TESTING.md) for what runs on Linux and in the simulator.
 
 ## What it does
 
@@ -51,4 +65,6 @@ To upload to App Store Connect, choose **Any iOS Device** as the destination, th
 
 ## Licence
 
-MIT. See `LICENSE`. Third party notices are in `THIRD_PARTY_NOTICES`.
+The code is under the [Apache License 2.0](LICENSE). The name and icon are not: see
+[TRADEMARKS.md](TRADEMARKS.md) and [NOTICE](NOTICE). Third party notices are in
+`THIRD_PARTY_NOTICES`. Copies released earlier under the MIT License stay under it.

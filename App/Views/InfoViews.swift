@@ -127,7 +127,7 @@ struct TermsView: View {
             title: "Terms of Use", symbol: "doc.text.fill", tone: .yellow, effective: "Effective 23 December 2026",
             summary: ("In short", "By using Totominal you agree to these terms. They are between you and Yash Keshan, the developer."),
             sections: [
-                ("Your licence", "If you got Totominal from the App Store, Apple's standard licence for apps applies. These terms add to it, and where they differ, Apple's licence applies.\n\nThe source code is public under the MIT License, which covers what you may do with the code. The licences of the code and themes built in are under Acknowledgements."),
+                ("Your licence", "If you got Totominal from the App Store, Apple's standard licence for apps applies. These terms add to it, and where they differ, Apple's licence applies.\n\nThe source code is public under the Apache License 2.0, which covers what you may do with the code. The licences of the code and themes built in are under Acknowledgements."),
                 ("Your computers", "Connect only to computers that you own or have permission to use, and follow the rules that apply to them. You are responsible for the commands you run and for what they do. Keep backups of anything you can't afford to lose."),
                 ("Suggestions can be wrong", "Suggested commands come from your history, built-in lists and, where available, Apple Intelligence. They can be wrong or wrong for your computer. Totominal never presses Return for you: read a command before you run it. A warning about a risky command is a help, not a guarantee, and a missing warning doesn't mean a command is safe."),
                 ("Keys and passwords", "Keep your device locked and up to date. Check a computer's fingerprint before you trust it. Private keys stay on the device they were made on and can't be recovered, so keep another way to sign in."),
@@ -190,7 +190,7 @@ struct AboutView: View {
                 }
                 .accessibilityIdentifier("acknowledgements-link")
             } footer: {
-                GroupNote("The source code is public under the MIT License. Totominal is not made by, affiliated with or endorsed by Tailscale Inc. or Apple Inc. All names belong to their owners.")
+                GroupNote("The source code is public under the Apache License 2.0. Totominal is not made by, affiliated with or endorsed by Tailscale Inc. or Apple Inc. All names belong to their owners.")
             }
             .themedRows()
         }

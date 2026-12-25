@@ -31,3 +31,8 @@ they are. `TOTOMINAL_ONLY=ssh` runs just the SSH UI tests.
 - Test servers bind `127.0.0.1`, use keys made during the run, and are stopped by their own PID.
 - Never commit keys, passwords or personal data.
 - Don't skip, loosen or retry a test to make it pass.
+
+## License of contributions
+
+Contributions are accepted under the [Apache License 2.0](LICENSE), as section 5 of the license
+describes. See also the [code of conduct](CODE_OF_CONDUCT.md).

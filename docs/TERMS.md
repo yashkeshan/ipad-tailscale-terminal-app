@@ -11,7 +11,7 @@ If you got Totominal from the App Store,
 [Apple's standard licence for apps](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)
 applies. These terms add to it, and where they differ, Apple's licence applies.
 
-The source code is public under the [MIT License](../LICENSE), which covers what you may do
+The source code is public under the [Apache License 2.0](../LICENSE), which covers what you may do
 with the code. The licences of the code and themes built in are in
 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES).
 

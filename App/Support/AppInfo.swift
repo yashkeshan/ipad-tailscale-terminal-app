@@ -14,7 +14,7 @@ enum AppInfo {
     static let support = website.appending(path: "support")
     static let privacy = website.appending(path: "privacy")
     static let terms = website.appending(path: "terms")
-    static let source = URL(string: "https://github.com/yashkeshan/ipad-tailscale-terminal-app")!
+    static let source = URL(string: "https://github.com/yashkeshan/totominal")!
     /// The licence that comes with every App Store app whose developer doesn't replace it.
     static let appleLicence = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 }
