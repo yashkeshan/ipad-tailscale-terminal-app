@@ -1,7 +1,7 @@
 # Totominal support
 
 **Report a problem or ask a question:**
-[open an issue](https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues). Issues are
+[open an issue](https://github.com/yashkeshan/totominal/issues). Issues are
 public, so please leave out passwords, private keys and addresses you want to keep private.
 
 ## Try it without a computer

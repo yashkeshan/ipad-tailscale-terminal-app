@@ -1,0 +1,13 @@
+name: Idea or awkward suggestion
+description: A command that is hard to type, or something the app should do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What were you trying to do?
+      description: Use made-up paths and hostnames.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did you type, and what did you expect to see?

@@ -57,4 +57,6 @@ To upload to App Store Connect, choose **Any iOS Device** as the destination, th
 
 ## Licence
 
-MIT. See `LICENSE`. Third party notices are in `THIRD_PARTY_NOTICES`.
+The code is under the [Apache License 2.0](LICENSE). The name and icon are not: see
+[TRADEMARKS.md](TRADEMARKS.md) and [NOTICE](NOTICE). Third party notices are in
+`THIRD_PARTY_NOTICES`. Copies released earlier under the MIT License stay under it.

@@ -14,8 +14,8 @@ Check every claim here against the build you upload.
 | Primary category | Developer Tools |
 | Secondary category | Utilities |
 | Price | Free, no in-app purchases |
-| Support URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/SUPPORT.md |
-| Privacy policy URL | https://github.com/yashkeshan/ipad-tailscale-terminal-app/blob/main/docs/PRIVACY.md |
+| Support URL | https://github.com/yashkeshan/totominal/blob/main/docs/SUPPORT.md |
+| Privacy policy URL | https://github.com/yashkeshan/totominal/blob/main/docs/PRIVACY.md |
 
 ### Keywords
 

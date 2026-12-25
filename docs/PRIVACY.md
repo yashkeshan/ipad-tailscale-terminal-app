@@ -43,5 +43,5 @@ The app is a general-purpose tool and collects no data from anyone, including ch
 ## Changes and questions
 
 Changes to this policy are published on this page, and its history is public in this
-repository. For questions, [open an issue](https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues).
+repository. For questions, [open an issue](https://github.com/yashkeshan/totominal/issues).
 Issues are public, so please don't include passwords, keys or private addresses.

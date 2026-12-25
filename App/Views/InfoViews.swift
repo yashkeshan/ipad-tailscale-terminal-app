@@ -64,7 +64,7 @@ struct PrivacyView: View {
             ("Apple", "If you have chosen to share analytics with app developers in your device settings, Apple may give the developer crash reports and usage statistics. Apple's privacy policy covers these."),
             ("Children", "The app is a general-purpose tool and collects no data from anyone, including children."),
             ("Changes and questions", "Changes to this policy are published with the source code, where its history is public. For questions, open an issue. Issues are public, so please don't include passwords, keys or private addresses."),
-        ], link: ("Questions", URL(string: "https://github.com/yashkeshan/ipad-tailscale-terminal-app/issues")!))
+        ], link: ("Questions", URL(string: "https://github.com/yashkeshan/totominal/issues")!))
     }
 }
 
@@ -79,7 +79,7 @@ struct AboutView: View {
     var body: some View {
         TextPage(title: "About", sections: [
             (AppInfo.name, "An open source SSH terminal for iPad and iPhone. Version \(version)."),
-            ("Source code", "github.com/yashkeshan/ipad-tailscale-terminal-app, under the MIT License."),
+            ("Source code", "github.com/yashkeshan/totominal, under the Apache License 2.0."),
             ("Trademarks", "This app is not made by or affiliated with Tailscale."),
         ])
     }

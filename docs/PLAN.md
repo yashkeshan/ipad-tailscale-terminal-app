@@ -83,7 +83,7 @@ totominal/
   scripts/                     test-linux.sh, test-sshd.sh, test-servers.sh, import-themes.py
   docs/                        PLAN, ARCHITECTURE, PRIVACY, SUPPORT, APP_STORE
   .github/workflows/ci.yml
-  README LICENSE(MIT) CONTRIBUTING SECURITY THIRD_PARTY_NOTICES
+  README LICENSE(Apache-2.0) CONTRIBUTING SECURITY THIRD_PARTY_NOTICES
 ```
 
 Everything that can live in `TotominalKit` or `TotominalSSH` must, because that is the code we

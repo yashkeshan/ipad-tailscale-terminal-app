@@ -1,0 +1,25 @@
+name: Something is wrong
+description: A crash, a wrong result or a layout problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out passwords, keys, real hostnames and private terminal output.
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: The offline practice shell is a good place to try, if the problem shows there.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device, OS version and app version
+  - type: dropdown
+    attributes:
+      label: Keyboard
+      options: [Touch, Hardware keyboard, Both]
